@@ -53,6 +53,13 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+
+    // CameraX — kamera pipeline'i (ADIM 3)
+    implementation(libs.androidx.camera.core)       // temel API'ler, use case tanimlari
+    implementation(libs.androidx.camera.camera2)    // Camera2 donanim katmanina kopru
+    implementation(libs.androidx.camera.lifecycle)  // kamerayi Activity lifecycle'ina baglar
+    implementation(libs.androidx.camera.view)       // PreviewView
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
