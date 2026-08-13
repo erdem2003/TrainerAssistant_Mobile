@@ -60,6 +60,9 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)  // kamerayi Activity lifecycle'ina baglar
     implementation(libs.androidx.camera.view)       // PreviewView
 
+    // ML Kit Pose Detection — 33 landmark (ADIM 5)
+    implementation(libs.mlkit.pose.detection)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

@@ -1,0 +1,83 @@
+package com.bitirmeprojesi.trainerasistantmobile.pose
+
+import android.util.Log
+import androidx.camera.core.ExperimentalGetImage
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.pose.PoseDetection
+import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
+
+private const val TAG = "PoseAnalyzer"
+
+/**
+ * ML Kit pose detection'i saran analyzer.
+ *
+ * MIMARI KURALI: ML Kit API'si BU DOSYADAN DISARI CIKMAZ. Disariya sadece
+ * [DetectedPose] gibi sade veri siniflari verilir. Boylece ML Kit degistirilmek
+ * istenirse (baska bir pose kutuphanesi, kendi modelimiz) sadece bu dosya degisir.
+ *
+ * ADIM 7'de [DetectedPose] :core modulune tasinacak ve `PoseFrame` adini alacak.
+ *
+ * @param onPose Her basarili tespitten sonra cagrilir (analiz thread'inde).
+ * @param onFrameProcessed Olcum icin: frame zaman damgasi + toplam islem suresi.
+ */
+class PoseAnalyzer(
+    private val onPose: (DetectedPose) -> Unit,
+    private val onFrameProcessed: (frameTimestampNanos: Long, durationNanos: Long) -> Unit,
+) : ImageAnalysis.Analyzer {
+
+    private val detector = PoseDetection.getClient(
+        PoseDetectorOptions.Builder()
+            // STREAM_MODE: ardisik frame'ler icin optimize. Onceki frame'in sonucunu
+            // ipucu olarak kullanir, bu yuzden SINGLE_IMAGE_MODE'dan hizlidir.
+            // Video akisi icin dogru olan bu.
+            .setDetectorMode(PoseDetectorOptions.STREAM_MODE)
+            .build()
+    )
+
+    @androidx.annotation.OptIn(ExperimentalGetImage::class)
+    override fun analyze(imageProxy: ImageProxy) {
+        val mediaImage = imageProxy.image
+        if (mediaImage == null) {
+            imageProxy.close()
+            return
+        }
+
+        val startNanos = System.nanoTime()
+        val rotationDegrees = imageProxy.imageInfo.rotationDegrees
+
+        // Rotasyonu ML Kit'e ACIKCA soylemek gerekiyor.
+        // PreviewView bunu kendisi hallediyordu ama ImageAnalysis'ten gelen ham veri
+        // donmemis durumda. Soylenmezse iskelet yan yatar.
+        val inputImage = InputImage.fromMediaImage(mediaImage, rotationDegrees)
+
+        detector.process(inputImage)
+            .addOnSuccessListener { pose ->
+                onPose(pose.toDetectedPose(rotationDegrees, imageProxy.width, imageProxy.height))
+            }
+            .addOnFailureListener { e ->
+                Log.e(TAG, "Pose tespiti basarisiz", e)
+            }
+            .addOnCompleteListener {
+                // close() BURADA cagriliyor, analyze()'in sonunda DEGIL.
+                //
+                // process() asenkrondur: cagrildigi anda doner, sonucu sonra bildirir.
+                // analyze() bitiminde close() cagirsaydik ML Kit hala okumakta oldugu
+                // goruntuyu elinden almis olurduk -> cokme.
+                //
+                // addOnCompleteListener basari ve hata durumlarinin IKISINDE de calisir,
+                // yani close() her yolda cagrilir.
+                onFrameProcessed(
+                    imageProxy.imageInfo.timestamp,
+                    System.nanoTime() - startNanos
+                )
+                imageProxy.close()
+            }
+    }
+
+    /** Detector bir kaynak tutar; ekran kapanirken serbest birakilmali. */
+    fun close() {
+        detector.close()
+    }
+}

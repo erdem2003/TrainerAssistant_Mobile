@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -15,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -25,19 +27,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.bitirmeprojesi.trainerasistant.core.perf.FrameStats
+import com.bitirmeprojesi.trainerasistant.core.perf.FrameStatsSnapshot
+import com.bitirmeprojesi.trainerasistantmobile.pose.DetectedPose
+import com.bitirmeprojesi.trainerasistantmobile.pose.PoseAnalyzer
+import com.bitirmeprojesi.trainerasistantmobile.pose.PoseOverlay
+import kotlinx.coroutines.delay
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 
 private const val TAG = "CameraPreview"
 
+/** Gostergenin kac ms'de bir tazelenecegi. Her frame'de guncellemek gereksiz recomposition uretir. */
+private const val STATS_REFRESH_MS = 500L
+
 /**
- * Canli kamera goruntusu.
+ * On kamera mi kullanilacak.
+ *
+ * Tek bir yerde tanimli olmasi onemli: kamera secimi ve iskeletin aynalanmasi
+ * bu degerden turuyor. Ayri ayri yazilsalardi biri degistirilip digeri unutulabilir
+ * ve iskelet ters tarafta cizilirdi.
+ */
+private const val USE_FRONT_CAMERA = true
+
+/**
+ * Canli kamera goruntusu + frame analiz hatti.
  *
  * Bu composable'in cagrilabilmesi icin kamera izni ALINMIS olmalidir
  * ([CameraPermissionGate] icinde kullanilir).
  *
- * ADIM 4'te buraya ImageAnalysis use case'i eklenecek.
+ * Su an analyzer BOS: hicbir islem yapmiyor, sadece olcum aliniyor. Bu bilincli —
+ * ADIM 5'te ML Kit eklendiginde "ne kadar yavasladik" sorusunu cevaplayabilmek icin
+ * once ML Kit'siz referans degerine ihtiyacimiz var.
  */
 @Composable
 fun CameraPreview(modifier: Modifier = Modifier) {
@@ -46,6 +70,37 @@ fun CameraPreview(modifier: Modifier = Modifier) {
 
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    var stats by remember { mutableStateOf(FrameStatsSnapshot.EMPTY) }
+    var landmarkCount by remember { mutableIntStateOf(0) }
+
+    // Olcum nesnesi (:core modulunde, saf Kotlin).
+    val frameStats = remember { FrameStats() }
+
+    // Analiz thread'inden yazilir, UI thread'inden okunur -> atomik.
+    // Gosterge metnini her frame'de guncellemiyoruz; 500 ms'de bir okuyacagiz.
+    val latestLandmarkCount = remember { AtomicInteger(0) }
+
+    // Iskelet cizimi icin: bu state HER frame'de guncelleniyor.
+    // Ama asagida PoseOverlay'e lambda olarak veriliyor, boylece okuma cizim
+    // asamasina erteleniyor ve composable agaci yeniden olusmuyor.
+    val poseState = remember { mutableStateOf(DetectedPose.EMPTY) }
+
+    val poseAnalyzer = remember {
+        PoseAnalyzer(
+            onPose = { pose ->
+                latestLandmarkCount.set(pose.landmarks.size)
+                poseState.value = pose
+            },
+            onFrameProcessed = { timestampNanos, durationNanos ->
+                frameStats.record(timestampNanos, durationNanos)
+            }
+        )
+    }
+
+    // Analiz icin AYRI bir thread. Main thread'de calisirsa arayuz donar (ANR).
+    // Tek thread'lik: analiz zincirinin sirali calismasi garanti olsun.
+    // Frame'ler sirasiz islenirse state machine sessizce bozulur.
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
 
     // PreviewView'i remember icinde olusturuyoruz: her yeniden cizimde (recomposition)
     // yeni bir View uretmek pahali ve kamerayi bosu bosuna yeniden baglatir.
@@ -73,9 +128,22 @@ fun CameraPreview(modifier: Modifier = Modifier) {
             val provider = context.awaitCameraProvider()
             cameraProvider = provider
 
-            // Preview use case: kamera goruntusunu PreviewView'e akitir.
+            // 1) Preview use case: kamera goruntusunu PreviewView'e akitir.
             val preview = Preview.Builder().build()
             preview.setSurfaceProvider(previewView.surfaceProvider)
+
+            // 2) ImageAnalysis use case: her frame'i koda teslim eder.
+            val imageAnalysis = ImageAnalysis.Builder()
+                // KEEP_ONLY_LATEST: analiz mesgulken gelen frame'ler ATILIR, kuyruga girmez.
+                // Sesli kocluk yapiyoruz — gec gelen bilgi yanlis bilgidir. Kaybolan frame kabul edilebilir, geciken frame edilemez.
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                // ML Kit YUV bekliyor (ADIM 5). Varsayilan zaten bu, acikca yaziyoruz.
+                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                .build()
+
+            // Olcum ve imageProxy.close() sorumlulugu artik PoseAnalyzer'in icinde.
+            // Sebep: ML Kit asenkron calisiyor, close() tespit bitince cagrilmali.
+            imageAnalysis.setAnalyzer(analysisExecutor, poseAnalyzer)
 
             // Onceki baglantilari temizle. Bu satir olmazsa ekran donusu gibi
             // durumlarda "use case already bound" hatasi alinir ve ekran siyah kalir.
@@ -83,8 +151,10 @@ fun CameraPreview(modifier: Modifier = Modifier) {
 
             provider.bindToLifecycle(
                 lifecycleOwner,
-                CameraSelector.DEFAULT_FRONT_CAMERA,
-                preview
+                if (USE_FRONT_CAMERA) CameraSelector.DEFAULT_FRONT_CAMERA
+                else CameraSelector.DEFAULT_BACK_CAMERA,
+                preview,
+                imageAnalysis
             )
             errorMessage = null
         } catch (e: Exception) {
@@ -93,11 +163,23 @@ fun CameraPreview(modifier: Modifier = Modifier) {
         }
     }
 
-    // Composable ekrandan kalkarsa kamerayi birak.
-    // bindToLifecycle zaten ON_STOP'ta kamerayi durdurur; bu ek temizlik,
-    // Activity ayaktayken bu ekrandan cikilmasi durumu icindir.
+    // Gostergeyi periyodik tazele. Her frame'de state guncellemek saniyede 30 kez
+    // recomposition demek — olcmek istedigimiz seyi olcumun kendisi bozardi.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(STATS_REFRESH_MS)
+            stats = frameStats.snapshot()
+            landmarkCount = latestLandmarkCount.get()
+        }
+    }
+
+    // Composable ekrandan kalkarsa kamerayi, detector'u ve thread'i birak.
     DisposableEffect(Unit) {
-        onDispose { cameraProvider?.unbindAll() }
+        onDispose {
+            cameraProvider?.unbindAll()
+            poseAnalyzer.close()
+            analysisExecutor.shutdown()
+        }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -105,6 +187,23 @@ fun CameraPreview(modifier: Modifier = Modifier) {
             factory = { previewView },
             modifier = Modifier.fillMaxSize()
         )
+
+        // Iskelet: preview'in UZERINDE ayri, seffaf bir katman.
+        // Kamera goruntusune dokunulmuyor.
+        PoseOverlay(
+            pose = { poseState.value },
+            mirrorX = USE_FRONT_CAMERA,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        PerformanceOverlay(
+            snapshot = stats,
+            landmarkCount = landmarkCount,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(12.dp)
+        )
+
         errorMessage?.let { message ->
             Text(
                 text = message,

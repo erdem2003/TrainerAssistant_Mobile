@@ -18,6 +18,12 @@ composeBom = "2024.09.00"
 # bilinerek 1.4 serisinde kalindi. ML Kit ile en cok test edilmis surum ailesi.
 camerax = "1.4.1"
 
+# ML Kit Pose Detection — "base" (hizli) model.
+# "accurate" surumu 2-3 kat yavas; gercek zamanli kocluk icin gereksiz.
+# Model APK icine gomulu geliyor (~6 MB): ilk acilista indirme beklemesi yok,
+# internet olmadan calisir (offline-first karari).
+mlkitPoseDetection = "18.0.0-beta5"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -39,6 +45,9 @@ androidx-camera-core = { group = "androidx.camera", name = "camera-core", versio
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
+
+# --- ML Kit ---
+mlkit-pose-detection = { group = "com.google.mlkit", name = "pose-detection", version.ref = "mlkitPoseDetection" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
