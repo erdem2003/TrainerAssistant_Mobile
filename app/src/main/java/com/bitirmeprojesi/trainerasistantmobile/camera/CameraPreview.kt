@@ -29,7 +29,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.bitirmeprojesi.trainerasistant.core.perf.FrameStats
 import com.bitirmeprojesi.trainerasistant.core.perf.FrameStatsSnapshot
+import com.bitirmeprojesi.trainerasistant.core.pose.BodySide
 import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
+import com.bitirmeprojesi.trainerasistant.core.pose.elbowAngle
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseAnalyzer
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseOverlay
 import kotlinx.coroutines.delay
@@ -72,6 +74,7 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     var stats by remember { mutableStateOf(FrameStatsSnapshot.EMPTY) }
     var landmarkCount by remember { mutableIntStateOf(0) }
+    var elbowAngle by remember { mutableStateOf<Float?>(null) }
 
     // Olcum nesnesi (:core modulunde, saf Kotlin).
     val frameStats = remember { FrameStats() }
@@ -170,6 +173,8 @@ fun CameraPreview(modifier: Modifier = Modifier) {
             delay(STATS_REFRESH_MS)
             stats = frameStats.snapshot()
             landmarkCount = latestLandmarkCount.get()
+            // Aci hesabi :core'da, saf Kotlin. Burada sadece okuyup gosteriyoruz.
+            elbowAngle = poseState.value.elbowAngle(BodySide.LEFT)
         }
     }
 
@@ -199,6 +204,7 @@ fun CameraPreview(modifier: Modifier = Modifier) {
         PerformanceOverlay(
             snapshot = stats,
             landmarkCount = landmarkCount,
+            elbowAngle = elbowAngle,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(12.dp)

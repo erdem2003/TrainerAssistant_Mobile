@@ -4,12 +4,10 @@ import android.util.Log
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
-import com.bitirmeprojesi.trainerasistant.core.pose.LandmarkType
 import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.pose.PoseDetection
 import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
-import java.util.Locale
 
 private const val TAG = "PoseAnalyzer"
 
@@ -63,7 +61,6 @@ class PoseAnalyzer(
                     proxyHeight = imageProxy.height,
                     timestampNanos = imageProxy.imageInfo.timestamp
                 )
-                logSample(frame)   // GECICI — ogrenme amacli, kaldirilacak
                 onPose(frame)
             }
             .addOnFailureListener { e ->
@@ -90,50 +87,4 @@ class PoseAnalyzer(
     fun close() {
         detector.close()
     }
-
-    // ============================================================
-    //  GECICI — sadece veri yapisini gormek icin. Bakildiktan sonra
-    //  bu blok ve logSample() cagrisi SILINECEK.
-    // ============================================================
-
-    private var loggedFrameCount = 0
-
-    private fun logSample(frame: PoseFrame) {
-        // Her frame'de loglamak Logcat'i bogar (saniyede ~20 satir).
-        if (loggedFrameCount++ % LOG_EVERY_N_FRAMES != 0) return
-
-        if (frame.isEmpty) {
-            Log.d(TAG, "kimse yok")
-            return
-        }
-
-        val sample = SAMPLE_TYPES.joinToString("  ") { type ->
-            val lm = frame[type]
-            if (lm == null) {
-                "$type=YOK"
-            } else {
-                String.format(
-                    Locale.US, "%s(%.0f,%.0f) k=%.2f",
-                    type.name.removePrefix("LEFT_"), lm.x, lm.y, lm.likelihood
-                )
-            }
-        }
-
-        Log.d(
-            TAG,
-            "goruntu=${frame.imageWidth}x${frame.imageHeight}  nokta=${frame.landmarks.size}  $sample"
-        )
-    }
 }
-
-/** Yaklasik 1.5 saniyede bir loglar (20 FPS'te). */
-private const val LOG_EVERY_N_FRAMES = 30
-
-/** Log'da gosterilecek ornek noktalar — sol kol ve sol bacak zinciri. */
-private val SAMPLE_TYPES = listOf(
-    LandmarkType.LEFT_SHOULDER,
-    LandmarkType.LEFT_ELBOW,
-    LandmarkType.LEFT_WRIST,
-    LandmarkType.LEFT_HIP,
-    LandmarkType.LEFT_ANKLE,
-)

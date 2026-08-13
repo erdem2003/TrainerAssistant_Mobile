@@ -68,7 +68,7 @@ data class PoseFrame(
  * @param likelihood Bu noktanin ne kadar guvenilir oldugu, [0, 1].
  */
 data class Landmark(
-    val x: Float,
-    val y: Float,
+    override val x: Float,
+    override val y: Float,
     val likelihood: Float,
-)
+) : Point2D

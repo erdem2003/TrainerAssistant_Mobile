@@ -28,6 +28,7 @@ import java.util.Locale
 fun PerformanceOverlay(
     snapshot: FrameStatsSnapshot,
     landmarkCount: Int,
+    elbowAngle: Float?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -40,6 +41,9 @@ fun PerformanceOverlay(
         StatLine("p50", "${format1(snapshot.processingP50Ms)} ms")
         StatLine("p95", "${format1(snapshot.processingP95Ms)} ms")
         StatLine("pose", "$landmarkCount landmark")
+        // null = landmark'lardan biri guvenilir degil, aci HESAPLANMADI.
+        // "0" yazmak yaniltici olurdu: 0 derece gecerli bir acidir.
+        StatLine("elbow", if (elbowAngle == null) "--" else "${format1(elbowAngle.toDouble())}°")
         StatLine("drop", snapshot.estimatedDroppedFrames.toString())
         StatLine("n", snapshot.sampleCount.toString())
     }
@@ -48,7 +52,7 @@ fun PerformanceOverlay(
 @Composable
 private fun StatLine(label: String, value: String) {
     Text(
-        text = "${label.padEnd(5)}$value",
+        text = "${label.padEnd(6)}$value",
         color = Color.White,
         fontSize = 12.sp,
         fontFamily = FontFamily.Monospace
