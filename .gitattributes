@@ -1,0 +1,21 @@
+# Satir sonlarini sabitler. Bu dosya olmadan Windows/Linux arasinda
+# tum dosyalar "tamamen degismis" gibi gorunur ve diff'ler okunamaz hale gelir.
+
+# Varsayilan: repoda LF sakla, calisma dizininde isletim sistemine birak
+* text=auto eol=lf
+
+# Windows script'i CRLF olmak ZORUNDA
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Unix script'i LF olmak ZORUNDA (CRLF olursa gradlew calismaz)
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Ikili dosyalar - git bunlara dokunmasin
+*.jar binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.keystore binary
+*.jks binary

@@ -1,0 +1,52 @@
+# ============================================
+#  Gradle / derleme ciktilari
+# ============================================
+# NOT: Basinda "/" YOK -> her seviyedeki build klasoru eslesir
+# (app/build, core/build, ileride eklenecek modullerin build'leri).
+build/
+.gradle/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# ============================================
+#  Kotlin derleyici artifact'leri
+# ============================================
+.kotlin/
+
+# ============================================
+#  IDE / yerel makineye ozel
+# ============================================
+.idea/
+*.iml
+local.properties
+.DS_Store
+Thumbs.db
+
+# ============================================
+#  Android ciktilari
+# ============================================
+*.apk
+*.aab
+*.ap_
+*.dex
+output.json
+release/
+
+# ============================================
+#  GIZLI - bunlar asla commit edilmemeli
+# ============================================
+*.jks
+*.keystore
+keystore.properties
+*.p12
+google-services.json
+secrets.properties
+.env
+.env.*
+
+# ============================================
+#  Log ve profiling
+# ============================================
+*.log
+*.hprof
