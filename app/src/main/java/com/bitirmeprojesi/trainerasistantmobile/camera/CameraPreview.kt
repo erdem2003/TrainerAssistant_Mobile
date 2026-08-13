@@ -29,7 +29,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.bitirmeprojesi.trainerasistant.core.perf.FrameStats
 import com.bitirmeprojesi.trainerasistant.core.perf.FrameStatsSnapshot
-import com.bitirmeprojesi.trainerasistantmobile.pose.DetectedPose
+import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseAnalyzer
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseOverlay
 import kotlinx.coroutines.delay
@@ -83,7 +83,7 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     // Iskelet cizimi icin: bu state HER frame'de guncelleniyor.
     // Ama asagida PoseOverlay'e lambda olarak veriliyor, boylece okuma cizim
     // asamasina erteleniyor ve composable agaci yeniden olusmuyor.
-    val poseState = remember { mutableStateOf(DetectedPose.EMPTY) }
+    val poseState = remember { mutableStateOf(PoseFrame.EMPTY) }
 
     val poseAnalyzer = remember {
         PoseAnalyzer(
@@ -191,7 +191,7 @@ fun CameraPreview(modifier: Modifier = Modifier) {
         // Iskelet: preview'in UZERINDE ayri, seffaf bir katman.
         // Kamera goruntusune dokunulmuyor.
         PoseOverlay(
-            pose = { poseState.value },
+            frame = { poseState.value },
             mirrorX = USE_FRONT_CAMERA,
             modifier = Modifier.fillMaxSize()
         )
