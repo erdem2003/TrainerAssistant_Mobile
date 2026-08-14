@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitirmeprojesi.trainerasistant.core.perf.FrameStatsSnapshot
+import com.bitirmeprojesi.trainerasistant.core.pose.SideChoice
 import java.util.Locale
 
 /**
@@ -27,8 +28,7 @@ import java.util.Locale
 @Composable
 fun PerformanceOverlay(
     snapshot: FrameStatsSnapshot,
-    landmarkCount: Int,
-    elbowAngle: Float?,
+    readout: AnalysisReadout,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -40,14 +40,31 @@ fun PerformanceOverlay(
         StatLine("FPS", format1(snapshot.fps))
         StatLine("p50", "${format1(snapshot.processingP50Ms)} ms")
         StatLine("p95", "${format1(snapshot.processingP95Ms)} ms")
-        StatLine("pose", "$landmarkCount landmark")
+        StatLine("pose", "${readout.landmarkCount} landmark")
+
         // null = landmark'lardan biri guvenilir degil, aci HESAPLANMADI.
         // "0" yazmak yaniltici olurdu: 0 derece gecerli bir acidir.
-        StatLine("elbow", if (elbowAngle == null) "--" else "${format1(elbowAngle.toDouble())}°")
+        val angle = readout.elbowAngle
+        val side = readout.side?.name ?: "--"
+        StatLine("elbow", if (angle == null) "--" else "${format1(angle.toDouble())}°  [$side]")
+
+        StatLine("conf", "L ${confText(readout.leftConfidence)}  R ${confText(readout.rightConfidence)}")
         StatLine("drop", snapshot.estimatedDroppedFrames.toString())
         StatLine("n", snapshot.sampleCount.toString())
     }
 }
+
+/** Gostergeye aktarilan analiz ozeti. Her frame'de degil, 500 ms'de bir okunur. */
+data class AnalysisReadout(
+    val landmarkCount: Int = 0,
+    val elbowAngle: Float? = null,
+    val side: SideChoice? = null,
+    val leftConfidence: Float? = null,
+    val rightConfidence: Float? = null,
+)
+
+private fun confText(value: Float?): String =
+    if (value == null) "--" else String.format(Locale.US, "%.2f", value)
 
 @Composable
 private fun StatLine(label: String, value: String) {

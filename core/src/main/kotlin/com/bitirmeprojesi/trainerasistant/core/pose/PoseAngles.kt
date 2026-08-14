@@ -65,6 +65,58 @@ fun PoseFrame.hipAngle(side: BodySide): Float? {
     return angleAtOrNull(shoulder, hip, knee)
 }
 
+// ---------------------------------------------------------------------------
+//  Taraf guvenleri ve secime gore aci
+// ---------------------------------------------------------------------------
+
+/** Dirsek zincirinin (omuz-dirsek-bilek) guveni. */
+fun PoseFrame.elbowConfidence(side: BodySide): Float? = when (side) {
+    BodySide.LEFT -> chainConfidence(LEFT_SHOULDER, LEFT_ELBOW, LEFT_WRIST)
+    BodySide.RIGHT -> chainConfidence(RIGHT_SHOULDER, RIGHT_ELBOW, RIGHT_WRIST)
+}
+
+/** Diz zincirinin (kalca-diz-ayak bilegi) guveni. */
+fun PoseFrame.kneeConfidence(side: BodySide): Float? = when (side) {
+    BodySide.LEFT -> chainConfidence(LEFT_HIP, LEFT_KNEE, LEFT_ANKLE)
+    BodySide.RIGHT -> chainConfidence(RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE)
+}
+
+/**
+ * Secime gore dirsek acisi.
+ *
+ * [SideChoice.BOTH] durumunda iki tarafin ORTALAMASI alinir — gurultuyu azaltir.
+ * Bir taraf hesaplanamiyorsa digeri kullanilir; ikisi de yoksa `null`.
+ */
+fun PoseFrame.elbowAngle(choice: SideChoice): Float? = angleByChoice(
+    choice = choice,
+    left = { elbowAngle(BodySide.LEFT) },
+    right = { elbowAngle(BodySide.RIGHT) }
+)
+
+/** Secime gore diz acisi. Bkz. [elbowAngle]. */
+fun PoseFrame.kneeAngle(choice: SideChoice): Float? = angleByChoice(
+    choice = choice,
+    left = { kneeAngle(BodySide.LEFT) },
+    right = { kneeAngle(BodySide.RIGHT) }
+)
+
+private inline fun angleByChoice(
+    choice: SideChoice,
+    left: () -> Float?,
+    right: () -> Float?,
+): Float? = when (choice) {
+    SideChoice.LEFT -> left()
+    SideChoice.RIGHT -> right()
+    SideChoice.BOTH -> {
+        val l = left()
+        val r = right()
+        when {
+            l != null && r != null -> (l + r) / 2f
+            else -> l ?: r
+        }
+    }
+}
+
 /**
  * Uc landmark'tan aci — hepsi guvenilirse.
  *

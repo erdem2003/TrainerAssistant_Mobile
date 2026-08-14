@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,12 +30,14 @@ import com.bitirmeprojesi.trainerasistant.core.perf.FrameStats
 import com.bitirmeprojesi.trainerasistant.core.perf.FrameStatsSnapshot
 import com.bitirmeprojesi.trainerasistant.core.pose.BodySide
 import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
+import com.bitirmeprojesi.trainerasistant.core.pose.SideSelector
 import com.bitirmeprojesi.trainerasistant.core.pose.elbowAngle
+import com.bitirmeprojesi.trainerasistant.core.pose.elbowConfidence
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseAnalyzer
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseOverlay
 import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
@@ -73,15 +74,18 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
     var stats by remember { mutableStateOf(FrameStatsSnapshot.EMPTY) }
-    var landmarkCount by remember { mutableIntStateOf(0) }
-    var elbowAngle by remember { mutableStateOf<Float?>(null) }
+    var readout by remember { mutableStateOf(AnalysisReadout()) }
 
     // Olcum nesnesi (:core modulunde, saf Kotlin).
     val frameStats = remember { FrameStats() }
 
     // Analiz thread'inden yazilir, UI thread'inden okunur -> atomik.
     // Gosterge metnini her frame'de guncellemiyoruz; 500 ms'de bir okuyacagiz.
-    val latestLandmarkCount = remember { AtomicInteger(0) }
+    val latestReadout = remember { AtomicReference(AnalysisReadout()) }
+
+    // Taraf secimi durum tutar (histerezis) ve SADECE analiz thread'inden
+    // cagrilir — senkronizasyon gerekmez.
+    val sideSelector = remember { SideSelector() }
 
     // Iskelet cizimi icin: bu state HER frame'de guncelleniyor.
     // Ama asagida PoseOverlay'e lambda olarak veriliyor, boylece okuma cizim
@@ -91,7 +95,20 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     val poseAnalyzer = remember {
         PoseAnalyzer(
             onPose = { pose ->
-                latestLandmarkCount.set(pose.landmarks.size)
+                // Hangi taraf guvenilir? Karar :core'da, histerezisli.
+                val left = pose.elbowConfidence(BodySide.LEFT)
+                val right = pose.elbowConfidence(BodySide.RIGHT)
+                val choice = sideSelector.select(left, right)
+
+                latestReadout.set(
+                    AnalysisReadout(
+                        landmarkCount = pose.landmarks.size,
+                        elbowAngle = choice?.let { pose.elbowAngle(it) },
+                        side = choice,
+                        leftConfidence = left,
+                        rightConfidence = right
+                    )
+                )
                 poseState.value = pose
             },
             onFrameProcessed = { timestampNanos, durationNanos ->
@@ -172,9 +189,7 @@ fun CameraPreview(modifier: Modifier = Modifier) {
         while (true) {
             delay(STATS_REFRESH_MS)
             stats = frameStats.snapshot()
-            landmarkCount = latestLandmarkCount.get()
-            // Aci hesabi :core'da, saf Kotlin. Burada sadece okuyup gosteriyoruz.
-            elbowAngle = poseState.value.elbowAngle(BodySide.LEFT)
+            readout = latestReadout.get()
         }
     }
 
@@ -203,8 +218,7 @@ fun CameraPreview(modifier: Modifier = Modifier) {
 
         PerformanceOverlay(
             snapshot = stats,
-            landmarkCount = landmarkCount,
-            elbowAngle = elbowAngle,
+            readout = readout,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(12.dp)
