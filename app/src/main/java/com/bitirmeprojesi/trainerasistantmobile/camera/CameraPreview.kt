@@ -35,6 +35,8 @@ import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
 import com.bitirmeprojesi.trainerasistant.core.session.WorkoutSession
 import com.bitirmeprojesi.trainerasistantmobile.ml.TflitePhaseClassifier
 import com.bitirmeprojesi.trainerasistantmobile.recording.SessionRecorder
+import com.bitirmeprojesi.trainerasistantmobile.voice.VoiceCoach
+import com.bitirmeprojesi.trainerasistant.core.feedback.FeedbackEngine
 import com.bitirmeprojesi.trainerasistant.core.pose.elbowConfidence
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseAnalyzer
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseOverlay
@@ -113,6 +115,16 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     // Gercek bir seti .poserec olarak kaydeder — form esiklerini olcmek icin
     // tek kisinin cok tekrarli kaydi gerekiyor (bkz. SessionRecorder KDoc).
     val recorder = remember { SessionRecorder(context) }
+
+    // Sesli kocluk: :core NE soylenecegine karar veriyor, VoiceCoach sese ceviriyor.
+    // Kullanici sinav cekerken yere bakiyor — ekrandaki uyariyi goremez.
+    val feedbackEngine = remember { FeedbackEngine() }
+    val voiceCoach = remember { VoiceCoach(context) }
+    var voiceEnabled by remember { mutableStateOf(true) }
+
+    DisposableEffect(voiceCoach) {
+        onDispose { voiceCoach.close() }
+    }
     var recordingFrames by remember { mutableIntStateOf(0) }
     var savedPath by remember { mutableStateOf<String?>(null) }
 
@@ -137,6 +149,12 @@ fun CameraPreview(modifier: Modifier = Modifier) {
                         rightConfidence = sessionState.pose.elbowConfidence(BodySide.RIGHT)
                     )
                 )
+                // Sesli kocluk analiz thread'inden tetikleniyor: karar zaten burada
+                // uretiliyor ve TTS cagrisi asenkron, blokllamiyor.
+                feedbackEngine.update(sessionState, raw.timestampNanos)?.let { cue ->
+                    voiceCoach.speak(cue)
+                }
+
                 // Iskelet SMOOTHED pozdan ciziliyor: kullanicinin gordugu iskelet,
                 // analizin gercekten kullandigi veri olmali.
                 poseState.value = sessionState.pose
@@ -263,6 +281,17 @@ fun CameraPreview(modifier: Modifier = Modifier) {
         SessionHud(
             state = readout.session,
             setupConfig = setupConfig,
+        )
+
+        VoiceToggle(
+            enabled = voiceEnabled,
+            onToggle = {
+                voiceEnabled = !voiceEnabled
+                voiceCoach.enabled = voiceEnabled
+            },
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(16.dp),
         )
 
         RecordingControl(
