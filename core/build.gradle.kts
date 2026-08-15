@@ -36,7 +36,7 @@ tasks.test {
     // özelliklerini test JVM'ine kendiliğinden aktarmaz.
     // Bu özellikler verilmezse araç `assumeTrue` ile atlanır; normal test koşusu
     // etkilenmez.
-    listOf("poserec.dir", "dataset.out").forEach { key ->
+    listOf("poserec.dir", "dataset.out", "trace").forEach { key ->
         System.getProperty(key)?.let { systemProperty(key, it) }
     }
 
