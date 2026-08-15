@@ -41,4 +41,8 @@
     <string name="form_insufficient_depth">Biraz daha aşağı in.</string>
     <string name="form_partial_lockout">Yukarıda kollarını tam aç.</string>
     <string name="form_too_fast">Daha kontrollü in.</string>
+    <!-- Set kaydi — gelistirme araci (form esiklerini olcmek icin) -->
+    <string name="recording_start">● Seti kaydet</string>
+    <string name="recording_stop">■ Durdur (%1$d kare)</string>
+    <string name="recording_saved">Kaydedildi: %1$s</string>
 </resources>

@@ -24,4 +24,8 @@
     <string name="form_insufficient_depth">Go a little lower.</string>
     <string name="form_partial_lockout">Fully extend your arms at the top.</string>
     <string name="form_too_fast">Lower yourself more slowly.</string>
+    <!-- Set recording — development tool -->
+    <string name="recording_start">● Record set</string>
+    <string name="recording_stop">■ Stop (%1$d frames)</string>
+    <string name="recording_saved">Saved: %1$s</string>
 </resources>

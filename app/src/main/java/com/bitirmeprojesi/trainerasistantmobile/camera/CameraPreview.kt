@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,6 +34,7 @@ import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
 import com.bitirmeprojesi.trainerasistant.core.session.WorkoutSession
 import com.bitirmeprojesi.trainerasistantmobile.ml.TflitePhaseClassifier
+import com.bitirmeprojesi.trainerasistantmobile.recording.SessionRecorder
 import com.bitirmeprojesi.trainerasistant.core.pose.elbowConfidence
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseAnalyzer
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseOverlay
@@ -108,6 +110,12 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     // bir sayi oldugu icin asagidaki 500 ms'lik dongude tazelenip buradan okunuyor.
     val latestFps = remember { AtomicReference(0.0) }
 
+    // Gercek bir seti .poserec olarak kaydeder — form esiklerini olcmek icin
+    // tek kisinin cok tekrarli kaydi gerekiyor (bkz. SessionRecorder KDoc).
+    val recorder = remember { SessionRecorder(context) }
+    var recordingFrames by remember { mutableIntStateOf(0) }
+    var savedPath by remember { mutableStateOf<String?>(null) }
+
     // Iskelet cizimi icin: bu state HER frame'de guncelleniyor.
     // Ama asagida PoseOverlay'e lambda olarak veriliyor, boylece okuma cizim
     // asamasina erteleniyor ve composable agaci yeniden olusmuyor.
@@ -116,6 +124,10 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     val poseAnalyzer = remember {
         PoseAnalyzer(
             onPose = { raw ->
+                // HAM kare kaydediliyor, smoothed olan degil: kayit boru hattinin
+                // GIRDISI olmali ki oynatirken smoothing de degistirilebilsin.
+                recorder.record(raw)
+
                 val sessionState = session.update(raw, latestFps.get())
 
                 latestReadout.set(
@@ -210,6 +222,9 @@ fun CameraPreview(modifier: Modifier = Modifier) {
             readout = latestReadout.get()
             // Analiz thread'i isik kontrolu icin buradan okuyor.
             latestFps.set(stats.fps)
+            // Kayit sayaci ayni dongude tazeleniyor: her karede state guncellemek
+            // saniyede 30 recomposition demek olurdu.
+            recordingFrames = recorder.frameCount
         }
     }
 
@@ -248,6 +263,23 @@ fun CameraPreview(modifier: Modifier = Modifier) {
         SessionHud(
             state = readout.session,
             setupConfig = setupConfig,
+        )
+
+        RecordingControl(
+            isRecording = recorder.isRecording,
+            frameCount = recordingFrames,
+            savedPath = savedPath,
+            onToggle = {
+                if (recorder.isRecording) {
+                    savedPath = recorder.stop()?.name
+                } else {
+                    savedPath = null
+                    recorder.start()
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(16.dp),
         )
 
         errorMessage?.let { message ->
