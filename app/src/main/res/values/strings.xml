@@ -34,4 +34,11 @@
     <string name="rep_insufficient_rom">Daha aşağı in</string>
     <string name="rep_signal_lost">Görüntü koptu</string>
     <string name="rep_timed_out">Tekrar iptal</string>
+    <!-- ADIM 17 — form hatalari. Metinler pushup.md errors bolumundeki
+         feedback_tr alanlarinin birebir karsiligi; spec tek dogruluk kaynagi. -->
+    <string name="form_hip_sag">Kalçanı yukarı al, karnını sık.</string>
+    <string name="form_hip_pike">Kalçanı biraz indir, vücudun düz olsun.</string>
+    <string name="form_insufficient_depth">Biraz daha aşağı in.</string>
+    <string name="form_partial_lockout">Yukarıda kollarını tam aç.</string>
+    <string name="form_too_fast">Daha kontrollü in.</string>
 </resources>

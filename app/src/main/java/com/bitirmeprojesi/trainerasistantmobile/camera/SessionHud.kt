@@ -20,6 +20,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitirmeprojesi.trainerasistant.core.ml.PhaseClass
+import com.bitirmeprojesi.trainerasistant.core.pose.FormError
+import com.bitirmeprojesi.trainerasistant.core.pose.FormSeverity
 import com.bitirmeprojesi.trainerasistant.core.pose.RepOutcome
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
 import com.bitirmeprojesi.trainerasistant.core.session.SessionPhase
@@ -92,9 +94,30 @@ fun SessionHud(
                             .padding(24.dp)
                     )
                 } else {
-                    state.lastRep?.takeIf { !it.isCounted }?.let { rep ->
-                        RepHint(
-                            messageRes = hintFor(rep.outcome),
+                    // Oncelik: sayilmayan tekrarin sebebi > form uyarisi.
+                    // Tekrar hic sayilmadiysa kullaniciya once ONU soylemek gerekir;
+                    // "kollarini tam ac" demek, sayacin neden artmadigini aciklamaz.
+                    val sayilmayan = state.lastRep?.takeIf { !it.isCounted }
+                    val form = state.formFindings.firstOrNull()
+
+                    when {
+                        sayilmayan != null -> RepHint(
+                            messageRes = hintFor(sayilmayan.outcome),
+                            accent = HINT_AMBER,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(24.dp)
+                        )
+
+                        form != null -> RepHint(
+                            messageRes = messageFor(form.error),
+                            // Emniyet hatalari kirmizi: bel ve omuz icin gercek
+                            // yaralanma riski, verimsizlikle ayni renkte olmamali.
+                            accent = if (form.error.severity == FormSeverity.SAFETY) {
+                                HINT_RED
+                            } else {
+                                HINT_AMBER
+                            },
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .padding(24.dp)
@@ -206,7 +229,11 @@ private fun CalibrationPanel(
 }
 
 @Composable
-private fun RepHint(@StringRes messageRes: Int, modifier: Modifier = Modifier) {
+private fun RepHint(
+    @StringRes messageRes: Int,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = stringResource(messageRes),
         color = Color.White,
@@ -214,7 +241,7 @@ private fun RepHint(@StringRes messageRes: Int, modifier: Modifier = Modifier) {
         fontWeight = FontWeight.Medium,
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(HINT_AMBER.copy(alpha = 0.85f))
+            .background(accent.copy(alpha = 0.85f))
             .padding(horizontal = 16.dp, vertical = 10.dp)
     )
 }
@@ -224,6 +251,22 @@ private fun RepHint(@StringRes messageRes: Int, modifier: Modifier = Modifier) {
  * cue" kurali ADIM 18'deki Feedback Engine'e ait. Burada yalnizca son tekrarin neden
  * sayilmadigi gorunsun diye duruyor.
  */
+/**
+ * Form hatasi -> metin. Metinler `pushup.md` `errors` bolumundeki `feedback_tr`
+ * alanlarindan geliyor; spec tek dogruluk kaynagi.
+ *
+ * NOT: burada yalnizca GOSTERIM var. Oncelik, cooldown ve "tekrar basina en fazla
+ * bir cue" kurallari ADIM 18'deki Feedback Engine'e ait.
+ */
+@StringRes
+private fun messageFor(error: FormError): Int = when (error) {
+    FormError.HIP_SAG -> R.string.form_hip_sag
+    FormError.HIP_PIKE -> R.string.form_hip_pike
+    FormError.INSUFFICIENT_DEPTH -> R.string.form_insufficient_depth
+    FormError.PARTIAL_LOCKOUT -> R.string.form_partial_lockout
+    FormError.TOO_FAST -> R.string.form_too_fast
+}
+
 @StringRes
 private fun hintFor(outcome: RepOutcome): Int = when (outcome) {
     RepOutcome.TOO_FAST -> R.string.rep_too_fast
@@ -240,3 +283,4 @@ private val PHASE_UP = Color(0xFF5BE07A)
 private val PHASE_DOWN = Color(0xFFFFA24D)
 private val PHASE_IDLE = Color(0xFFB0B0B0)
 private val HINT_AMBER = Color(0xFF8A5A00)
+private val HINT_RED = Color(0xFF8C1D18)

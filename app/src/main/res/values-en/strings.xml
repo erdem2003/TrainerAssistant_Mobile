@@ -18,4 +18,10 @@
     <string name="rep_insufficient_rom">Go lower</string>
     <string name="rep_signal_lost">Lost tracking</string>
     <string name="rep_timed_out">Rep cancelled</string>
+    <!-- ADIM 17 — form errors, mirrors feedback_en in pushup.md -->
+    <string name="form_hip_sag">Lift your hips, tighten your core.</string>
+    <string name="form_hip_pike">Lower your hips, keep your body straight.</string>
+    <string name="form_insufficient_depth">Go a little lower.</string>
+    <string name="form_partial_lockout">Fully extend your arms at the top.</string>
+    <string name="form_too_fast">Lower yourself more slowly.</string>
 </resources>

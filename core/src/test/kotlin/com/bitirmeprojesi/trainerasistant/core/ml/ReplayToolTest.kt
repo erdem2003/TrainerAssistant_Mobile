@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistant.core.ml
 
+import com.bitirmeprojesi.trainerasistant.core.pose.FormError
 import com.bitirmeprojesi.trainerasistant.core.session.PoseRecording
 import com.bitirmeprojesi.trainerasistant.core.session.WorkoutSession
 import org.junit.Assume.assumeTrue
@@ -37,6 +38,9 @@ class ReplayToolTest {
     private val blockedFrames = mutableMapOf<String, Int>()
     private val torsoLengths = mutableListOf<Float>()
     private val widthRatios = mutableListOf<Float>()
+    // Form bulgulari klasor bazinda: correct/wrong ayrimi esiklerin dogrulamasi.
+    private val formByFolder = mutableMapOf<String, MutableMap<FormError, Int>>()
+    private val repsByFolder = mutableMapOf<String, Int>()
     private val inclinations = mutableListOf<Float>()
 
     private class Result(
@@ -83,11 +87,20 @@ class ReplayToolTest {
                 val session = WorkoutSession(classifier = classifier)
                 var rejected = 0
                 var notPushUp = 0
+                var onceki: List<com.bitirmeprojesi.trainerasistant.core.pose.FormFinding>? = null
 
                 frames.forEach { frame ->
                     val state = session.update(frame, fps = SAMPLE_FPS)
                     if (state.classifierOutput?.best == PhaseClass.NOT_PUSHUP) notPushUp++
                     state.lastRep?.takeIf { !it.isCounted }?.let { rejected++ }
+                    if (state.formFindings.isNotEmpty() && state.formFindings !== onceki) {
+                        onceki = state.formFindings
+                        repsByFolder[folder.name] = (repsByFolder[folder.name] ?: 0) + 1
+                        state.formFindings.forEach { f ->
+                            val map = formByFolder.getOrPut(folder.name) { mutableMapOf() }
+                            map[f.error] = (map[f.error] ?: 0) + 1
+                        }
+                    }
 
                     // Hangi kurulum kapisi kac karede kapali? Sayimin hic
                     // baslamamasinin sebebi genelde model degil, bu kapilar.
@@ -212,6 +225,26 @@ class ReplayToolTest {
         println("ANALIZ EDILEMEYEN: %d kayit (bacaklar kadraj disi vb.)".format(analizDisi.size))
         println("  bunlarda dogru davranis saymamak — sayan: %d".format(yanlisSayan))
 
+        if (formByFolder.isNotEmpty()) {
+            println()
+            println("FORM BULGULARI — esiklerin correct/wrong ayrimi:")
+            println("  %-22s %s".format("hata", FORM_FOLDERS.joinToString("  ") { "%16s".format(it) }))
+            FormError.entries.forEach { err ->
+                val hucreler = FORM_FOLDERS.map { folder ->
+                    val n = formByFolder[folder]?.get(err) ?: 0
+                    val toplam = repsByFolder[folder] ?: 0
+                    if (toplam == 0) "%16s".format("-") else "%16s".format(
+                        "%d (%%%d)".format(n, n * 100 / toplam))
+                }
+                println("  %-22s %s".format(err.name, hucreler.joinToString("  ")))
+            }
+            println("  %-22s %s".format("(bulgulu tekrar)",
+                FORM_FOLDERS.joinToString("  ") { "%16d".format(repsByFolder[it] ?: 0) }))
+            println()
+            println("  BEKLENTI: wrong sutunu correct'ten BELIRGIN yuksek olmali.")
+            println("  Degilse esikler ayirt etmiyor demektir (tuning_status hala initial).")
+        }
+
         println()
         println("KURULUM KAPILARI — hangi kapi kac karede kapali:")
         val toplamKare = blockedFrames.values.sum().coerceAtLeast(1)
@@ -258,5 +291,7 @@ class ReplayToolTest {
     private companion object {
         /** `extract_poserec.py` bu hizda ornekledi. */
         const val SAMPLE_FPS = 15.0
+
+        val FORM_FOLDERS = listOf("push_up_correct", "push_up_wrong")
     }
 }
