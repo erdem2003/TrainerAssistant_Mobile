@@ -45,4 +45,18 @@
     <string name="recording_start">● Seti kaydet</string>
     <string name="recording_stop">■ Durdur (%1$d kare)</string>
     <string name="recording_saved">Kaydedildi: %1$s</string>
+    <!-- ADIM 19 — set ozeti ve antrenman kaydi -->
+    <string name="set_summary_title">SET %1$d TAMAMLANDI</string>
+    <string name="set_summary_reps">tekrar</string>
+    <string name="set_summary_duration">%1$d saniye</string>
+    <string name="set_summary_clean">Form temiz</string>
+    <string name="set_error_hip_sag">Kalça sarkması: %1$d tekrar</string>
+    <string name="set_error_hip_pike">Kalça yukarıda: %1$d tekrar</string>
+    <string name="set_error_depth">Yetersiz iniş: %1$d tekrar</string>
+    <string name="set_error_lockout">Eksik kilit: %1$d tekrar</string>
+    <string name="set_error_too_fast">Kontrolsüz iniş: %1$d tekrar</string>
+    <string name="workout_finish">Antrenmanı bitir</string>
+    <string name="workout_new_set">Yeni set</string>
+    <string name="workout_saved">Kaydedildi: %1$d set, %2$d tekrar</string>
+    <string name="workout_session_reps">Oturum: %1$d tekrar</string>
 </resources>

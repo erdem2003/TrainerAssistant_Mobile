@@ -20,6 +20,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import com.bitirmeprojesi.trainerasistantmobile.R
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,10 @@ import com.bitirmeprojesi.trainerasistant.core.session.WorkoutSession
 import com.bitirmeprojesi.trainerasistantmobile.ml.TflitePhaseClassifier
 import com.bitirmeprojesi.trainerasistantmobile.recording.SessionRecorder
 import com.bitirmeprojesi.trainerasistantmobile.voice.VoiceCoach
+import com.bitirmeprojesi.trainerasistantmobile.data.WorkoutRepository
+import com.bitirmeprojesi.trainerasistant.core.workout.CompletedSet
+import java.util.UUID
+import kotlinx.coroutines.launch
 import com.bitirmeprojesi.trainerasistant.core.feedback.FeedbackEngine
 import com.bitirmeprojesi.trainerasistant.core.pose.elbowConfidence
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseAnalyzer
@@ -52,6 +58,10 @@ private const val TAG = "CameraPreview"
 
 /** Gostergenin kac ms'de bir tazelenecegi. Her frame'de guncellemek gereksiz recomposition uretir. */
 private const val STATS_REFRESH_MS = 500L
+
+/** Set ozeti ekranda ne kadar kalir. Nefeslenme suresi kadar: okumaya yeter,
+ *  bir sonraki sete engel olmaz. */
+private const val SET_SUMMARY_MS = 6_000L
 
 /**
  * On kamera mi kullanilacak.
@@ -124,6 +134,16 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     var voiceEnabled by remember { mutableStateOf(true) }
     var speechRate by remember { mutableFloatStateOf(voiceCoach.speechRate) }
 
+    // Antrenman kaydi. Repository UI'in Room'u dogrudan gormemesi icin var:
+    // Phase 10'da uzak senkron eklenince degisecek yer orasi olacak, burasi degil.
+    val repository = remember { WorkoutRepository(context) }
+    val scope = rememberCoroutineScope()
+
+    // Kapanan set BIR KARE boyunca dolu geliyor; ekranda birkac saniye kalmasi
+    // icin ayri bir state'te tutuluyor.
+    var lastSet by remember { mutableStateOf<CompletedSet?>(null) }
+    var savedMessage by remember { mutableStateOf<String?>(null) }
+
     DisposableEffect(voiceCoach) {
         onDispose { voiceCoach.close() }
     }
@@ -156,6 +176,8 @@ fun CameraPreview(modifier: Modifier = Modifier) {
                 feedbackEngine.update(sessionState, raw.timestampNanos)?.let { cue ->
                     voiceCoach.speak(cue)
                 }
+
+                sessionState.completedSet?.let { lastSet = it }
 
                 // Iskelet SMOOTHED pozdan ciziliyor: kullanicinin gordugu iskelet,
                 // analizin gercekten kullandigi veri olmali.
@@ -295,6 +317,46 @@ fun CameraPreview(modifier: Modifier = Modifier) {
             onCycleRate = { speechRate = voiceCoach.cycleSpeechRate() },
             modifier = Modifier
                 .align(Alignment.CenterEnd)
+                .padding(16.dp),
+        )
+
+        // Set ozeti: set kapaninca birkac saniye gorunur.
+        lastSet?.let { set ->
+            SetSummaryCard(
+                set = set,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp),
+            )
+            LaunchedEffect(set) {
+                delay(SET_SUMMARY_MS)
+                lastSet = null
+            }
+        }
+
+        WorkoutControls(
+            sessionReps = readout.session.sessionReps,
+            setIndex = readout.session.setIndex,
+            savedMessage = savedMessage,
+            onNewSet = {
+                session.startNewSet()?.let { lastSet = it }
+            },
+            onFinish = {
+                val record = session.finishWorkout(UUID.randomUUID().toString())
+                if (record == null) {
+                    savedMessage = null
+                } else {
+                    scope.launch {
+                        repository.save(record)
+                        savedMessage = context.getString(
+                            R.string.workout_saved, record.totalSets, record.totalReps,
+                        )
+                    }
+                    session.reset()
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
                 .padding(16.dp),
         )
 

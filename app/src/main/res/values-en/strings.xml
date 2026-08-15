@@ -28,4 +28,18 @@
     <string name="recording_start">● Record set</string>
     <string name="recording_stop">■ Stop (%1$d frames)</string>
     <string name="recording_saved">Saved: %1$s</string>
+    <!-- ADIM 19 — set summary and workout record -->
+    <string name="set_summary_title">SET %1$d COMPLETE</string>
+    <string name="set_summary_reps">reps</string>
+    <string name="set_summary_duration">%1$d seconds</string>
+    <string name="set_summary_clean">Clean form</string>
+    <string name="set_error_hip_sag">Hips sagging: %1$d reps</string>
+    <string name="set_error_hip_pike">Hips too high: %1$d reps</string>
+    <string name="set_error_depth">Not deep enough: %1$d reps</string>
+    <string name="set_error_lockout">Incomplete lockout: %1$d reps</string>
+    <string name="set_error_too_fast">Uncontrolled descent: %1$d reps</string>
+    <string name="workout_finish">Finish workout</string>
+    <string name="workout_new_set">New set</string>
+    <string name="workout_saved">Saved: %1$d sets, %2$d reps</string>
+    <string name="workout_session_reps">Session: %1$d reps</string>
 </resources>
