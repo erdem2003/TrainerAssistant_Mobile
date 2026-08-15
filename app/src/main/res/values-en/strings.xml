@@ -1,0 +1,21 @@
+<resources>
+    <!-- Secondary language. Primary is Turkish (values/strings.xml). -->
+    <string name="setup_ready">Ready</string>
+    <string name="setup_full_body_visible">Make sure your whole body is in frame.</string>
+    <string name="setup_adequate_light">It is too dark, turn on more light.</string>
+    <string name="setup_too_far">Move closer to the phone, you are too far away.</string>
+    <string name="setup_too_close">Move the phone back so your whole body fits.</string>
+    <string name="setup_correct_angle">Place the phone to your side so it sees your profile.</string>
+    <string name="setup_in_position">Get into the push-up position.</string>
+    <string name="setup_camera_stable">The phone is shaking, put it on something stable.</string>
+
+    <string name="calibration_title">Calibration</string>
+    <string name="calibration_instruction">Go as low as you can, then push all the way up.</string>
+    <string name="calibration_progress">%1$d / %2$d reps</string>
+
+    <!-- Provisional; real coaching lands with the Feedback Engine (ADIM 18). -->
+    <string name="rep_too_fast">Slow down</string>
+    <string name="rep_insufficient_rom">Go lower</string>
+    <string name="rep_signal_lost">Lost tracking</string>
+    <string name="rep_timed_out">Rep cancelled</string>
+</resources>

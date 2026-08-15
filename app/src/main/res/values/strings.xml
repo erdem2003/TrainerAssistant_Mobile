@@ -1,3 +1,37 @@
 <resources>
     <string name="app_name">TrainerAsistantMobile</string>
+
+    <!--
+      Kurulum koclugu metinleri.
+
+      Kaynak: docs/computer-vision/pushup.md -> setup_feedback_tr
+      :core yalnizca SetupCheck enum'u dondurur; metin secimi burada yapilir.
+      Boylece saf JVM modulu Android kaynaklarina bagimli olmaz ve i18n
+      Android'in kendi mekanizmasiyla calisir.
+
+      Dil kurali (CLAUDE.md 7): TR birincil (values/), EN ikincil (values-en/).
+    -->
+    <string name="setup_ready">Hazır</string>
+    <string name="setup_full_body_visible">Tüm vücudun kadraja girsin.</string>
+    <string name="setup_adequate_light">Ortam çok karanlık, ışığı artır.</string>
+    <string name="setup_too_far">Telefona biraz yaklaş, çok uzaktasın.</string>
+    <string name="setup_too_close">Telefonu biraz uzaklaştır, tüm vücudun görünsün.</string>
+    <string name="setup_correct_angle">Telefonu yan tarafına koy, seni profilden görmeli.</string>
+    <string name="setup_in_position">Şınav pozisyonuna geç.</string>
+    <string name="setup_camera_stable">Telefon sallanıyor, sabit bir yere koy.</string>
+
+    <!-- Kalibrasyon. Protokol: pushup.md -> calibration -->
+    <string name="calibration_title">Kalibrasyon</string>
+    <string name="calibration_instruction">Yapabildiğin kadar aşağı in ve tam yukarı çık.</string>
+    <string name="calibration_progress">%1$d / %2$d tekrar</string>
+
+    <!--
+      Tekrar geri bildirimi — GECICI.
+      Gercek koclugun onceligi ve cooldown mantigi ADIM 18'deki Feedback Engine'e ait.
+      Bunlar simdilik sadece "neden sayilmadi" sorusunu ekranda gorebilmek icin.
+    -->
+    <string name="rep_too_fast">Daha yavaş</string>
+    <string name="rep_insufficient_rom">Daha aşağı in</string>
+    <string name="rep_signal_lost">Görüntü koptu</string>
+    <string name="rep_timed_out">Tekrar iptal</string>
 </resources>
