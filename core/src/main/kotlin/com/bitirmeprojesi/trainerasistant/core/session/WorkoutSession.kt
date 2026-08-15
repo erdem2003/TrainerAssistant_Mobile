@@ -5,6 +5,9 @@ import com.bitirmeprojesi.trainerasistant.core.ml.PhaseClass
 import com.bitirmeprojesi.trainerasistant.core.ml.PhaseClassifier
 import com.bitirmeprojesi.trainerasistant.core.ml.PoseFeatures
 import com.bitirmeprojesi.trainerasistant.core.pose.CalibrationCollector
+import com.bitirmeprojesi.trainerasistant.core.pose.FormAnalyzer
+import com.bitirmeprojesi.trainerasistant.core.pose.FormConfig
+import com.bitirmeprojesi.trainerasistant.core.pose.FormFinding
 import com.bitirmeprojesi.trainerasistant.core.pose.CalibrationProgress
 import com.bitirmeprojesi.trainerasistant.core.pose.PersonalCalibration
 import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
@@ -52,16 +55,21 @@ class WorkoutSession(
      * sormaktir.
      */
     private val classifier: PhaseClassifier? = null,
+    formConfig: FormConfig = FormConfig.PUSH_UP,
 ) {
     private val smoother = PoseSmoother()
     private val featureExtractor = PushUpFeatureExtractor()
     private val setupValidator = SetupValidator(setupConfig)
     private val calibrationCollector = CalibrationCollector()
     private val repFsm = RepFsm(fsmConfig)
+    private val formAnalyzer = FormAnalyzer(formConfig)
 
     private var phase = SessionPhase.SETUP
     private var calibration: PersonalCalibration? = null
     private var lastRep: RepSummary? = null
+
+    /** Son tamamlanan tekrarin form bulgulari — UI ve ADIM 18 bunu okuyacak. */
+    private var lastFindings: List<FormFinding> = emptyList()
 
     /** Bu frame'in model ciktisi — UI "UP / DOWN / NOT PUSHUP" yazisini bundan uretir. */
     private var lastOutput: ClassifierOutput? = null
@@ -163,6 +171,9 @@ class WorkoutSession(
         setupValidator.reset()
         lastRep = null
         lastOutput = null
+        lastFindings = emptyList()
+        // Yeni SET, ayni kisi: form referansi KORUNUR. Kisinin hareket araligi
+        // setler arasinda degismez; sifirlamak her sette ilk tekrari kor birakirdi.
         // Model varsa kalibrasyon hic olmadi, yine de dogrudan sayima donuluyor.
         phase = if (classifier != null || calibration != null) {
             SessionPhase.COUNTING
@@ -183,6 +194,8 @@ class WorkoutSession(
         calibration = null
         lastRep = null
         lastOutput = null
+        lastFindings = emptyList()
+        formAnalyzer.reset()
         awaitingTop = false
         lastSmoothedPose = PoseFrame.EMPTY
         phase = SessionPhase.SETUP
@@ -227,7 +240,16 @@ class WorkoutSession(
             return state(setup, features, phaseSignal)
         }
 
-        repFsm.update(phaseSignal, pose.timestampNanos)?.let { lastRep = it }
+        // Form gozlemi FSM'den ONCE: tekrarin son karesi de sayilmali.
+        formAnalyzer.observe(features, repFsm.state)
+
+        repFsm.update(phaseSignal, pose.timestampNanos)?.let { summary ->
+            lastRep = summary
+            // Form yorumu YALNIZCA sayilan tekrarlarda. Sayilmayan bir tekrar
+            // zaten eksik/bozuk; ustune "yeterince inmedin" demek, kullaniciya
+            // ayni seyi iki kez farkli kelimelerle soylemek olur.
+            lastFindings = if (summary.isCounted) formAnalyzer.onRepEnd(summary) else emptyList()
+        }
 
         return state(setup, features, phaseSignal)
     }
@@ -250,6 +272,8 @@ class WorkoutSession(
         lastRep = lastRep,
         classifierOutput = lastOutput,
         usesClassifier = classifier != null,
+        formFindings = lastFindings,
+        hasFormReference = formAnalyzer.hasReference,
     )
 }
 
@@ -291,6 +315,15 @@ data class SessionState(
     val classifierOutput: ClassifierOutput? = null,
     /** Sayim modelden mi geliyor yoksa kuraldan mi — UI'da gostermek icin. */
     val usesClassifier: Boolean = false,
+    /** Son SAYILAN tekrarin form bulgulari, onceliğe gore sirali. */
+    val formFindings: List<FormFinding> = emptyList(),
+    /**
+     * Kisisel form referansi olustu mu?
+     *
+     * Ilk tekrarda `false`: "yeterince indin mi" sorusu kisinin KENDI dibine gore
+     * anlamli ve o dip henuz bilinmiyor. UI bu durumda form yorumu beklememeli.
+     */
+    val hasFormReference: Boolean = false,
 ) {
     /**
      * Ekranda gosterilecek faz: `TOP` / `BOTTOM` / `NOT_PUSHUP`.
