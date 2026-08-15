@@ -22,6 +22,10 @@ import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupResult
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupValidator
 import com.bitirmeprojesi.trainerasistant.core.pose.normalizationBasis
+import com.bitirmeprojesi.trainerasistant.core.workout.CompletedSet
+import com.bitirmeprojesi.trainerasistant.core.workout.SetConfig
+import com.bitirmeprojesi.trainerasistant.core.workout.SetTracker
+import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 
 /**
  * Antrenman oturumu — boru hattinin tamamini tek bir yerden yurutur.
@@ -56,6 +60,7 @@ class WorkoutSession(
      */
     private val classifier: PhaseClassifier? = null,
     formConfig: FormConfig = FormConfig.PUSH_UP,
+    setConfig: SetConfig = SetConfig(),
 ) {
     private val smoother = PoseSmoother()
     private val featureExtractor = PushUpFeatureExtractor()
@@ -63,6 +68,7 @@ class WorkoutSession(
     private val calibrationCollector = CalibrationCollector()
     private val repFsm = RepFsm(fsmConfig)
     private val formAnalyzer = FormAnalyzer(formConfig)
+    private val setTracker = SetTracker(setConfig)
 
     private var phase = SessionPhase.SETUP
     private var calibration: PersonalCalibration? = null
@@ -70,6 +76,14 @@ class WorkoutSession(
 
     /** Son tamamlanan tekrarin form bulgulari — UI ve ADIM 18 bunu okuyacak. */
     private var lastFindings: List<FormFinding> = emptyList()
+
+    /**
+     * Bu karede bir set kapandiysa o set. YALNIZCA BIR KARE boyunca dolu kalir.
+     *
+     * Kalici olsaydi UI, set ozetini gostermeyi ne zaman birakacagini bilemezdi;
+     * "yeni bir olay oldu" bilgisi bir kez tuketilmeli.
+     */
+    private var justCompletedSet: CompletedSet? = null
 
     /** Bu frame'in model ciktisi — UI "UP / DOWN / NOT PUSHUP" yazisini bundan uretir. */
     private var lastOutput: ClassifierOutput? = null
@@ -163,8 +177,13 @@ class WorkoutSession(
         return model.classify(vector)
     }
 
-    /** Yeni bir sete gecerken: sayac sifirlanir, kalibrasyon KORUNUR. */
-    fun startNewSet() {
+    /**
+     * Yeni bir sete gecerken: sayac sifirlanir, kalibrasyon ve form referansi KORUNUR.
+     *
+     * @return Kapanan set, ya da acik set bos ise `null`.
+     */
+    fun startNewSet(): CompletedSet? {
+        val closed = setTracker.finishSet()
         repFsm.reset()
         featureExtractor.reset()
         smoother.reset()
@@ -182,7 +201,15 @@ class WorkoutSession(
         }
         // Yeni sete baslarken kullanici tepede olmayabilir.
         awaitingTop = phase == SessionPhase.COUNTING
+        return closed
     }
+
+    /**
+     * Oturumu bitirir ve kaydi uretir.
+     *
+     * @return Kayit, ya da hicbir tekrar yapilmadiysa `null` — bos oturum yazilmaz.
+     */
+    fun finishWorkout(id: String): WorkoutRecord? = setTracker.toRecord(id)
 
     /** Her seyi sifirlar — kalibrasyon dahil. Yeni kullanici ya da yeni egzersiz. */
     fun reset() {
@@ -195,7 +222,9 @@ class WorkoutSession(
         lastRep = null
         lastOutput = null
         lastFindings = emptyList()
+        justCompletedSet = null
         formAnalyzer.reset()
+        setTracker.reset()
         awaitingTop = false
         lastSmoothedPose = PoseFrame.EMPTY
         phase = SessionPhase.SETUP
@@ -249,7 +278,11 @@ class WorkoutSession(
             // zaten eksik/bozuk; ustune "yeterince inmedin" demek, kullaniciya
             // ayni seyi iki kez farkli kelimelerle soylemek olur.
             lastFindings = if (summary.isCounted) formAnalyzer.onRepEnd(summary) else emptyList()
+            setTracker.onRep(summary, lastFindings, pose.timestampNanos)
         }
+
+        // Dinlenme suresi dolduysa set kapanir.
+        justCompletedSet = setTracker.tick(pose.timestampNanos)
 
         return state(setup, features, phaseSignal)
     }
@@ -274,6 +307,9 @@ class WorkoutSession(
         usesClassifier = classifier != null,
         formFindings = lastFindings,
         hasFormReference = formAnalyzer.hasReference,
+        completedSet = justCompletedSet,
+        setIndex = setTracker.currentSetIndex,
+        sessionReps = setTracker.totalReps,
     )
 }
 
@@ -324,6 +360,12 @@ data class SessionState(
      * anlamli ve o dip henuz bilinmiyor. UI bu durumda form yorumu beklememeli.
      */
     val hasFormReference: Boolean = false,
+    /** Bu karede bir set kapandiysa o set; yalnizca BIR kare dolu kalir. */
+    val completedSet: CompletedSet? = null,
+    /** Kacinci settesin (1'den baslar). */
+    val setIndex: Int = 1,
+    /** Oturumun tamami boyunca sayilan tekrar — [repCount] yalnizca bu seti sayar. */
+    val sessionReps: Int = 0,
 ) {
     /**
      * Ekranda gosterilecek faz: `TOP` / `BOTTOM` / `NOT_PUSHUP`.
