@@ -89,14 +89,46 @@ data class SetupResult(
  * Egzersize ozel kurulum esikleri.
  *
  * Motor genel kalir: yeni egzersiz eklemek kod yazmak degil, bu nesneyi doldurmaktir.
- * Tum degerler `tuning_status: initial` — gercek kullanici verisiyle dogrulanmadi.
+ *
+ * `tuning_status: measured` — degerler 173 kayitlik veri setinden olculdu
+ * (`ReplayToolTest`). Oncesinde hepsi tahminle konmustu ve karelerin %57'sini
+ * eliyorlardi; asagida her degisiklik ayri ayri gerekcelendirildi.
  */
 data class SetupConfig(
     val requiredView: ViewType,
-    /** Setup icin daha yuksek esik kullanilir (pose-math Bolum 2: SETUP_THRESHOLD). */
-    val minConfidence: Float = 0.6f,
-    val minTorsoLength: Float = 0.12f,
-    val maxTorsoLength: Float = 0.45f,
+    /**
+     * Landmark guven esigi.
+     *
+     * ONCE 0.6 IDI ("setup icin daha yuksek esik"). Olcum: `FULL_BODY_VISIBLE`
+     * tek basina karelerin %24'unu eliyordu. Yuksek esigin gerekcesi kurulumun
+     * saglam olmasiydi ama bedeli, boru hattinin geri kalaninin (0.5 esigiyle)
+     * SORUNSUZ islediği kareleri reddetmekti — yani sistem, analiz edebilecegi
+     * veriyi analiz etmeyi reddediyordu.
+     *
+     * 0.5, `PoseFrame.DEFAULT_CONFIDENCE_THRESHOLD` ile ayni. Iki farkli esik
+     * tutmanin gerekcesi olcumle cürüdü.
+     */
+    val minConfidence: Float = 0.5f,
+    /**
+     * Kisi cok uzakta — normalize koordinatta olcek kucuk, gurultu buyur.
+     *
+     * ONCE 0.12 IDI. Veri setinde %5'lik dilim 0.097; esik bunun uzerindeydi,
+     * yani gecerli cekimlerin bir kismi "cok uzak" diye eleniyordu.
+     */
+    val minTorsoLength: Float = 0.09f,
+    /**
+     * Kisi cok yakin — vucudun bir kismi kadraj disinda kalma riski.
+     *
+     * ONCE 0.45 IDI VE ASIL HATA BURADAYDI. Esik DIKEY DURAN bir insan
+     * varsayimiyla konmustu. Push-up'in birincil gorusu YAN ve orada vucut
+     * yataydir; kadraji dolduran bir sinavda torso, goruntu YUKSEKLIGININ
+     * yarisini rahatca asar (normalizasyon yukseklige boluyor — ADR 0004).
+     *
+     * Olcum: medyan 0.355, %95 dilimi 0.490. Yani dogru cekilmis videolarin
+     * ustte kalan dilimi tamamen eleniyordu. 0.55, %95'in uzerinde pay birakiyor
+     * ama "kisi kadraji tasiyor" durumunu hala yakaliyor.
+     */
+    val maxTorsoLength: Float = 0.55f,
     val maxTorsoInclination: Float = 35f,
     val maxCameraDrift: Float = 0.05f,
     /**

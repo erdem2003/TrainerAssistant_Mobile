@@ -36,6 +36,8 @@ class ReplayToolTest {
 
     private val blockedFrames = mutableMapOf<String, Int>()
     private val torsoLengths = mutableListOf<Float>()
+    private val widthRatios = mutableListOf<Float>()
+    private val inclinations = mutableListOf<Float>()
 
     private class Result(
         val source: String,
@@ -91,7 +93,9 @@ class ReplayToolTest {
                     // baslamamasinin sebebi genelde model degil, bu kapilar.
                     val issue = state.setup.primaryIssue?.name ?: "HAZIR"
                     blockedFrames[issue] = (blockedFrames[issue] ?: 0) + 1
-                    if (state.setup.torsoLength != null) torsoLengths += state.setup.torsoLength!!
+                    state.setup.torsoLength?.let { torsoLengths += it }
+                    state.setup.shoulderWidthRatio?.let { widthRatios += it }
+                    state.setup.torsoInclination?.let { inclinations += it }
                 }
 
                 val last = session.update(frames.last(), fps = SAMPLE_FPS)
@@ -223,7 +227,30 @@ class ReplayToolTest {
             println("  %%5=%.3f  %%25=%.3f  medyan=%.3f  %%75=%.3f  %%95=%.3f".format(
                 q(0.05), q(0.25), q(0.50), q(0.75), q(0.95)))
             println("  esik disinda kalan: %%%d".format(
-                sorted.count { it < 0.12f || it > 0.45f } * 100 / sorted.size))
+                sorted.count { it < 0.09f || it > 0.55f } * 100 / sorted.size))
+        }
+
+        if (widthRatios.isNotEmpty()) {
+            val w = widthRatios.sorted()
+            fun qw(p: Double) = w[(p * (w.size - 1)).toInt()]
+            println()
+            println("OMUZ GENISLIK ORANI (SIDE < 0.35, belirsiz 0.35-0.60, FRONT > 0.60):")
+            println("  %%5=%.3f  %%25=%.3f  medyan=%.3f  %%75=%.3f  %%95=%.3f".format(
+                qw(0.05), qw(0.25), qw(0.50), qw(0.75), qw(0.95)))
+            println("  SIDE %%%d   belirsiz %%%d   FRONT %%%d".format(
+                w.count { it < 0.35f } * 100 / w.size,
+                w.count { it in 0.35f..0.60f } * 100 / w.size,
+                w.count { it > 0.60f } * 100 / w.size))
+        }
+
+        if (inclinations.isNotEmpty()) {
+            val inc = inclinations.sorted()
+            fun qi(p: Double) = inc[(p * (inc.size - 1)).toInt()]
+            println()
+            println("GOVDE EGIMI (IN_POSITION esigi: < 35):")
+            println("  %%5=%.1f  medyan=%.1f  %%75=%.1f  %%95=%.1f   esik ustu %%%d".format(
+                qi(0.05), qi(0.50), qi(0.75), qi(0.95),
+                inc.count { it >= 35f } * 100 / inc.size))
         }
         println("=".repeat(78))
     }

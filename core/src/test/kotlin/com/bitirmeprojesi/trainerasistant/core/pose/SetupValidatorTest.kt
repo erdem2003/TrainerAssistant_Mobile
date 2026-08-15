@@ -102,8 +102,8 @@ class SetupValidatorTest {
 
     @Test
     fun `cok uzak reddedilir`() {
-        // torso_length = 0.30 * 0.3 = 0.09  <  0.12
-        val result = validate(setupFrame(torsoScale = 0.3f))
+        // torso_length = 0.30 * 0.25 = 0.075  <  0.09
+        val result = validate(setupFrame(torsoScale = 0.25f))
 
         assertFalse(result.isReady)
         assertTrue(SetupCheck.CORRECT_DISTANCE in result.failed)
@@ -111,8 +111,8 @@ class SetupValidatorTest {
 
     @Test
     fun `cok yakin reddedilir`() {
-        // torso_length = 0.30 * 1.7 = 0.51  >  0.45
-        val result = validate(setupFrame(torsoScale = 1.7f))
+        // torso_length = 0.30 * 2.0 = 0.60  >  0.55
+        val result = validate(setupFrame(torsoScale = 2.0f))
 
         assertFalse(result.isReady)
         assertTrue(SetupCheck.CORRECT_DISTANCE in result.failed)
@@ -120,12 +120,11 @@ class SetupValidatorTest {
 
     @Test
     fun `sinira yakin mesafeler kabul edilir`() {
-        // torso 0.135 ve 0.435 — [0.12, 0.45] araliginin iki ucuna yakin ama icinde.
-        // Tam sinir degeri (0.45) test edilmiyor: Float carpma yuvarlamasi 0.45000002
-        // uretip kapinin yanlis tarafina dusuyor. Sinir semantigi zaten
-        // NormalizationTest N5/N6'da test ediliyor.
-        assertFalse(SetupCheck.CORRECT_DISTANCE in validate(setupFrame(torsoScale = 0.45f)).failed)
-        assertFalse(SetupCheck.CORRECT_DISTANCE in validate(setupFrame(torsoScale = 1.45f)).failed)
+        // torso 0.10 ve 0.54 — [0.09, 0.55] araliginin iki ucuna yakin ama icinde.
+        // Tam sinir degeri test edilmiyor: Float carpma yuvarlamasi kapinin yanlis
+        // tarafina dusurebiliyor. Sinir semantigi NormalizationTest N5/N6'da test ediliyor.
+        assertFalse(SetupCheck.CORRECT_DISTANCE in validate(setupFrame(torsoScale = 0.34f)).failed)
+        assertFalse(SetupCheck.CORRECT_DISTANCE in validate(setupFrame(torsoScale = 1.79f)).failed)
     }
 
     // ---------- IN_POSITION ----------
@@ -153,8 +152,8 @@ class SetupValidatorTest {
 
     @Test
     fun `dusuk guvende tam vucut kontrolu duser`() {
-        // 0.5 gecer ama setup esigi 0.6
-        val result = validate(setupFrame(confidence = 0.55f, ankleConfidence = 0.55f))
+        // Setup esigi artik 0.5 (boru hattinin geri kalaniyla ayni). 0.45 altta kalir.
+        val result = validate(setupFrame(confidence = 0.45f, ankleConfidence = 0.45f))
 
         assertFalse(result.isReady)
         assertTrue(SetupCheck.FULL_BODY_VISIBLE in result.failed)
@@ -320,7 +319,7 @@ class SetupValidatorTest {
 
     @Test
     fun `dusen kontroller oncelik sirasinda gelir`() {
-        val result = validate(setupFrame(shoulderGap = 0.25f, torsoScale = 0.3f), fps = 5.0)
+        val result = validate(setupFrame(shoulderGap = 0.25f, torsoScale = 0.25f), fps = 5.0)
 
         assertEquals(
             listOf(
