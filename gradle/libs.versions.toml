@@ -24,6 +24,12 @@ camerax = "1.4.1"
 # internet olmadan calisir (offline-first karari).
 mlkitPoseDetection = "18.0.0-beta5"
 
+# TensorFlow Lite — egitilmis faz siniflandiricisini kosturur (835 parametre).
+# Yalnizca `tensorflow-lite` alindi; `-support` ve `-gpu` eklenmedi:
+# support kutuphanesi tensor sarmalayicilari icin, bizim girdi 7 float.
+# GPU delegesi bu boyutta kurulum maliyetinden bile ucuz calismaz.
+tflite = "2.17.0"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -48,6 +54,9 @@ androidx-camera-view = { group = "androidx.camera", name = "camera-view", versio
 
 # --- ML Kit ---
 mlkit-pose-detection = { group = "com.google.mlkit", name = "pose-detection", version.ref = "mlkitPoseDetection" }
+
+# --- TensorFlow Lite ---
+tflite = { group = "org.tensorflow", name = "tensorflow-lite", version.ref = "tflite" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

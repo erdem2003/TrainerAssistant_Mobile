@@ -37,6 +37,13 @@ android {
     buildFeatures {
         compose = true
     }
+
+    androidResources {
+        // .tflite sikistirilmamali: Interpreter modeli dosyadan BELLEGE ESLEYEREK
+        // okuyor. Sikistirilmis asset eslenemez, once acilip kopyalanmasi gerekir —
+        // hem RAM hem acilis suresi.
+        noCompress += "tflite"
+    }
 }
 
 dependencies {
@@ -62,6 +69,12 @@ dependencies {
 
     // ML Kit Pose Detection — 33 landmark (ADIM 5)
     implementation(libs.mlkit.pose.detection)
+
+    // TensorFlow Lite — faz siniflandirici (TOP / BOTTOM / NOT_PUSHUP).
+    // Model app/src/main/assets/pose_classifier.tflite icinde, 5.4 KB.
+    // :core'a konulamaz — orasi saf JVM (ADR 0008); :core arayuzu tanimlar,
+    // :app kosturur.
+    implementation(libs.tflite)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

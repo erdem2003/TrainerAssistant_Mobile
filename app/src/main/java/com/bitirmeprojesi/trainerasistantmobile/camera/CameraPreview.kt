@@ -30,8 +30,9 @@ import com.bitirmeprojesi.trainerasistant.core.perf.FrameStats
 import com.bitirmeprojesi.trainerasistant.core.perf.FrameStatsSnapshot
 import com.bitirmeprojesi.trainerasistant.core.pose.BodySide
 import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
-import com.bitirmeprojesi.trainerasistant.core.pose.SideSelector
-import com.bitirmeprojesi.trainerasistant.core.pose.elbowAngle
+import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
+import com.bitirmeprojesi.trainerasistant.core.session.WorkoutSession
+import com.bitirmeprojesi.trainerasistantmobile.ml.TflitePhaseClassifier
 import com.bitirmeprojesi.trainerasistant.core.pose.elbowConfidence
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseAnalyzer
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseOverlay
@@ -54,7 +55,7 @@ private const val STATS_REFRESH_MS = 500L
  * bu degerden turuyor. Ayri ayri yazilsalardi biri degistirilip digeri unutulabilir
  * ve iskelet ters tarafta cizilirdi.
  */
-private const val USE_FRONT_CAMERA = true
+private const val USE_FRONT_CAMERA = false
 
 /**
  * Canli kamera goruntusu + frame analiz hatti.
@@ -62,9 +63,10 @@ private const val USE_FRONT_CAMERA = true
  * Bu composable'in cagrilabilmesi icin kamera izni ALINMIS olmalidir
  * ([CameraPermissionGate] icinde kullanilir).
  *
- * Su an analyzer BOS: hicbir islem yapmiyor, sadece olcum aliniyor. Bu bilincli —
- * ADIM 5'te ML Kit eklendiginde "ne kadar yavasladik" sorusunu cevaplayabilmek icin
- * once ML Kit'siz referans degerine ihtiyacimiz var.
+ * SORUMLULUK SINIRI: burada analiz KARARI verilmez. Frame'ler
+ * [com.bitirmeprojesi.trainerasistant.core.session.WorkoutSession]'a verilir, donen
+ * durum cizilir. Kurulum dogrulamasi, kalibrasyon ve rep sayimi :core'da oldugu icin
+ * ayni akis emulator olmadan, kayitli pose sekanslariyla test edilebiliyor.
  */
 @Composable
 fun CameraPreview(modifier: Modifier = Modifier) {
@@ -83,9 +85,28 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     // Gosterge metnini her frame'de guncellemiyoruz; 500 ms'de bir okuyacagiz.
     val latestReadout = remember { AtomicReference(AnalysisReadout()) }
 
-    // Taraf secimi durum tutar (histerezis) ve SADECE analiz thread'inden
-    // cagrilir — senkronizasyon gerekmez.
-    val sideSelector = remember { SideSelector() }
+    // Analiz zincirinin TAMAMI burada. Smoothing, feature cikarimi, kurulum
+    // dogrulamasi, kalibrasyon ve rep sayimi :core'da tek bir orkestratorde;
+    // bu composable yalnizca frame veriyor ve sonucu ciziyor.
+    //
+    // Durum tutar ve SADECE analiz thread'inden cagrilir — senkronizasyon gerekmez.
+    val setupConfig = remember { SetupConfig.PUSH_UP }
+
+    // Egitilmis faz siniflandirici. Yuklenemezse `null` doner ve WorkoutSession
+    // KURAL TABANLI yola duser (kalibrasyon + dirsek acisi esigi) — model bir
+    // gelistirme varligi, eksikligi uygulamayi cokertmemeli.
+    val classifier = remember { TflitePhaseClassifier.load(context) }
+    val session = remember { WorkoutSession(setupConfig, classifier = classifier) }
+
+    // Yorumlayici yerel bellek tutuyor; ekran kapaninca birakilmali.
+    DisposableEffect(classifier) {
+        onDispose { classifier?.close() }
+    }
+
+    // Setup Validator isik kontrolu icin FPS istiyor. snapshot() her frame'de
+    // cagrilirsa 60 elemanlik bir siralama frame butcesine girer; FPS yavas degisen
+    // bir sayi oldugu icin asagidaki 500 ms'lik dongude tazelenip buradan okunuyor.
+    val latestFps = remember { AtomicReference(0.0) }
 
     // Iskelet cizimi icin: bu state HER frame'de guncelleniyor.
     // Ama asagida PoseOverlay'e lambda olarak veriliyor, boylece okuma cizim
@@ -94,22 +115,19 @@ fun CameraPreview(modifier: Modifier = Modifier) {
 
     val poseAnalyzer = remember {
         PoseAnalyzer(
-            onPose = { pose ->
-                // Hangi taraf guvenilir? Karar :core'da, histerezisli.
-                val left = pose.elbowConfidence(BodySide.LEFT)
-                val right = pose.elbowConfidence(BodySide.RIGHT)
-                val choice = sideSelector.select(left, right)
+            onPose = { raw ->
+                val sessionState = session.update(raw, latestFps.get())
 
                 latestReadout.set(
                     AnalysisReadout(
-                        landmarkCount = pose.landmarks.size,
-                        elbowAngle = choice?.let { pose.elbowAngle(it) },
-                        side = choice,
-                        leftConfidence = left,
-                        rightConfidence = right
+                        session = sessionState,
+                        leftConfidence = sessionState.pose.elbowConfidence(BodySide.LEFT),
+                        rightConfidence = sessionState.pose.elbowConfidence(BodySide.RIGHT)
                     )
                 )
-                poseState.value = pose
+                // Iskelet SMOOTHED pozdan ciziliyor: kullanicinin gordugu iskelet,
+                // analizin gercekten kullandigi veri olmali.
+                poseState.value = sessionState.pose
             },
             onFrameProcessed = { timestampNanos, durationNanos ->
                 frameStats.record(timestampNanos, durationNanos)
@@ -190,6 +208,8 @@ fun CameraPreview(modifier: Modifier = Modifier) {
             delay(STATS_REFRESH_MS)
             stats = frameStats.snapshot()
             readout = latestReadout.get()
+            // Analiz thread'i isik kontrolu icin buradan okuyor.
+            latestFps.set(stats.fps)
         }
     }
 
@@ -222,6 +242,12 @@ fun CameraPreview(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(12.dp)
+        )
+
+        // Oturum arayuzu: hangi asamada ne gosterilecegine SessionHud karar veriyor.
+        SessionHud(
+            state = readout.session,
+            setupConfig = setupConfig,
         )
 
         errorMessage?.let { message ->
