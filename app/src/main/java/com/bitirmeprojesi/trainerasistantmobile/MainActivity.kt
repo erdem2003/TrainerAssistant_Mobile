@@ -23,6 +23,7 @@ import com.bitirmeprojesi.trainerasistantmobile.camera.CameraPermissionGate
 import com.bitirmeprojesi.trainerasistantmobile.camera.CameraPreview
 import com.bitirmeprojesi.trainerasistantmobile.dataset.DatasetAutoRunner
 import com.bitirmeprojesi.trainerasistantmobile.dataset.DatasetScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.AppScaffold
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.TrainerAsistantMobileTheme
 
 class MainActivity : ComponentActivity() {
@@ -42,9 +43,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             TrainerAsistantMobileTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    AppRoot(modifier = Modifier.padding(innerPadding))
-                }
+                AppScaffold()
             }
         }
     }

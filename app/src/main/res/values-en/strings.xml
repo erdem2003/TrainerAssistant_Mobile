@@ -42,4 +42,50 @@
     <string name="workout_new_set">New set</string>
     <string name="workout_saved">Saved: %1$d sets, %2$d reps</string>
     <string name="workout_session_reps">Session: %1$d reps</string>
+    <!-- ADIM 20 — progress, history, profile -->
+    <string name="nav_camera">Camera</string>
+    <string name="nav_progress">Progress</string>
+    <string name="nav_history">History</string>
+    <string name="nav_profile">Profile</string>
+
+    <string name="progress_today">TODAY</string>
+    <string name="progress_of_goal">/ %1$d goal</string>
+    <string name="progress_streak">%1$d day streak</string>
+    <string name="progress_records">PERSONAL RECORDS</string>
+    <string name="progress_form_trend">FORM PROGRESS</string>
+    <string name="progress_trend_empty">A trend needs at least two days of training.</string>
+
+    <string name="record_best_set">Best set</string>
+    <string name="record_best_session">Best session</string>
+    <string name="record_longest_streak">Longest streak</string>
+    <string name="record_best_form">Cleanest form</string>
+
+    <string name="trend_improved">down %1$d points</string>
+    <string name="trend_worsened">up %1$d points</string>
+    <string name="trend_flat">No change</string>
+
+    <string name="set_error_hip_sag_short">Hips sagging</string>
+    <string name="set_error_hip_pike_short">Hips too high</string>
+    <string name="set_error_depth_short">Not deep enough</string>
+    <string name="set_error_lockout_short">Incomplete lockout</string>
+    <string name="set_error_too_fast_short">Uncontrolled descent</string>
+
+    <string name="history_sets">%1$d sets</string>
+    <string name="history_empty">No workouts yet.
+
+Record a set from the Camera tab and tap \"Finish workout\".</string>
+
+    <string name="profile_title">Profile</string>
+    <string name="profile_daily_goal">Daily goal (reps)</string>
+    <string name="profile_weight">Weight (kg)</string>
+    <string name="profile_height">Height (cm)</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_metrics_hint">Enter weight and height to see BMI, calorie estimate and training volume.</string>
+
+    <string name="metric_bmi">Body Mass Index</string>
+    <string name="metric_bmi_caveat">BMI ignores muscle mass. It rises as you gain muscle from strength training — misleading on its own.</string>
+    <string name="metric_calories">Calories burned (estimate)</string>
+    <string name="metric_calories_caveat">MET-based estimate, roughly ±40%% error. Counts set time only, not rest.</string>
+    <string name="metric_volume">Training volume</string>
+    <string name="metric_volume_note">Total reps × bodyweight. Not an estimate — a product of two measured numbers.</string>
 </resources>

@@ -59,4 +59,50 @@
     <string name="workout_new_set">Yeni set</string>
     <string name="workout_saved">Kaydedildi: %1$d set, %2$d tekrar</string>
     <string name="workout_session_reps">Oturum: %1$d tekrar</string>
+    <!-- ADIM 20 — ilerleme, gecmis, profil -->
+    <string name="nav_camera">Kamera</string>
+    <string name="nav_progress">İlerleme</string>
+    <string name="nav_history">Geçmiş</string>
+    <string name="nav_profile">Profil</string>
+
+    <string name="progress_today">BUGÜN</string>
+    <string name="progress_of_goal">/ %1$d hedef</string>
+    <string name="progress_streak">%1$d gündür arka arkaya</string>
+    <string name="progress_records">KİŞİSEL REKORLAR</string>
+    <string name="progress_form_trend">FORM GELİŞİMİ</string>
+    <string name="progress_trend_empty">Eğilim için en az iki günlük antrenman gerekiyor.</string>
+
+    <string name="record_best_set">En iyi set</string>
+    <string name="record_best_session">En iyi oturum</string>
+    <string name="record_longest_streak">En uzun seri</string>
+    <string name="record_best_form">En temiz form</string>
+
+    <string name="trend_improved">%1$d puan azaldı</string>
+    <string name="trend_worsened">%1$d puan arttı</string>
+    <string name="trend_flat">Değişim yok</string>
+
+    <string name="set_error_hip_sag_short">Kalça sarkması</string>
+    <string name="set_error_hip_pike_short">Kalça yukarıda</string>
+    <string name="set_error_depth_short">Yetersiz iniş</string>
+    <string name="set_error_lockout_short">Eksik kilit</string>
+    <string name="set_error_too_fast_short">Kontrolsüz iniş</string>
+
+    <string name="history_sets">%1$d set</string>
+    <string name="history_empty">Henüz antrenman kaydın yok.
+
+Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
+
+    <string name="profile_title">Profil</string>
+    <string name="profile_daily_goal">Günlük hedef (tekrar)</string>
+    <string name="profile_weight">Kilo (kg)</string>
+    <string name="profile_height">Boy (cm)</string>
+    <string name="profile_save">Kaydet</string>
+    <string name="profile_metrics_hint">Kilo ve boy girersen VKİ, kalori tahmini ve antrenman hacmi hesaplanır.</string>
+
+    <string name="metric_bmi">Vücut Kitle Endeksi</string>
+    <string name="metric_bmi_caveat">VKİ kas kütlesini hesaba katmaz. Kuvvet antrenmanında kas kazandıkça yükselir — tek başına yanıltıcıdır.</string>
+    <string name="metric_calories">Yakılan kalori (tahmini)</string>
+    <string name="metric_calories_caveat">MET tabanlı tahmin, hata payı yaklaşık ±%40. Sadece set süresi sayılır, dinlenme sayılmaz.</string>
+    <string name="metric_volume">Antrenman hacmi</string>
+    <string name="metric_volume_note">Toplam tekrar × vücut ağırlığı. Tahmin değil, ölçülen iki sayının çarpımı.</string>
 </resources>
