@@ -30,6 +30,13 @@ mlkitPoseDetection = "18.0.0-beta5"
 # GPU delegesi bu boyutta kurulum maliyetinden bile ucuz calismaz.
 tflite = "2.17.0"
 
+# Room — yerel antrenman kaydi (ADIM 19).
+# 2.6.1: KSP1 ile calisan son kararli seri. 2.7.x KSP2 istiyor ve Kotlin 2.0.21
+# ile hizalamak ek risk; sema gocu ve derleme zamani SQL dogrulamasi 2.6'da zaten var.
+room = "2.6.1"
+# KSP surumu Kotlin surumune BIREBIR bagli: onek "2.0.21" olmak zorunda.
+ksp = "2.0.21-1.0.28"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -58,9 +65,15 @@ mlkit-pose-detection = { group = "com.google.mlkit", name = "pose-detection", ve
 # --- TensorFlow Lite ---
 tflite = { group = "org.tensorflow", name = "tensorflow-lite", version.ref = "tflite" }
 
+# --- Room ---
+room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 

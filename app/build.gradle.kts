@@ -1,7 +1,14 @@
 plugins {
+    alias(libs.plugins.ksp)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Room sema JSON'u depoya yaziliyor: guvenli goc yazmanin onkosulu, ve o ihtiyac
+// ancak sema DEGISTIKTEN sonra dogar — simdi kaydetmezsek gec kalinir.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 android {
@@ -75,6 +82,14 @@ dependencies {
     // :core'a konulamaz — orasi saf JVM (ADR 0008); :core arayuzu tanimlar,
     // :app kosturur.
     implementation(libs.tflite)
+
+    // Room — yerel antrenman kaydi (ADIM 19).
+    // :core'a konulamaz: orasi saf JVM (ADR 0008) ve Room bir Android kutuphanesi.
+    // Veri SOZLESMESI :core'da (core.workout paketi), saklama burada — Room
+    // varliklari o modelleri aynaliyor.
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
