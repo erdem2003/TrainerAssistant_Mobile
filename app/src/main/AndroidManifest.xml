@@ -10,6 +10,17 @@
         android:name="android.hardware.camera.any"
         android:required="true" />
 
+    
+    <!-- Android 11+ paket gorunurlugu: bu bildirim olmadan TextToSpeech.engines
+         yalnizca varsayilan motoru dondurur ve dil destekleyen alternatif motor
+         BULUNAMAZ. Samsung TTS Turkce desteklemiyor, Google TTS destekliyor —
+         alternatifi gorebilmek icin gerekli. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"

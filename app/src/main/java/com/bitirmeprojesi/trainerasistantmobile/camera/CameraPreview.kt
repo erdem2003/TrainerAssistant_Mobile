@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,6 +122,7 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     val feedbackEngine = remember { FeedbackEngine() }
     val voiceCoach = remember { VoiceCoach(context) }
     var voiceEnabled by remember { mutableStateOf(true) }
+    var speechRate by remember { mutableFloatStateOf(voiceCoach.speechRate) }
 
     DisposableEffect(voiceCoach) {
         onDispose { voiceCoach.close() }
@@ -285,10 +287,12 @@ fun CameraPreview(modifier: Modifier = Modifier) {
 
         VoiceToggle(
             enabled = voiceEnabled,
+            speechRate = speechRate,
             onToggle = {
                 voiceEnabled = !voiceEnabled
                 voiceCoach.enabled = voiceEnabled
             },
+            onCycleRate = { speechRate = voiceCoach.cycleSpeechRate() },
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(16.dp),
