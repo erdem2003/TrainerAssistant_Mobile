@@ -45,27 +45,52 @@ fun angleAt(a: Point2D, b: Point2D, c: Point2D): Float {
 }
 
 /**
- * P->Q vektorunun DIKEY eksenle acisi. [0, 180] derece.
+ * P->Q vektorunun DIKEY eksenle acisi. **[0, 90] derece.**
  * 0 = tam dikey, 90 = tam yatay.
  *
- * Mutlak deger aliniyor: saga mi sola mi egildigi bu projede onemli degil.
- * Gerekirse isaret korunur ve feature adinda belirtilir.
+ * YONSUZ: vektorun hangi ucundan bakildigi sonucu degistirmez. Bir EKSENE gore
+ * aci sorulurken istenen budur — govde "yatay" ise sola da baksa saga da baksa
+ * yataydir.
  */
 fun angleToVertical(p: Point2D, q: Point2D): Float {
     val dx = q.x - p.x
     val dy = q.y - p.y
-    return (abs(atan2(dx.toDouble(), dy.toDouble())) * RAD_TO_DEG).toFloat()
+    return fold(abs(atan2(dx.toDouble(), dy.toDouble())) * RAD_TO_DEG)
 }
 
 /**
- * P->Q vektorunun YATAY eksenle acisi. [0, 180] derece.
+ * P->Q vektorunun YATAY eksenle acisi. **[0, 90] derece.**
  * 0 = tam yatay, 90 = tam dikey.
  */
 fun angleToHorizontal(p: Point2D, q: Point2D): Float {
     val dx = q.x - p.x
     val dy = q.y - p.y
-    return (abs(atan2(dy.toDouble(), dx.toDouble())) * RAD_TO_DEG).toFloat()
+    return fold(abs(atan2(dy.toDouble(), dx.toDouble())) * RAD_TO_DEG)
 }
+
+/**
+ * [0, 180] araligini [0, 90]'a katlar.
+ *
+ * NEDEN GEREKLI — BU BIR HATA DUZELTMESIDIR:
+ * Eski surum yalnizca `abs` aliyor ve [0, 180] donuyordu. `abs` YUKARI/ASAGI
+ * ayrimini siler ama SAG/SOL ayrimini SILMEZ:
+ *
+ *   omuz(400, 200) -> ayak(50, 210)   saga uzanan govde  ->   1.6°   dogru
+ *   omuz(50, 200)  -> ayak(400, 210)  sola uzanan govde  -> 178.4°   YANLIS
+ *
+ * Ikisi de yatay bir govde. Kullanici kameraya gore ters yone donunce
+ * `torso_inclination` ~180 cikiyor, `SetupConfig.maxTorsoInclination = 35`
+ * kapisina takiliyor ve kurulum dogrulayici sinavi hic baslatmiyordu. Offline
+ * etiketleyici de ayni sebeple 78 kaydin butun karelerini `NOT_PUSHUP` saydi —
+ * veri setinde tek bir TOP/BOTTOM ornegi olusmadi.
+ *
+ * NEDEN FARK EDILMEDI:
+ * Hem spec vektorleri (V1-V4, H1-H3) hem birim testler yalnizca saga uzanan
+ * (dx >= 0) durumlari kapsiyordu. Bu duzeltme o vektorlerin HICBIRINI degistirmez;
+ * yalnizca hic test edilmemis ceyrekleri duzeltir.
+ */
+private fun fold(degrees: Double): Float =
+    (if (degrees > 90.0) 180.0 - degrees else degrees).toFloat()
 
 /** Iki nokta arasi oklid mesafesi. */
 fun distance(p: Point2D, q: Point2D): Float {

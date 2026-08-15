@@ -103,6 +103,57 @@ class PoseMathTest {
         assertEquals(45f, angleToHorizontal(P(0f, 0f), P(1f, 1f)), eps)
     }
 
+    // ---------- H4-H6, V5: yon bagimsizligi ----------
+    //
+    // Bu vektorler bir SAHA HATASINDAN sonra eklendi. Onceki surum [0, 180]
+    // donuyordu ve sola uzanan yatay bir govde icin ~180 uretiyordu. Eski
+    // vektorlerin hepsi dx >= 0 tarafindaydi, yani hata testlerin gormedigi
+    // ceyrekte duruyordu: gercek veride 78 kaydin butun kareleri yanlis
+    // etiketlendi, cihazda da kurulum dogrulayici sinavi hic baslatmadi.
+
+    @Test
+    fun `H4 sola uzanan yatay da sifir derece`() {
+        assertEquals(0f, angleToHorizontal(P(0f, 0f), P(-1f, 0f)), eps)
+    }
+
+    @Test
+    fun `H5 sola egik diyagonal saga egik ile ayni`() {
+        assertEquals(45f, angleToHorizontal(P(0f, 0f), P(-1f, 1f)), eps)
+    }
+
+    @Test
+    fun `H6 govdenin hangi ucundan olculdugu fark etmez`() {
+        val omuz = P(400f, 200f)
+        val ayak = P(50f, 210f)
+        assertEquals(
+            angleToHorizontal(omuz, ayak),
+            angleToHorizontal(ayak, omuz),
+            eps,
+        )
+    }
+
+    @Test
+    fun `V5 yukari uzanan dikey de sifir derece`() {
+        assertEquals(0f, angleToVertical(P(0f, 0f), P(0f, -1f)), eps)
+    }
+
+    @Test
+    fun `yatay ve dikey aci hep sifir ile doksan arasinda`() {
+        val yonler = listOf(
+            P(1f, 0f), P(-1f, 0f), P(0f, 1f), P(0f, -1f),
+            P(1f, 1f), P(-1f, 1f), P(1f, -1f), P(-1f, -1f),
+            P(-3f, 0.2f), P(3f, -0.2f),
+        )
+        yonler.forEach { q ->
+            val yatay = angleToHorizontal(P(0f, 0f), q)
+            val dikey = angleToVertical(P(0f, 0f), q)
+            assertTrue("yatay=$yatay q=$q", yatay in 0f..90f)
+            assertTrue("dikey=$dikey q=$q", dikey in 0f..90f)
+            // Iki aci birbirinin tumleyeni: ayni vektor icin toplamlari 90.
+            assertEquals(90f, yatay + dikey, 1e-3f)
+        }
+    }
+
     // ---------- distance ----------
 
     @Test
