@@ -102,3 +102,26 @@ data class RepEntity(
      */
     val formErrors: String,
 )
+
+/**
+ * Kullanici profili — TEK SATIR.
+ *
+ * NEDEN TABLO, NEDEN SharedPreferences DEGIL:
+ * Bu veri `user` servisine (Phase 10) senkronize olacak. SharedPreferences'ta
+ * duran bir sey senkron kuyruguna giremez, sema gocu alamaz ve yedeklenmez.
+ * "Ayar" degil, KULLANICI VERISI.
+ *
+ * Sabit `id = 1`: tek kullanicili bir cihaz uygulamasi. Hesap sistemi geldiginde
+ * (Phase 10, anonim profilin devri) bu satir uzak profile baglanacak.
+ */
+@Entity(tableName = "user_profile")
+data class UserProfileEntity(
+    @PrimaryKey val id: Int = SINGLE_ROW,
+    val weightKg: Float?,
+    val heightCm: Float?,
+    val dailyGoalReps: Int,
+) {
+    companion object {
+        const val SINGLE_ROW = 1
+    }
+}

@@ -46,6 +46,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_session ORDER BY startedAt DESC")
     fun observeSessions(): Flow<List<WorkoutSessionEntity>>
 
+    @Query("SELECT * FROM workout_session ORDER BY startedAt DESC")
+    suspend fun allSessions(): List<WorkoutSessionEntity>
+
     @Query("SELECT * FROM exercise_set WHERE sessionId = :sessionId ORDER BY orderIndex")
     suspend fun setsOf(sessionId: String): List<ExerciseSetEntity>
 
