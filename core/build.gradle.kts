@@ -31,4 +31,16 @@ dependencies {
 
 tasks.test {
     useJUnit()
+
+    // Veri seti aracina (DatasetToolTest) yol geçirmek için. Gradle sistem
+    // özelliklerini test JVM'ine kendiliğinden aktarmaz.
+    // Bu özellikler verilmezse araç `assumeTrue` ile atlanır; normal test koşusu
+    // etkilenmez.
+    listOf("poserec.dir", "dataset.out").forEach { key ->
+        System.getProperty(key)?.let { systemProperty(key, it) }
+    }
+
+    testLogging {
+        showStandardStreams = true
+    }
 }
