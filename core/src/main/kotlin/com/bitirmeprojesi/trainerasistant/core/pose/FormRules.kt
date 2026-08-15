@@ -13,21 +13,30 @@ enum class FormError(
     val severity: FormSeverity,
     /** Kucuk sayi once soylenir. Spec'teki `priority` alani. */
     val priority: Int,
+    /**
+     * Ayni uyari en erken bu kadar sonra tekrarlanir. Spec'teki `cooldown_s`.
+     *
+     * NEDEN HER HATA ICIN FARKLI: duzeltmesi kolay olan sik soylenebilir
+     * ("biraz daha in" — kullanici bir sonraki tekrarda uygulayabilir).
+     * Duzeltmesi bir aliskanlik degisimi gerektiren ise seyrek soylenmeli;
+     * her tekrarda ayni seyi duymak koclugu gurultuye cevirir.
+     */
+    val cooldownSeconds: Float,
 ) {
     /** Bel icin risk: kalca cokuyor. */
-    HIP_SAG(FormSeverity.SAFETY, 1),
+    HIP_SAG(FormSeverity.SAFETY, 1, 4.0f),
 
     /** Yeterince asagi inilmedi. */
-    INSUFFICIENT_DEPTH(FormSeverity.FORM, 2),
+    INSUFFICIENT_DEPTH(FormSeverity.FORM, 2, 4.0f),
 
     /** Kalca yukarida: govde "V" seklinde. */
-    HIP_PIKE(FormSeverity.FORM, 3),
+    HIP_PIKE(FormSeverity.FORM, 3, 4.0f),
 
     /** Tepede kollar tam acilmadi. */
-    PARTIAL_LOCKOUT(FormSeverity.FORM, 4),
+    PARTIAL_LOCKOUT(FormSeverity.FORM, 4, 6.0f),
 
     /** Inis kontrolsuz hizli. */
-    TOO_FAST(FormSeverity.FORM, 5),
+    TOO_FAST(FormSeverity.FORM, 5, 8.0f),
 }
 
 /**
