@@ -98,6 +98,29 @@ class SetTracker(
     }
 
     /**
+     * Setler arasi dinlenme durumu. Aktif set varsa ya da hic set kapanmadiysa `null`.
+     *
+     * ★ SAYIM SET KAPANISINDAN DEGIL, SON TEKRARDAN BASLIYOR ★
+     * Otomatik kapanma son tekrardan [SetConfig.restSeconds] saniye SONRA olur.
+     * Sayaci kapanis aninda baslatsaydik kullaniciya 20 saniyelik bir yalan
+     * soylemis olurduk: o zaten dinlenmeye baslamisti. Elle bitirmede de ayni
+     * kaynak kullaniliyor, boylece iki yol ayni sonucu veriyor.
+     *
+     * Hedef gectikten sonra sayac DURMUYOR, [RestState.elapsedSeconds] artmaya
+     * devam ediyor — "3 dakikadir dinleniyorsun" bilgisi, sifirda donmus bir
+     * sayactan daha faydali.
+     */
+    fun restState(timestampNanos: Long): RestState? {
+        if (reps.isNotEmpty() || completedSets.isEmpty()) return null
+
+        val elapsed = (timestampNanos - lastRepNanos) / NANOS_PER_SECOND
+        return RestState(
+            elapsedSeconds = elapsed,
+            targetSeconds = config.restTargetSeconds,
+        )
+    }
+
+    /**
      * Oturumu kayda cevirir. Acik set varsa once kapatilir — yarim kalan bir set
      * kaybolmamali.
      */
@@ -147,4 +170,42 @@ data class SetConfig(
      * birakiyor — yorulan birinin son tekrarlari yavaslar ve o seti bolmemeliyiz.
      */
     val restSeconds: Float = 20f,
+
+    /**
+     * Onerilen dinlenme suresi — geri sayim bunun uzerinden gosterilir.
+     *
+     * [restSeconds] ILE KARISTIRILMAMALI: o "set bitti mi" sorusunun cevabi ve bir
+     * OLCUM esigidir. Bu ise bir ONERI — gectiginde hicbir sey kapanmaz, yalnizca
+     * "hazir misin" denir. Ikisini tek degere baglamak, seti erken bolmemek icin
+     * secilen 20 saniyeyi ayni zamanda dinlenme tavsiyesi yapardi.
+     *
+     * 60 saniye: hipertrofi calismasinda tipik aralik 30-90 saniye; ortasi
+     * secildi. Kullanicidan alinmiyor cunku bu bir tercih ekrani daha demek ve
+     * degeri henuz olculmedi — sabit tutup gozlemek dogru sira.
+     */
+    val restTargetSeconds: Float = 60f,
 )
+
+/**
+ * Setler arasi dinlenmenin o anki hali.
+ *
+ * Ham veriyi (gecen sure) tasiyor, karari degil: "geri sayim gosterilsin mi",
+ * "hangi renkte" gibi sorular UI'nin. Bu ayrim sayesinde ayni durum emulatorsuz
+ * test edilebiliyor.
+ */
+data class RestState(
+    /** Son SAYILAN tekrardan bu yana gecen sure. Hedef gecilse de artmaya devam eder. */
+    val elapsedSeconds: Float,
+    /** Onerilen dinlenme — [SetConfig.restTargetSeconds]. */
+    val targetSeconds: Float,
+) {
+    /** Hedefe kalan sure; hedef gecildiyse `0`. */
+    val remainingSeconds: Float get() = (targetSeconds - elapsedSeconds).coerceAtLeast(0f)
+
+    /** Onerilen sure doldu mu. */
+    val isComplete: Boolean get() = elapsedSeconds >= targetSeconds
+
+    /** Ilerleme [0,1] — halka/cubuk cizimi icin. */
+    val progress: Float
+        get() = if (targetSeconds <= 0f) 1f else (elapsedSeconds / targetSeconds).coerceIn(0f, 1f)
+}

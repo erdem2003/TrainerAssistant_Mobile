@@ -110,6 +110,35 @@ data class RepFsmConfig(
     companion object {
         /** `pushup.md` -> `rep_fsm` bolumunun birebir karsiligi. */
         val PUSH_UP = RepFsmConfig()
+
+        /**
+         * `situp.md` -> `rep_fsm` bolumunun birebir karsiligi.
+         *
+         * Histerezis esikleri push-up ile AYNI: bunlar normalize `p` uzerinde
+         * calisiyor ve `p` zaten kisiye/egzersize gore olceklendi, dolayisiyla
+         * egzersizden bagimsizlar.
+         *
+         * Fark yalnizca sure alt sinirinda: mekikte kollarla savrulup momentumla
+         * "sayilan" ama kas calistirmayan tekrarlar yaygin. 0.5 sn alt siniri
+         * bunlarin bir kismini PARTIAL_REP olarak eler.
+         */
+        val SIT_UP = RepFsmConfig(minDurationSeconds = 0.5f)
+
+        /**
+         * `squat.md` -> `rep_fsm` bolumunun karsiligi.
+         *
+         * Histerezis esikleri push-up ile AYNI ve bu tesaduf degil: esikler
+         * normalize `p` uzerinde calisiyor, `p` de kisiye ve egzersize gore
+         * zaten olceklendi. Yani egzersizden bagimsizlar — ucuncu egzersizde de
+         * dokunulmadi.
+         *
+         * ★ FARK: minDurationSeconds = 0.6 ★
+         * Push-up 0.4, mekik 0.5, squat 0.6. Sebep hareketin YAYI: diz acisi
+         * ~175'ten ~30'a iniyor (olculdu). Bu yayi 0.4 saniyede tamamlamak
+         * kontrollu bir tekrar degil, dusme. Yuruyus sirasindaki diz bukmeleri
+         * de bu esikle eleniyor.
+         */
+        val SQUAT = RepFsmConfig(minDurationSeconds = 0.6f)
     }
 }
 

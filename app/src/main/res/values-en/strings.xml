@@ -13,6 +13,19 @@
     <string name="calibration_instruction">Go as low as you can, then push all the way up.</string>
     <string name="calibration_progress">%1$d / %2$d reps</string>
 
+    <!-- Rest between sets. See the TR file for why this is a question. -->
+    <string name="rest_title">Rest</string>
+    <string name="rest_remaining">%1$ds</string>
+    <string name="rest_ready">Start when you\'re ready</string>
+    <string name="rest_over">Ready for set %1$d?</string>
+    <string name="rest_next_set">Set %1$d</string>
+
+    <!-- Faulty-rep skeleton replay. See the TR file for why "slowed" is explicit. -->
+    <string name="replay_title">Rep %1$d — slowed down</string>
+    <string name="replay_hint">Tap the larger dots to watch that rep</string>
+    <string name="replay_truncated">The start of this rep is not in the buffer.</string>
+    <string name="replay_close">Close</string>
+
     <!-- Provisional; real coaching lands with the Feedback Engine (ADIM 18). -->
     <string name="rep_too_fast">Slow down</string>
     <string name="rep_insufficient_rom">Go lower</string>
@@ -24,6 +37,13 @@
     <string name="form_insufficient_depth">Go a little lower.</string>
     <string name="form_partial_lockout">Fully extend your arms at the top.</string>
     <string name="form_too_fast">Lower yourself more slowly.</string>
+    <string name="form_insufficient_flexion">Lift your torso a bit higher.</string>
+    <string name="form_incomplete_return">Lower your shoulders all the way down.</string>
+    <string name="form_feet_lift">Keep your feet on the floor.</string>
+    <string name="form_too_fast_situp">Come up more slowly.</string>
+    <string name="form_forward_lean">Chest up, you\'re leaning too far forward.</string>
+    <string name="form_heel_lift">Keep your heels on the ground.</string>
+    <string name="form_incomplete_extension">Stand up fully at the top.</string>
     <!-- Set recording — development tool -->
     <string name="recording_start">● Record set</string>
     <string name="recording_stop">■ Stop (%1$d frames)</string>
@@ -38,6 +58,12 @@
     <string name="set_error_depth">Not deep enough: %1$d reps</string>
     <string name="set_error_lockout">Incomplete lockout: %1$d reps</string>
     <string name="set_error_too_fast">Uncontrolled descent: %1$d reps</string>
+    <string name="set_error_flexion">Not high enough: %1$d reps</string>
+    <string name="set_error_return">Half return: %1$d reps</string>
+    <string name="set_error_feet_lift">Feet lifted: %1$d reps</string>
+    <string name="set_error_forward_lean">Forward lean: %1$d reps</string>
+    <string name="set_error_heel_lift">Heels lifted: %1$d reps</string>
+    <string name="set_error_extension">Not fully up: %1$d reps</string>
     <string name="workout_finish">Finish workout</string>
     <string name="workout_new_set">New set</string>
     <string name="workout_saved">Saved: %1$d sets, %2$d reps</string>
@@ -69,6 +95,12 @@
     <string name="set_error_depth_short">Not deep enough</string>
     <string name="set_error_lockout_short">Incomplete lockout</string>
     <string name="set_error_too_fast_short">Uncontrolled descent</string>
+    <string name="set_error_flexion_short">Not high enough</string>
+    <string name="set_error_return_short">Half return</string>
+    <string name="set_error_feet_lift_short">Feet lifted</string>
+    <string name="set_error_forward_lean_short">Forward lean</string>
+    <string name="set_error_heel_lift_short">Heels lifted</string>
+    <string name="set_error_extension_short">Not fully up</string>
 
     <string name="history_sets">%1$d sets</string>
     <string name="history_empty">No workouts yet.
@@ -88,4 +120,215 @@ Record a set from the Camera tab and tap \"Finish workout\".</string>
     <string name="metric_calories_caveat">MET-based estimate, roughly ±40%% error. Counts set time only, not rest.</string>
     <string name="metric_volume">Training volume</string>
     <string name="metric_volume_note">Total reps × bodyweight. Not an estimate — a product of two measured numbers.</string>
+
+    <string name="phase_start">READY</string>
+    <string name="phase_peak">WORK</string>
+    <string name="phase_other">GET IN POSITION</string>
+
+    <string name="exercise_picker_title">What are you training?</string>
+    <string name="exercise_picker_subtitle">Place your phone to your side so your whole body fits in frame.</string>
+    <string name="exercise_push_up">Push-Up</string>
+    <string name="exercise_push_up_desc">Chest, shoulders and triceps. Rep counting + form coaching.</string>
+    <string name="exercise_sit_up">Sit-Up</string>
+    <string name="exercise_sit_up_desc">Core. Rep counting + form coaching.</string>
+    <string name="exercise_squat">Squat</string>
+    <string name="exercise_squat_desc">Legs and glutes. Rep counting + form coaching.</string>
+    <string name="exercise_side_setup">Side view required</string>
+    <string name="setup_in_position_situp">Lie on your back, bend your knees and plant your feet.</string>
+    <string name="setup_in_position_squat">Stand up, place the phone to your side.</string>
+
+    <!-- ==================== Bottom navigation and tab screens ==================== -->
+
+    <string name="tab_home">Home</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_workouts">Workouts</string>
+    <string name="tab_statistic">Statistics</string>
+    <string name="tab_settings">Settings</string>
+
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Try again</string>
+    <string name="value_unset">—</string>
+
+    <string name="relative_today">today</string>
+    <string name="relative_yesterday">yesterday</string>
+    <string name="relative_days_ago">%1$d days ago</string>
+
+    <string name="home_greeting">Hello!</string>
+    <string name="home_subtitle">What are we training today?</string>
+    <string name="home_week_title">This week</string>
+    <string name="home_goal_title">Daily goal</string>
+    <string name="home_goal_progress">%1$d / %2$d</string>
+    <string name="home_goal_done">You hit today\'s goal.</string>
+    <string name="home_goal_remaining">%1$d reps to go · tap to change</string>
+    <string name="home_workout_title">Workout</string>
+    <string name="home_last_workout">Last: %1$s · %2$d reps</string>
+    <string name="home_no_workout">No workouts yet</string>
+    <string name="home_start">Start</string>
+
+    <string name="goal_dialog_title">Daily goal</string>
+    <string name="goal_dialog_subtitle">How many reps do you want to do each day?</string>
+    <string name="goal_dialog_unit">reps / day</string>
+
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_subtitle">Days you trained are marked.</string>
+    <string name="calendar_prev_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_day_empty">No workout on this day.</string>
+    <string name="calendar_day_summary">%1$d workouts · %2$d reps</string>
+    <string name="calendar_goal_met">Goal met</string>
+    <string name="calendar_month_summary">%1$d days trained · %2$d reps</string>
+
+    <string name="workouts_history">Workout history</string>
+    <string name="workouts_history_desc">Every workout you finished</string>
+
+    <string name="stat_title">Statistics</string>
+    <string name="stat_subtitle">Computed from your last %1$d workouts.</string>
+    <string name="stat_empty">These numbers fill in as you train.</string>
+    <string name="stat_workouts">Workouts</string>
+    <string name="stat_reps">Reps</string>
+    <string name="stat_sets">Sets</string>
+    <string name="stat_streak">Streak</string>
+    <string name="stat_streak_unit">%1$d days</string>
+    <string name="stat_clean_title">Clean reps</string>
+    <string name="stat_clean_note">%2$d of %1$d reps had a form error.</string>
+    <string name="stat_best_day">Best day</string>
+    <string name="stat_by_exercise">By exercise</string>
+    <string name="stat_calories_missing">A calorie estimate needs set durations; the history endpoint does not return that field yet.</string>
+
+    <string name="settings_account">Account</string>
+    <string name="settings_email">Email</string>
+    <string name="settings_body">Body</string>
+    <string name="settings_sex">Sex</string>
+    <string name="settings_age">Age</string>
+    <string name="settings_goal">Goal</string>
+    <string name="settings_training">Training</string>
+    <string name="settings_edit_hint">Tap to change</string>
+    <string name="settings_logout">Log out</string>
+    <string name="settings_logout_title">Log out?</string>
+    <string name="settings_logout_message">Your workouts stay on the server and will be there when you log back in.</string>
+
+    <string name="sex_female">Female</string>
+    <string name="sex_male">Male</string>
+    <string name="sex_unspecified">Not specified</string>
+
+    <string name="goal_muscle_gain">Muscle gain</string>
+    <string name="goal_fat_loss_hiit">Fat loss (HIIT)</string>
+    <string name="goal_fat_loss_cardio">Fat loss (cardio)</string>
+    <string name="goal_functional">Overall fitness</string>
+
+    <string name="unit_kg">%1$s kg</string>
+    <string name="unit_cm">%1$s cm</string>
+    <string name="unit_years">%1$d years</string>
+    <string name="unit_reps_per_day">%1$d reps / day</string>
+
+    <!-- ==================== Daily workout plan ==================== -->
+
+    <string name="plan_today_title">Today\'s plan</string>
+    <string name="plan_empty">No plan yet. Decide what you\'ll do today.</string>
+    <string name="plan_create">Create a plan</string>
+    <string name="plan_edit">Edit plan</string>
+    <string name="plan_progress">%1$d / %2$d</string>
+    <string name="plan_remaining">%1$d to go</string>
+    <string name="plan_item_done">Done</string>
+    <string name="plan_all_done">Today\'s plan is complete.</string>
+
+    <string name="plan_editor_title">Daily plan</string>
+    <string name="plan_editor_subtitle">Pick an exercise and set how many reps.</string>
+    <string name="plan_editor_reps">reps</string>
+    <string name="plan_editor_time_none">No time</string>
+    <string name="plan_editor_time_label">Planned time</string>
+    <string name="plan_editor_empty_warning">Pick at least one exercise.</string>
+    <string name="plan_editor_saving">Saving…</string>
+
+    <string name="schedule_today_is">TODAY IS</string>
+    <string name="schedule_your_plan">Your plan</string>
+    <string name="schedule_no_plan">No plan for this day.</string>
+    <string name="schedule_no_plan_past">No plan was made that day.</string>
+    <string name="schedule_done_without_plan">No plan, but %1$d reps were done.</string>
+    <string name="schedule_reps_of">%1$d / %2$d reps</string>
+    <string name="schedule_planned_at">%1$s</string>
+
+    <string name="success_title">Workout complete</string>
+    <string name="success_subtitle">Everything on today\'s plan is done. %1$d reps.</string>
+    <string name="success_continue">Continue</string>
+
+    <!-- ==================== Statistics (new design) ==================== -->
+
+    <string name="stat_title_long">Your Statistics</string>
+    <string name="stat_period_day">Day</string>
+    <string name="stat_period_week">Week</string>
+    <string name="stat_period_month">Month</string>
+    <string name="stat_avg_daily">Daily average</string>
+    <string name="stat_avg_weekly">Weekly average</string>
+    <string name="stat_avg_monthly">Monthly average</string>
+
+    <string name="stat_chart_calories">Calories</string>
+    <string name="stat_chart_calories_value">~%1$d cal</string>
+    <string name="stat_chart_reps">Reps</string>
+    <string name="stat_chart_reps_value">%1$d reps</string>
+
+    <string name="stat_card_duration">Duration</string>
+    <string name="stat_card_water">Water</string>
+    <string name="stat_water_add">Tap to add</string>
+    <string name="stat_bucket_detail">Selected period</string>
+
+    <string name="stat_form_trend">Form history</string>
+    <string name="stat_form_trend_note">First half of the period compared with the second.</string>
+    <string name="stat_form_trend_rates">%%%1$d → %%%2$d</string>
+    <string name="stat_trend_down">↓ %1$d pts</string>
+    <string name="stat_trend_up">↑ %1$d pts</string>
+
+    <string name="unit_ml">%1$d ml</string>
+
+
+    <string name="water_title">Water</string>
+    <string name="water_subtitle">Add by glass or bottle.</string>
+    <string name="water_today">today</string>
+    <string name="water_done">Done</string>
+    <string name="water_reset">Reset today</string>
+
+    <string name="stat_card_sleep">Sleep</string>
+    <string name="stat_sleep_add">Tap to log</string>
+    <string name="stat_sleep_average">Nightly average</string>
+    <string name="stat_daily_log">Daily log</string>
+    <string name="stat_body_section">Body</string>
+    <string name="stat_records_note">Independent of the period above — all-time best.</string>
+    <string name="sleep_title">Sleep</string>
+    <string name="sleep_subtitle">How many hours did you sleep?</string>
+    <string name="sleep_preset_hours">%1$d h</string>
+    <string name="sleep_clear">Delete entry</string>
+
+    <string name="sleep_insight_title">Sleep and form</string>
+    <string name="sleep_insight_worse">On days you slept less, your form error rate is %1$d points higher.</string>
+    <string name="sleep_insight_better">On days you slept less, your form error rate is %1$d points lower — the opposite of what you\'d expect.</string>
+    <string name="sleep_group_low">Less sleep</string>
+    <string name="sleep_group_high">More sleep</string>
+    <string name="sleep_group_error_rate">faulty reps · %1$d days</string>
+    <string name="sleep_insight_caveat">Split at your own median (%1$s). This is a correlation, not a cause — being tired or stressed that day could affect both.</string>
+    <string name="sleep_insight_need_more">A comparison needs %2$d days with both sleep and workout logged; you have %1$d.</string>
+    <string name="sleep_insight_too_similar">Your sleep durations are too similar to split.</string>
+
+    <!-- ==================== Set and workout summary ==================== -->
+
+    <string name="set_summary_calories">~%1$d cal</string>
+    <string name="set_summary_tempo">%1$s s / rep</string>
+    <string name="set_summary_tempo_label">Tempo</string>
+    <string name="set_summary_rom_label">Range of motion</string>
+    <string name="set_summary_rom">%%%1$d</string>
+    <string name="set_summary_eccentric_label">Descent</string>
+    <string name="set_summary_eccentric">%1$s s</string>
+
+    <string name="workout_summary_title">Workout finished</string>
+    <string name="workout_summary_reps">Reps</string>
+    <string name="workout_summary_sets">Sets</string>
+    <string name="workout_summary_duration">Duration</string>
+    <string name="workout_summary_calories">Calories</string>
+    <string name="workout_summary_set_row">Set %1$d</string>
+    <string name="workout_summary_set_detail">%1$d reps · range of motion %%%2$d</string>
+    <string name="workout_summary_rom_drop">Your range of motion dropped %1$d points on the last set — you go shallow as you tire.</string>
+    <string name="workout_summary_clean">Every rep was clean.</string>
+    <string name="workout_summary_errors">Form errors on %1$d reps</string>
+    <string name="workout_summary_no_weight">Add your weight to your profile for a calorie estimate.</string>
+    <string name="workout_summary_close">Close</string>
 </resources>

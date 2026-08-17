@@ -113,8 +113,10 @@ class CalibrationCollector(
      * @param features Bu frame'in feature'lari (smoothed zincirden gelmis olmali).
      * @param timestampNanos Kameranin sensor zaman damgasi.
      */
-    fun collect(features: PushUpFeatures, timestampNanos: Long): CalibrationProgress {
-        val angle = features.elbowAngle
+    fun collect(features: ExerciseFeatures, timestampNanos: Long): CalibrationProgress {
+        // Faz sinyali egzersize gore degisir (push-up: dirsek, mekik: kalca acisi);
+        // kalibrasyonun matematigi degismez — min/max normalize hepsinde ayni.
+        val angle = features.phaseSignalRaw
 
         // Sinyal kesintisi SURE ile olculur, frame sayisiyla degil. Tek bir frame'in
         // dusmesi (15 FPS'te 66 ms) normaldir; uzayan kesinti ise devam eden tekrari
@@ -131,8 +133,10 @@ class CalibrationCollector(
             Phase.WAITING_TOP -> {
                 if (currentMax.isNaN() || value > currentMax) currentMax = value
 
-                // TOP fazindayken notr govde duruşunu ornekliyoruz.
-                features.hipVerticalOffset?.let(topHipOffsets::add)
+                // TOP fazindayken notr govde duruşunu ornekliyoruz. Bu olcum
+                // push-up'a ozel (`hip_vertical_offset`); baska egzersizlerde
+                // atlaniyor ve `neutralHipOffset` `null` kaliyor.
+                (features as? PushUpFeatures)?.hipVerticalOffset?.let(topHipOffsets::add)
 
                 if (value <= currentMax - MIN_SWING_DEGREES) {
                     pendingTop = currentMax

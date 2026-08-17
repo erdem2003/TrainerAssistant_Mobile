@@ -5,6 +5,10 @@
     <!--Kamera izni-->
     <uses-permission android:name="android.permission.CAMERA" />
 
+    <!-- Backend kritik yolda (ADR 0009): giris, kayit ve antrenman kaydi
+         sunucuya baglanmadan calismaz. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!--Kamerası olmayanlar play storede görmesin zaten temel olarak uygulamadaki işlevleri yapazmaz-->
     <uses-feature
         android:name="android.hardware.camera.any"
@@ -22,11 +26,13 @@
     </queries>
 
     <application
+        android:name=".TrainerApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.TrainerAsistantMobile"

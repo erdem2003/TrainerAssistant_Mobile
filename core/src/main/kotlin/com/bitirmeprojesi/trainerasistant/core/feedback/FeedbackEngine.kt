@@ -23,6 +23,15 @@ sealed interface Cue {
 
     /** Kurulum koclugu — sayim baslamiyor ya da durdu. */
     data class Setup(val check: SetupCheck) : Cue
+
+    /**
+     * Onerilen dinlenme doldu — "hazir misin".
+     *
+     * Kacinci seti tasiyor cunku "3. sete hazir misin" cumlesi "hazir misin"dan
+     * daha faydali: kullanici kacinci sette oldugunu bilmiyor, ekrani da
+     * gormuyor.
+     */
+    data class RestOver(val nextSetIndex: Int) : Cue
 }
 
 /**
@@ -61,12 +70,41 @@ class FeedbackEngine(private val config: FeedbackConfig = FeedbackConfig()) {
     private var lastSetupNanos = 0L
 
     /**
+     * "Hazir misin" bu dinlenme icin soylendi mi.
+     *
+     * KENAR TETIKLEME: `isComplete` sure dolduktan SONRAKI her karede `true`
+     * kaliyor. Bayrak olmasaydi saniyede 15 kez "hazir misin" denirdi.
+     */
+    private var restAnnounced = false
+
+    /**
      * Bu karede soylenecek sey — ya da sessizlik.
      *
      * @param timestampNanos Kare zaman damgasi (sensor saati, sistem saati DEGIL).
      * @return Soylenecek cue, ya da `null`. `null` cogu karede donen normal cevaptir.
      */
     fun update(state: SessionState, timestampNanos: Long): Cue? {
+        // ★ DINLENME KURULUM KOCLUGUNDAN ONCE BAKILIYOR ★
+        // Setler arasinda kullanici cogu zaman karenin disinda: su iciyor,
+        // oturuyor. Kurulum kontrolu bunu "hatali kurulum" sanip her bes
+        // saniyede "telefonu yan tarafina koy" dedirtirdi. Dinlenirken
+        // soylenecek dogru sey hicbir sey; sure dolunca tek bir cumle.
+        state.rest?.let { rest ->
+            if (!rest.isComplete) {
+                restAnnounced = false
+                return null
+            }
+            if (!restAnnounced) {
+                restAnnounced = true
+                return Cue.RestOver(state.setIndex)
+            }
+            // "Hazir misin" dendi; artik yerine gecmesi icin kurulum koclugu
+            // yeniden anlamli.
+            if (!state.setup.isReady) return setupCue(state, timestampNanos)
+            return null
+        }
+        restAnnounced = false
+
         // Kurulum bozuksa sayim durmus demektir. Kullanici bunu bilmezse
         // "neden saymiyor" diye bekler — ekrani da goremiyor.
         if (!state.setup.isReady) {
@@ -104,6 +142,9 @@ class FeedbackEngine(private val config: FeedbackConfig = FeedbackConfig()) {
     fun startNewSet() {
         lastRepCount = 0
         lastCueRep = -1
+        // Elle baslatilan set dinlenmeyi bitirir; bir sonraki dinlenmenin
+        // duyurusu yeniden yapilabilmeli.
+        restAnnounced = false
     }
 
     fun reset() {
@@ -111,6 +152,7 @@ class FeedbackEngine(private val config: FeedbackConfig = FeedbackConfig()) {
         lastRepCount = 0
         lastCueRep = -1
         lastSetupNanos = 0L
+        restAnnounced = false
     }
 
     // -----------------------------------------------------------------------

@@ -14,9 +14,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bitirmeprojesi.trainerasistant.core.pose.PositionFeature
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupCheck
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupResult
+import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.R
 
 /**
@@ -31,6 +33,8 @@ import com.bitirmeprojesi.trainerasistantmobile.R
 fun SetupBanner(
     result: SetupResult,
     config: SetupConfig,
+    /** Kurulum talimatinin hangi egzersizi anlatacagini belirler. */
+    exerciseId: String,
     modifier: Modifier = Modifier,
 ) {
     val issue = result.primaryIssue
@@ -50,7 +54,7 @@ fun SetupBanner(
     }
 
     Text(
-        text = stringResource(messageFor(issue, result, config)),
+        text = stringResource(messageFor(issue, result, config, exerciseId)),
         color = Color.White,
         fontSize = 20.sp,
         fontWeight = FontWeight.Medium,
@@ -72,6 +76,7 @@ private fun messageFor(
     check: SetupCheck,
     result: SetupResult,
     config: SetupConfig,
+    exerciseId: String,
 ): Int = when (check) {
     SetupCheck.FULL_BODY_VISIBLE -> R.string.setup_full_body_visible
     SetupCheck.ADEQUATE_LIGHT -> R.string.setup_adequate_light
@@ -83,7 +88,20 @@ private fun messageFor(
         }
 
     SetupCheck.CORRECT_ANGLE -> R.string.setup_correct_angle
-    SetupCheck.IN_POSITION -> R.string.setup_in_position
+    // ★ ESLEME KAPIYA DEGIL EGZERSIZ KIMLIGINE BAGLI ★
+    //
+    // Onceki hali `config.inPositionFeature`'a bakiyordu ve gerekcesi soyleydi:
+    // "mesaj kapinin nasil gecilecegini anlatir, dolayisiyla dogru ayrim
+    // kapinin kendisidir". Iki egzersizde bu dogruydu. UCUNCUDE KIRILDI:
+    // squat da push-up gibi `TORSO_INCLINATION` kullaniyor ama kullaniciya
+    // "Sinav pozisyonuna gec" denemez — ayakta durmasi gerekiyor.
+    //
+    // `:core` kullanici metni uretmez (ADR 0008), o yuzden esleme burada.
+    SetupCheck.IN_POSITION -> when (exerciseId) {
+        WorkoutRecord.SIT_UP -> R.string.setup_in_position_situp
+        WorkoutRecord.SQUAT -> R.string.setup_in_position_squat
+        else -> R.string.setup_in_position
+    }
     SetupCheck.CAMERA_STABLE -> R.string.setup_camera_stable
 }
 

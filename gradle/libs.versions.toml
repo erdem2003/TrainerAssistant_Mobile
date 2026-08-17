@@ -30,10 +30,20 @@ mlkitPoseDetection = "18.0.0-beta5"
 # GPU delegesi bu boyutta kurulum maliyetinden bile ucuz calismaz.
 tflite = "2.17.0"
 
-# Room — yerel antrenman kaydi (ADIM 19).
-# 2.6.1: KSP1 ile calisan son kararli seri. 2.7.x KSP2 istiyor ve Kotlin 2.0.21
-# ile hizalamak ek risk; sema gocu ve derleme zamani SQL dogrulamasi 2.6'da zaten var.
-room = "2.6.1"
+# Room KALDIRILDI — ADR 0009 (online-only): tek gercek kaynak PostgreSQL.
+#
+# Ag katmani. Retrofit + OkHttp: Android'in fiili standardi, Hilt ile temiz
+# eslesiyor ve interceptor modeli token yenilemeyi tek yerde toplamaya uygun.
+retrofit = "2.11.0"
+okhttp = "4.12.0"
+
+# Hilt — bagimlilik enjeksiyonu (MVVM).
+hilt = "2.52"
+hiltNavigation = "1.2.0"
+
+navigationCompose = "2.8.5"
+datastore = "1.1.1"
+lifecycleViewmodelCompose = "2.8.7"
 # KSP surumu Kotlin surumune BIREBIR bagli: onek "2.0.21" olmak zorunda.
 ksp = "2.0.21-1.0.28"
 
@@ -52,6 +62,9 @@ androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
+# Figma'daki geri oku ve goz ikonu icin. Cekirdek ikon setinde yoklar.
+# R8 release derlemesinde kullanilmayanlari eliyor.
+androidx-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 
 # --- CameraX ---
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
@@ -65,10 +78,21 @@ mlkit-pose-detection = { group = "com.google.mlkit", name = "pose-detection", ve
 # --- TensorFlow Lite ---
 tflite = { group = "org.tensorflow", name = "tensorflow-lite", version.ref = "tflite" }
 
-# --- Room ---
-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+# --- Ag ---
+retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
+retrofit-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
+
+# --- Hilt ---
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
+hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigation" }
+
+# --- Navigation & durum ---
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -76,4 +100,5 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 

@@ -1,0 +1,27 @@
+package com.bitirmeprojesi.trainerasistantmobile.data.remote
+
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ProfileDto
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ProfileUpdateRequest
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.PUT
+
+/**
+ * user-service uclari.
+ *
+ * `me` bir kaynak kimligi: "istekte bulunan kullanici". Yola gercek `user_id`
+ * yazilmiyor — istemcinin baskasinin id'sini deneyebilmesi ve sunucunun her
+ * istekte sahiplik kontrolu yapmasi gerekirdi.
+ *
+ * `Authorization` basligini `AuthInterceptor` ekliyor; burada gorunmuyor.
+ */
+interface UserApi {
+
+    /** Profil satiri yoksa 404 DEGIL, tum alanlari `null` olan bir profil doner. */
+    @GET("v1/users/me")
+    suspend fun getProfile(): Response<ProfileDto>
+
+    @PUT("v1/users/me")
+    suspend fun updateProfile(@Body body: ProfileUpdateRequest): Response<ProfileDto>
+}

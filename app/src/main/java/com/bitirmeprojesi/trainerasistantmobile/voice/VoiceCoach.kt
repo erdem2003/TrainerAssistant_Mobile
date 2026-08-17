@@ -6,7 +6,9 @@ import android.speech.tts.TextToSpeech
 import android.util.Log
 import com.bitirmeprojesi.trainerasistant.core.feedback.Cue
 import com.bitirmeprojesi.trainerasistant.core.pose.FormError
+import com.bitirmeprojesi.trainerasistant.core.pose.PositionFeature
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupCheck
+import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.R
 import java.io.Closeable
 import java.util.Locale
@@ -68,7 +70,32 @@ private val RATE_STEPS = listOf(1.0f, 1.25f, 1.5f, 1.75f)
  * ve kendi icinde thread-safe. Kurulum geri cagrilari ana thread'e gelir, o
  * yuzden [ready] ve [engine] `@Volatile`.
  */
-class VoiceCoach(private val context: Context) : Closeable {
+class VoiceCoach(
+    private val context: Context,
+    /**
+     * Egzersizin kurulum kapisi — "pozisyona gec" talimatinin hangi hareketi
+     * anlatacagini belirler.
+     *
+     * SESLI TALIMAT EKRANDAKINDEN DAHA ONEMLI: mekik yaparken kullanici sirt ustu
+     * yatiyor ve telefonu goremiyor. Yanlis talimat ("sinav pozisyonuna gec")
+     * duyulan TEK talimat olurdu.
+     */
+    private val inPositionFeature: PositionFeature = PositionFeature.TORSO_INCLINATION,
+    /**
+     * Hangi egzersiz — bazi uyarilarin CUMLESI egzersize gore degisiyor.
+     *
+     * `TOO_FAST` iki egzersizde de ayni hata ama farkli hareket: sinavda
+     * "daha kontrollu IN", mekikte "daha kontrollu KALK". Sesli kanal mekikte
+     * TEK kanal (kullanici sirt ustu, ekrani goremiyor); yanlis yon soylemek
+     * duyulan tek talimati yanlis yapardi.
+     *
+     * ★ NEDEN [inPositionFeature]'DAN TURETILMEDI ★
+     * O alan kurulum kapisini soyluyor ve iki egzersiz ayni kapiyi paylasabilir
+     * (squat da `KNEE_ANGLE` kullanacak). Egzersiz kimligini kurulum kapisindan
+     * cikarmak, ucuncu egzersizde sessizce yanlis cumleye yol acardi.
+     */
+    private val exerciseId: String = WorkoutRecord.PUSH_UP,
+) : Closeable {
 
     @Volatile
     private var engine: TextToSpeech? = null
@@ -127,10 +154,12 @@ class VoiceCoach(private val context: Context) : Closeable {
 
         // Sayi duyurusu sadece rakam: TTS motoru rakami dilin kendi sayi
         // sistemine gore telaffuz ediyor, ayri bir cevirim gerekmiyor.
-        val text = if (cue is Cue.RepCount) {
-            cue.count.toString()
-        } else {
-            context.getString(messageFor(cue))
+        val text = when (cue) {
+            is Cue.RepCount -> cue.count.toString()
+            // Set numarasi cumlenin icine giriyor ("3. sete hazir misin"), bu
+            // yuzden bicimlendirme gerekiyor.
+            is Cue.RestOver -> context.getString(R.string.rest_over, cue.nextSetIndex)
+            else -> context.getString(messageFor(cue))
         }
 
         // Sayilar mesajlardan HIZLI okunuyor. "uc" tek heceli ve beklenen bir
@@ -231,6 +260,7 @@ class VoiceCoach(private val context: Context) : Closeable {
         is Cue.Form -> "form_${error.name}"
         is Cue.RepCount -> "rep_$count"
         is Cue.Setup -> "setup_${check.name}"
+        is Cue.RestOver -> "rest_over_$nextSetIndex"
     }
 
     private fun messageFor(cue: Cue): Int = when (cue) {
@@ -239,11 +269,25 @@ class VoiceCoach(private val context: Context) : Closeable {
             FormError.HIP_PIKE -> R.string.form_hip_pike
             FormError.INSUFFICIENT_DEPTH -> R.string.form_insufficient_depth
             FormError.PARTIAL_LOCKOUT -> R.string.form_partial_lockout
-            FormError.TOO_FAST -> R.string.form_too_fast
+
+            // Tek egzersize gore degisen cumle — gerekcesi [exerciseId]'de.
+            FormError.TOO_FAST -> if (exerciseId == WorkoutRecord.SIT_UP) {
+                R.string.form_too_fast_situp
+            } else {
+                R.string.form_too_fast
+            }
+
+            FormError.INSUFFICIENT_FLEXION -> R.string.form_insufficient_flexion
+            FormError.INCOMPLETE_RETURN -> R.string.form_incomplete_return
+            FormError.FEET_LIFT -> R.string.form_feet_lift
+            FormError.EXCESSIVE_FORWARD_LEAN -> R.string.form_forward_lean
+            FormError.HEEL_LIFT -> R.string.form_heel_lift
+            FormError.INCOMPLETE_EXTENSION -> R.string.form_incomplete_extension
         }
 
-        // Ulasilmaz: speak() sayiyi dogrudan okuyor.
+        // Ulasilmaz: speak() ikisini de dogrudan bicimlendiriyor.
         is Cue.RepCount -> R.string.setup_ready
+        is Cue.RestOver -> R.string.setup_ready
 
         is Cue.Setup -> when (cue.check) {
             SetupCheck.FULL_BODY_VISIBLE -> R.string.setup_full_body_visible
@@ -253,7 +297,14 @@ class VoiceCoach(private val context: Context) : Closeable {
             // (SetupBanner); seste tek ve guvenli mesaj veriliyor.
             SetupCheck.CORRECT_DISTANCE -> R.string.setup_too_close
             SetupCheck.CORRECT_ANGLE -> R.string.setup_correct_angle
-            SetupCheck.IN_POSITION -> R.string.setup_in_position
+            // Kapiya DEGIL egzersiz kimligine bagli: squat da push-up gibi
+            // TORSO_INCLINATION kullaniyor ama talimati farkli. Gerekcenin
+            // uzunu SetupBanner'da.
+            SetupCheck.IN_POSITION -> when (exerciseId) {
+                WorkoutRecord.SIT_UP -> R.string.setup_in_position_situp
+                WorkoutRecord.SQUAT -> R.string.setup_in_position_squat
+                else -> R.string.setup_in_position
+            }
             SetupCheck.CAMERA_STABLE -> R.string.setup_camera_stable
         }
     }

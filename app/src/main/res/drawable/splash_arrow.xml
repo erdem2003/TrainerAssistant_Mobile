@@ -1,0 +1,25 @@
+<!--
+  Splash ekranindaki el cizimi kavisli ok — Figma node 1:17 ("Vector 29").
+
+  Figma'nin verdigi SVG tek bir `<path>` ve konturdan ibaret; Android
+  VectorDrawable bicimi bu durumda birebir karsilik veriyor: `d` -> `pathData`,
+  `stroke` -> `strokeColor`, `stroke-width` -> `strokeWidth`.
+
+  PNG OLARAK INDIRILMEDI: bu bir cizim, fotograf degil. Vektor olarak her
+  yogunlukta keskin kaliyor ve 803 bayt yer tutuyor.
+
+  Tasarimda -90 derece DONDURULMUS olarak yerlestiriliyor; donusum ekran
+  tarafinda yapiliyor (bkz. OnboardingSplashScreen), buraya gomulmedi —
+  ok baska bir yerde farkli acida kullanilabilir.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="122dp"
+    android:height="98dp"
+    android:viewportWidth="122"
+    android:viewportHeight="97.9992">
+    <path
+        android:pathData="M121 36.0506C117.431 13.0205 106.321 -4.8655 79.9506 2.79976C59.6368 8.70459 46.6428 36.1753 61.0617 54.2212C64.5165 58.5449 72.2172 57.8803 76.6173 55.4573C83.578 51.6242 85.2363 44.883 83.2223 37.4103C79.5637 23.8355 64.547 10.2706 49.7655 14.5427C26.6335 21.2281 15.1368 44.7056 12.7901 67.2619C12.3227 71.7549 14.4801 105.52 19.3333 87.163C20.2141 83.8314 22.4587 73.7575 21.3704 77.0271C19.566 82.4481 18.7778 85.5693 18.7778 91.4275C18.7778 92.5906 19.6269 98.6688 17.0494 96.5573C11.7719 92.234 6.18658 88.3385 1.00002 83.8874"
+        android:strokeColor="#9EA3A4"
+        android:strokeWidth="2"
+        android:strokeLineCap="round" />
+</vector>

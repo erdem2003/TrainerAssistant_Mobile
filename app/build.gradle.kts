@@ -1,14 +1,9 @@
 plugins {
     alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-}
-
-// Room sema JSON'u depoya yaziliyor: guvenli goc yazmanin onkosulu, ve o ihtiyac
-// ancak sema DEGISTIKTEN sonra dogar — simdi kaydetmezsek gec kalinir.
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 android {
@@ -23,6 +18,20 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Sunucu adresi — gelistirme PC'sinin LAN IP'si (api-gateway, nginx).
+        //
+        // Telefon ve PC AYNI Wi-Fi AGINDA olmak zorunda. Ag degisirse ya da
+        // yonlendirici PC'ye yeni bir IP verirse bu deger elle guncellenmeli;
+        // adres burada tek yerde duruyor, `BuildConfig.API_BASE_URL` ile okunuyor.
+        //
+        // Alternatif `adb reverse tcp:8080 tcp:8080` + 127.0.0.1'dir; USB'ye
+        // bagli calisir ama agdan bagimsizdir.
+        //
+        // Duz HTTP kullaniliyor: Android 9+ varsayilan olarak engeller, bu yuzden
+        // `res/xml/network_security_config.xml` yalnizca bu adres icin istisna
+        // taniyor. TLS, servisler dagitildiginda eklenecek.
+        buildConfigField("String", "API_BASE_URL", "\"http://192.168.1.22:8080/\"")
     }
 
     buildTypes {
@@ -43,6 +52,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     androidResources {
@@ -67,6 +77,7 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    implementation(libs.androidx.material.icons.extended)
 
     // CameraX — kamera pipeline'i (ADIM 3)
     implementation(libs.androidx.camera.core)       // temel API'ler, use case tanimlari
@@ -83,13 +94,23 @@ dependencies {
     // :app kosturur.
     implementation(libs.tflite)
 
-    // Room — yerel antrenman kaydi (ADIM 19).
-    // :core'a konulamaz: orasi saf JVM (ADR 0008) ve Room bir Android kutuphanesi.
-    // Veri SOZLESMESI :core'da (core.workout paketi), saklama burada — Room
-    // varliklari o modelleri aynaliyor.
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
+    // --- Ag (ADR 0009: tek gercek kaynak sunucu) ---
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging)
+
+    // --- Hilt: bagimlilik enjeksiyonu ---
+    implementation(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
+    ksp(libs.hilt.compiler)
+
+    // --- Navigation & ViewModel ---
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+
+    // Token saklama. Room degil: bu bir OTURUM ANAHTARI, kullanici verisi degil.
+    implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

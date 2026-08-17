@@ -21,7 +21,7 @@ import kotlin.math.abs
  */
 data class PushUpFeatures(
     /** Olcek referansi, image-normalized birimde. Setup'ta mesafe kontrolu de bunu kullanir. */
-    val torsoLength: Float? = null,
+    override val torsoLength: Float? = null,
 
     /** Derece [0, 180]. Push-up'in FAZ SINYALI — ADIM 15 rep'i bununla sayacak. */
     val elbowAngle: Float? = null,
@@ -44,9 +44,12 @@ data class PushUpFeatures(
     val shoulderVelocityY: Float? = null,
 
     /** Bu frame'de hangi taraf kullanildi. Dataset'e `used_side` olarak yazilacak. */
-    val side: SideChoice? = null,
-) {
-    /** Faz sinyali var mi? Yoksa ADIM 15'teki state machine HOLD'a gecer. */
+    override val side: SideChoice? = null,
+) : ExerciseFeatures {
+
+    override val phaseSignalRaw: Float? get() = elbowAngle
+
+    /** Faz sinyali var mi? Yoksa state machine HOLD'a gecer. */
     val hasPhaseSignal: Boolean get() = elbowAngle != null
 
     companion object {
@@ -204,39 +207,6 @@ fun PoseFrame.torsoInclination(basis: NormalizationBasis): Float? {
     val midShoulder = midNormalized(LEFT_SHOULDER, RIGHT_SHOULDER, basis) ?: return null
     val midAnkle = midNormalized(LEFT_ANKLE, RIGHT_ANKLE, basis) ?: return null
     return angleToHorizontal(midShoulder, midAnkle)
-}
-
-/**
- * Iki landmark'in normalize koordinattaki orta noktasi.
- *
- * IKISI DE guvenilirse ortalama; YALNIZCA BIRI guvenilirse o nokta; ikisi de
- * guvensizse `null`.
- *
- * NEDEN TEK TARAF YETIYOR:
- * Onceki surum iki tarafi birden sart kosuyordu ve bu, yan gorusu imkansiz kiliyordu.
- * Push-up'in birincil gorusu YAN (`required_view = SIDE`) ve yanda uzaktaki uzuv
- * tanim geregi kismen kapalidir — 173 videoluk veri setinde uzak ayak bilegi
- * kayitlarin yarisindan fazlasinda 0.5 esiginin altinda kaldi, `torso_inclination`
- * `null` dondu ve TUM feature vektoru dustu. 95 kayit "takip yetersiz" diye elendi.
- *
- * Ayni kural `isFullBodyVisible`'da zaten yaziliydi ("her eklem icin EN AZ BIR taraf
- * yeterli"); burasi ona uymuyordu.
- *
- * Bu bir TAHMIN DEGILDIR — guvensiz noktaya deger uydurmuyoruz, gorunen noktayi
- * kullaniyoruz. Yan goruste iki ayak bilegi goruntuye neredeyse ayni yere dustugu
- * icin fark ihmal edilebilir; onden goruste ikisi de gorunur, ortalama alinir.
- */
-private fun PoseFrame.midNormalized(
-    a: LandmarkType,
-    b: LandmarkType,
-    basis: NormalizationBasis,
-): NormPoint? {
-    val pa = normalized(a, basis)
-    val pb = normalized(b, basis)
-    return when {
-        pa != null && pb != null -> NormPoint((pa.x + pb.x) / 2f, (pa.y + pb.y) / 2f)
-        else -> pa ?: pb
-    }
 }
 
 /** [SideChoice.BOTH] durumunda iki tarafin ortalamasi; biri yoksa digeri. */

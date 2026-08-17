@@ -2,6 +2,7 @@ package com.bitirmeprojesi.trainerasistantmobile.dataset
 
 import android.content.Context
 import com.bitirmeprojesi.trainerasistant.core.ml.DatasetCsv
+import com.bitirmeprojesi.trainerasistant.core.ml.DatasetSpec
 import com.bitirmeprojesi.trainerasistant.core.ml.DatasetSummary
 import com.bitirmeprojesi.trainerasistant.core.ml.RecordingClass
 import com.bitirmeprojesi.trainerasistant.core.ml.SequenceLabeler
@@ -57,12 +58,15 @@ class DatasetBuilder(private val context: Context) {
     val poserecDir: File get() = File(context.filesDir, "poserec")
     val datasetDir: File get() = File(context.filesDir, "dataset")
 
-    /** Klasor adi -> sinif. Taninmayan klasor ATLANIR (sessizce etiketlemekten iyidir). */
-    private fun classOf(folder: String): RecordingClass? = when (folder) {
-        "push_up_correct", "push_up_wrong" -> RecordingClass.PUSH_UP
-        "not_push_up" -> RecordingClass.NOT_PUSH_UP
-        else -> null
-    }
+    /**
+     * Hangi egzersizin veri seti uretiliyor.
+     *
+     * Klasor eslemesi ve etiketleme kurallari [DatasetSpec]'ten geliyor — PC'deki
+     * toplu aracla (`DatasetToolTest`) ayni kaynak.
+     */
+    var spec: DatasetSpec = DatasetSpec.PUSH_UP
+
+    private fun classOf(folder: String): RecordingClass? = spec.classOf(folder)
 
     fun listVideos(): List<Pair<File, RecordingClass>> =
         videosDir.listFiles { f -> f.isDirectory }
@@ -109,7 +113,7 @@ class DatasetBuilder(private val context: Context) {
     fun buildCsv(): String {
         val reports = mutableListOf<com.bitirmeprojesi.trainerasistant.core.ml.RecordingReport>()
         val rows = mutableListOf<String>()
-        rows += DatasetCsv.header()
+        rows += DatasetCsv.header(spec.config.featureNames)
 
         poserecDir.listFiles { f -> f.isDirectory }?.sortedBy { it.name }?.forEach { dir ->
             val cls = classOf(dir.name) ?: return@forEach
@@ -121,7 +125,7 @@ class DatasetBuilder(private val context: Context) {
                 // `source` klasor adini da tasiyor: train/test ayrimi kayda gore
                 // yapilacak, ve correct/wrong ayrimi form analizinde lazim olacak.
                 val source = "${dir.name}/${file.nameWithoutExtension}"
-                val result = SequenceLabeler.label(frames, source, cls)
+                val result = SequenceLabeler.label(frames, source, cls, spec.config)
                 reports += result.report
                 rows += DatasetCsv.rows(source, result.frames)
             }

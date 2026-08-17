@@ -35,9 +35,119 @@ enum class FormError(
     /** Tepede kollar tam acilmadi. */
     PARTIAL_LOCKOUT(FormSeverity.FORM, 4, 6.0f),
 
-    /** Inis kontrolsuz hizli. */
+    /** Inis kontrolsuz hizli. Sinav ve mekik PAYLASIYOR. */
     TOO_FAST(FormSeverity.FORM, 5, 8.0f),
+
+    // --- Mekik (situp.md) ---------------------------------------------------
+    //
+    // AYRI DEGERLER, sinavinkiler yeniden kullanilmadi: "yetersiz inis" ile
+    // "yetersiz govde kalkisi" ayni sey degil ve kullaniciya soylenen cumle de
+    // farkli. Ortak enum degeri, iki egzersizin metinlerini birbirine baglardi.
+
+    /** Govde yeterince kalkmadi — kalca acisi yeterince kapanmadi. */
+    INSUFFICIENT_FLEXION(FormSeverity.FORM, 2, 4.0f),
+
+    /** Omuzlar yere donmedi; tekrar yarim kaldi. */
+    INCOMPLETE_RETURN(FormSeverity.FORM, 4, 6.0f),
+
+    /**
+     * Ayaklar yerden kalkti.
+     *
+     * Momentum gostergesi: karin yerine savrulma kullaniliyor. Yaralanma riski
+     * dogurmadigi icin FORM, ama tekrarin degerini dusuruyor.
+     */
+    FEET_LIFT(FormSeverity.FORM, 3, 6.0f),
+
+    // --- Squat (squat.md) ---------------------------------------------------
+    //
+    // `INSUFFICIENT_DEPTH` ve `TOO_FAST` PAYLASILIYOR, yeni deger acilmadi:
+    // squat da push-up gibi ASAGI dogru bir hareket ve "Biraz daha asagi in"
+    // cumlesi ikisinde de birebir dogru. Mekikte ayri deger acilmisti cunku
+    // orada hareket YUKARI ve ayni cumle anlamsiz olurdu.
+
+    /**
+     * Govde asiri one egiliyor.
+     *
+     * `severity: safety` — bel icin gercek yaralanma riski, verimsizlik degil.
+     * Bu yuzden geri bildirim motorunda cooldown'i bypass edecek.
+     */
+    EXCESSIVE_FORWARD_LEAN(FormSeverity.SAFETY, 1, 4.0f),
+
+    /**
+     * Topuklar yerden kalkiyor.
+     *
+     * DUSUK ONCELIK VE UZUN COOLDOWN: topuk landmark'inin guveni dusuk
+     * (`squat.md` bu yuzden genis esik veriyor). Yanlis pozitif olasiligi
+     * yuksek bir uyariyi sik tekrarlamak koclugu gurultuye cevirir.
+     */
+    HEEL_LIFT(FormSeverity.FORM, 4, 8.0f),
+
+    /** Tepede tam ayaga kalkilmadi. */
+    INCOMPLETE_EXTENSION(FormSeverity.FORM, 4, 6.0f),
 }
+
+/**
+ * Hatanin ILGILENDIGI eklemler — tekrar oynatilirken vurgulanacak noktalar.
+ *
+ * ★ NEDEN `:core`'DA, ARAYUZDE DEGIL ★
+ * Bu bir renk secimi degil, kuralin GIRDISI. `HIP_SAG` kalca sapmasini olcuyor,
+ * dolayisiyla vurgulanacak yer kalca. Bir kural girdi degistirirse (ornegin
+ * derinlik olcumu dirsekten omuza tasinsa) vurgunun da tasinmasi gerekir; liste
+ * arayuzde dursaydi bu baglanti kopar ve kullaniciya yanlis eklem gosterilirdi.
+ *
+ * Cift tarafli donuyor: hangi tarafin secildigi kareye gore degisiyor
+ * ([SideSelector]) ve oynatma sirasinda o secimi yeniden kosturmak, ayni
+ * matematigi ikinci kez yazmak olurdu. Iki tarafi da vurgulamak dogru ve ucuz.
+ */
+val FormError.focusLandmarks: Set<LandmarkType>
+    get() = when (this) {
+        // Govde hattinin ortasi — sarkma ve pike orada gorunuyor.
+        FormError.HIP_SAG, FormError.HIP_PIKE -> setOf(
+            LandmarkType.LEFT_HIP, LandmarkType.RIGHT_HIP,
+            LandmarkType.LEFT_SHOULDER, LandmarkType.RIGHT_SHOULDER,
+        )
+
+        // Sinavda dirsek acisi, squat'ta diz acisi olculuyor; ikisi de ayni
+        // enum degerini paylasiyor (bkz. FormError.INSUFFICIENT_DEPTH notu).
+        // Ikisini birden vurgulamak, yanlis olani vurgulamaktan iyi.
+        FormError.INSUFFICIENT_DEPTH -> setOf(
+            LandmarkType.LEFT_ELBOW, LandmarkType.RIGHT_ELBOW,
+            LandmarkType.LEFT_KNEE, LandmarkType.RIGHT_KNEE,
+        )
+
+        FormError.PARTIAL_LOCKOUT -> setOf(
+            LandmarkType.LEFT_ELBOW, LandmarkType.RIGHT_ELBOW,
+        )
+
+        // Hiz hatasinin bir eklemi YOK: olculen sey sure, konum degil.
+        // Bos kume donuyor ve arayuz hicbir noktayi vurgulamiyor — uydurma bir
+        // eklem gostermek kullaniciyi yanlis yere baktirirdi.
+        FormError.TOO_FAST -> emptySet()
+
+        // Mekik: govde kalkisi kalca acisiyla olculuyor.
+        FormError.INSUFFICIENT_FLEXION, FormError.INCOMPLETE_RETURN -> setOf(
+            LandmarkType.LEFT_HIP, LandmarkType.RIGHT_HIP,
+            LandmarkType.LEFT_SHOULDER, LandmarkType.RIGHT_SHOULDER,
+        )
+
+        FormError.FEET_LIFT -> setOf(
+            LandmarkType.LEFT_ANKLE, LandmarkType.RIGHT_ANKLE,
+        )
+
+        // Squat: govde egimi omuz-kalca hattindan.
+        FormError.EXCESSIVE_FORWARD_LEAN -> setOf(
+            LandmarkType.LEFT_SHOULDER, LandmarkType.RIGHT_SHOULDER,
+            LandmarkType.LEFT_HIP, LandmarkType.RIGHT_HIP,
+        )
+
+        FormError.HEEL_LIFT -> setOf(
+            LandmarkType.LEFT_HEEL, LandmarkType.RIGHT_HEEL,
+        )
+
+        FormError.INCOMPLETE_EXTENSION -> setOf(
+            LandmarkType.LEFT_KNEE, LandmarkType.RIGHT_KNEE,
+        )
+    }
 
 /**
  * Hatanin agirligi.
@@ -77,9 +187,75 @@ data class FormConfig(
     val hipOffsetTolerance: Float = 0.12f,
     /** Eksantrik (inis) faz bundan kisaysa kontrolsuz. */
     val minEccentricSeconds: Float = 0.5f,
+
+    /**
+     * Konsantrik (kalkis) faz bundan kisaysa kontrolsuz — MEKIK icin.
+     *
+     * Sinavda olculen faz INIS (eksantrik), mekikte KALKIS (konsantrik):
+     * sinavda kontrol kaybi asagi dusmekle, mekikte yukari savrulmakla olur.
+     * Ikisi ayni alanla ifade edilseydi hangi fazin olculdugu belirsizlesirdi.
+     */
+    val minConcentricSeconds: Float = 0.45f,
+
+    /**
+     * Ayak bileginin notr konumundan bu kadar yukari sapmasi FEET_LIFT sayilir
+     * (torso birimi, normalize koordinat).
+     */
+    val feetLiftTolerance: Float = 0.08f,
+
+    // --- Squat (squat.md) ---------------------------------------------------
+
+    /**
+     * Kisinin kendi dibinden bu kadar YUKARIDA kalmak yetersiz derinlik
+     * (torso birimi). `cal_ref: hip_above_knee_bottom, offset: +0.15`.
+     *
+     * Push-up'takinden farkli olarak CARPAN degil OFFSET: `hip_above_knee` bir
+     * aci degil bir MESAFE ve isaret degistirebiliyor (kalca dizin altina
+     * inince negatif). Negatif bir sayiyi 1.15 ile carpmak onu daha da
+     * kucultur — yani "daha derin" sayardi. Toplama bu tuzagi tasimiyor.
+     */
+    val insufficientDepthOffset: Float = 0.15f,
+
+    /** Notr govde acisindan bu kadar fazla one egilme, derece. */
+    val forwardLeanTolerance: Float = 45f,
+
+    /**
+     * Topugun notr konumundan bu kadar yukselmesi kalkma sayilir (torso birimi).
+     *
+     * MUTLAK ESIK (spec: 0.06) ve GENIS: topuk landmark'inin guveni dusuk.
+     * Dar bir esik, olcum gurultusunu hata diye raporlardi.
+     */
+    val heelLiftTolerance: Float = 0.06f,
+
+    /** Ayakta diz acisi, kisinin kendi tepesinin bu katindan kucukse eksik acilma. */
+    val incompleteExtensionFactor: Float = 0.93f,
 ) {
     companion object {
         val PUSH_UP = FormConfig()
+
+        /**
+         * Mekik esikleri (`situp.md`).
+         *
+         * `insufficientDepthFactor` ve `partialLockoutFactor` VARSAYILANLA AYNI
+         * (1.15 / 0.92) — spec'te mekik icin de tam bu degerler yaziyor. Tesaduf
+         * degil: ikisi de "kisinin kendi araliginin %15'i kadar eksik" demek ve
+         * ayni oransal mantiktan turuyor.
+         *
+         * ★ TUNING DURUMU ★
+         * Bu degerler `tuning_status: initial` — gercek veriyle dogrulanmadi.
+         * Sinavinkiler de oyle (`pushup.md`'de 12 initial, 0 measured), yani
+         * mekik burada sinavdan geri degil. Ikisi de ayni yontemle olculecek.
+         */
+        val SIT_UP = FormConfig()
+
+        /**
+         * Squat esikleri (`squat.md`).
+         *
+         * `tuning_status: initial` — sinav ve mekikteki gibi, gercek veriyle
+         * dogrulanmadi. Ucunun de ayni olgunlukta olmasi bilincli: uc egzersiz
+         * icin de ayni yontemle (bilincli iyi/bozuk form kaydi) olculecek.
+         */
+        val SQUAT = FormConfig()
     }
 }
 

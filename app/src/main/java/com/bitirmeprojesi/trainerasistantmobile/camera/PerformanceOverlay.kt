@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.sp
 import com.bitirmeprojesi.trainerasistant.core.perf.FrameStatsSnapshot
 import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
 import com.bitirmeprojesi.trainerasistant.core.pose.PushUpFeatures
+import com.bitirmeprojesi.trainerasistant.core.pose.SitUpFeatures
 import com.bitirmeprojesi.trainerasistant.core.pose.RepState
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupCheck
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupResult
@@ -52,13 +53,28 @@ fun PerformanceOverlay(
 
         // HER YERDE ayni kural: null = olculemedi. "0" yazmak yaniltici olurdu,
         // cunku 0 derece de 0 sapma da gecerli olcumlerdir.
-        StatLine("elbow", "${degrees(f.elbowAngle)}  [${f.side?.name ?: "--"}]")
+        //
+        // Satirlar egzersize gore degisiyor: mekikte dirsek acisi olculmuyor bile
+        // (eller ensede, bilek kapali) ve "--" gostermek bos yer kaplardi.
+        when (f) {
+            is PushUpFeatures -> {
+                StatLine("elbow", "${degrees(f.elbowAngle)}  [${f.side?.name ?: "--"}]")
+                // Isaret tasiyan feature: yonu kelimeyle de yaziyoruz, cunku ekrana
+                // bakarken "+0.18" degerinin sarkma mi pike mi oldugunu hatirlamak zor.
+                StatLine("hipOff", hipOffsetText(f.hipVerticalOffset))
+                StatLine("incl", degrees(f.torsoInclination))
+                StatLine("vY", velocityText(f.shoulderVelocityY))
+            }
 
-        // Isaret tasiyan feature: yonu kelimeyle de yaziyoruz, cunku ekrana bakarken
-        // "+0.18" degerinin sarkma mi pike mi oldugunu hatirlamak zor.
-        StatLine("hipOff", hipOffsetText(f.hipVerticalOffset))
-        StatLine("incl", degrees(f.torsoInclination))
-        StatLine("vY", velocityText(f.shoulderVelocityY))
+            is SitUpFeatures -> {
+                StatLine("hip", "${degrees(f.hipAngle)}  [${f.side?.name ?: "--"}]")
+                StatLine("torsoV", degrees(f.torsoAngleVertical))
+                StatLine("knee", degrees(f.kneeAngle))
+                StatLine("ankleY", if (f.ankleY == null) "--" else format2(f.ankleY!!))
+            }
+
+            else -> Unit
+        }
         StatLine("torso", if (f.torsoLength == null) "--" else format2(f.torsoLength!!))
 
         StatLine("conf", "L ${confText(readout.leftConfidence)}  R ${confText(readout.rightConfidence)}")

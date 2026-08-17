@@ -1,10 +1,25 @@
 package com.bitirmeprojesi.trainerasistant.core.ml
 
 /**
- * Sinif ciktisi. Sira [PoseFeatures.NAMES] gibi SOZLESME — modelin egitildigi
- * siranin aynisi olmali, yoksa tahminler sessizce kayar.
+ * Sinif ciktisi. Sira SOZLESME — modelin egitildigi siranin aynisi olmali, yoksa
+ * tahminler sessizce kayar.
+ *
+ * NEDEN [START]/[PEAK], NEDEN `TOP`/`BOTTOM` DEGIL:
+ * Motor `p = 1.0`'a "hareketin baslangic/dinlenme noktasi" diyor. Push-up'ta bu nokta
+ * fiziksel olarak YUKARIDA (kollar acik), mekikte ise ASAGIDA (sirt ustu yatis).
+ * `TOP` ismi ikinci egzersizde hareketle celisiyordu: mekikte "TOP" yerde yatmak
+ * demek olurdu. Isimler yone degil, hareketteki ROLE gore secildi.
  */
-enum class PhaseClass { TOP, BOTTOM, NOT_PUSHUP }
+enum class PhaseClass {
+    /** Hareketin dinlenme/baslangic noktasi. `p = 1.0`. */
+    START,
+
+    /** Hareketin zorlanma noktasi. `p = 0.0`. */
+    PEAK,
+
+    /** Kisi bu egzersizi yapmiyor — faz sorusu anlamsiz. */
+    OTHER,
+}
 
 /**
  * Bir karenin sinif olasiliklari.
@@ -19,9 +34,9 @@ class ClassifierOutput(val probabilities: FloatArray) {
         }
     }
 
-    val top: Float get() = probabilities[PhaseClass.TOP.ordinal]
-    val bottom: Float get() = probabilities[PhaseClass.BOTTOM.ordinal]
-    val notPushUp: Float get() = probabilities[PhaseClass.NOT_PUSHUP.ordinal]
+    val start: Float get() = probabilities[PhaseClass.START.ordinal]
+    val peak: Float get() = probabilities[PhaseClass.PEAK.ordinal]
+    val other: Float get() = probabilities[PhaseClass.OTHER.ordinal]
 
     /** En yuksek olasilikli sinif. */
     val best: PhaseClass
@@ -45,28 +60,28 @@ class ClassifierOutput(val probabilities: FloatArray) {
      * FSM'in butun titreme korumasi kaybolur — ki o koruma tam olarak "sahte
      * tekrar sayma" sorununa karsi yazilmisti.
      *
-     * NEDEN `top / (top + bottom)`:
-     * Ham `top` degerini kullanmak `NOT_PUSHUP` olasiligini sinyale karistirir:
-     * kisi pozisyondan cikmaya basladiginda `top` duser ve FSM bunu "inise gecti"
-     * sanar. Ikisinin arasinda normalize etmek sinyali "tepe mi dip mi" sorusuna
-     * indirger; "sinav mi degil mi" sorusu ayri bir kapida cevaplanir.
+     * NEDEN `start / (start + peak)`:
+     * Ham `start` degerini kullanmak [PhaseClass.OTHER] olasiligini sinyale karistirir:
+     * kisi pozisyondan cikmaya basladiginda `start` duser ve FSM bunu "harekete gecti"
+     * sanar. Ikisinin arasinda normalize etmek sinyali "baslangicta mi tepede mi"
+     * sorusuna indirger; "bu egzersizi yapiyor mu" sorusu ayri bir kapida cevaplanir.
      *
-     * @param notPushUpThreshold Bunun uzerinde `null` doner — FSM HOLD'a gecer,
+     * @param otherThreshold Bunun uzerinde `null` doner — FSM HOLD'a gecer,
      *   devam eden tekrar korunur ama ilerlemez.
      */
-    fun phaseSignal(notPushUpThreshold: Float = DEFAULT_NOT_PUSHUP_THRESHOLD): Float? {
-        if (notPushUp > notPushUpThreshold) return null
-        val sum = top + bottom
+    fun phaseSignal(otherThreshold: Float = DEFAULT_OTHER_THRESHOLD): Float? {
+        if (other > otherThreshold) return null
+        val sum = start + peak
         // Ikisi de sifira yakinsa oran anlamsiz; olcmektense olcmemek dogru.
         if (sum < MIN_DECIDABLE_MASS) return null
-        return top / sum
+        return start / sum
     }
 
     companion object {
-        /** Bunun uzerinde kisi sinav pozisyonunda sayilmaz. */
-        const val DEFAULT_NOT_PUSHUP_THRESHOLD = 0.5f
+        /** Bunun uzerinde kisi egzersiz pozisyonunda sayilmaz. */
+        const val DEFAULT_OTHER_THRESHOLD = 0.5f
 
-        /** `top + bottom` bunun altindaysa oran gurultuden ibarettir. */
+        /** `start + peak` bunun altindaysa oran gurultuden ibarettir. */
         const val MIN_DECIDABLE_MASS = 1e-3f
     }
 }
@@ -83,10 +98,24 @@ class ClassifierOutput(val probabilities: FloatArray) {
  * faz sinyaline donusum), `:app` NASIL kosturuldugunu saglar (TFLite yorumlayici).
  * Testlerde sahte bir implementasyon yeterli.
  */
-fun interface PhaseClassifier {
+interface PhaseClassifier {
 
     /**
-     * @param features [PoseFeatures.NAMES] sirasinda, HAM (olceklenmemis) degerler.
+     * Bu modelin bekledigi feature'lar — [PoseFeatures.NAMES] katalog indeksleri,
+     * modelin egitildigi SIRADA.
+     *
+     * NEDEN MODEL KENDI SOYLUYOR:
+     * Her egzersizin modeli farkli sutunlarla egitiliyor (mekik kol feature'larini
+     * hic istemiyor). Cagiran tarafin hangi egzersizin hangi sutunlari istedigini
+     * bilmesi gerekseydi ayni bilgi iki yerde tutulurdu; biri guncellenip digeri
+     * unutuldugunda model calismaya devam eder ama YANLIS sutunlarla.
+     *
+     * `PoseFeatures.extract(frame, basis, choice, featureIndices)` ile kullanilir.
+     */
+    val featureIndices: IntArray
+
+    /**
+     * @param features [featureIndices] sirasinda, HAM (olceklenmemis) degerler.
      *   Standardizasyon modelin parcasi ve implementasyonun sorumlulugu — cagiran
      *   tarafa birakmak, iki yerde tutulan bir `mean`/`std` cifti demektir ve
      *   biri guncellenip digeri unutuldugunda hata sessizdir.

@@ -26,6 +26,31 @@
     <string name="calibration_progress">%1$d / %2$d tekrar</string>
 
     <!--
+      Setler arasi dinlenme.
+
+      "Hazir misin" SORU olarak yaziliyor, komut olarak degil: onerilen sure
+      dolunca set baslamak ZORUNDA degil. Sayac bir tavsiye; "basla" demek
+      kullaniciya uymadigi bir emir vermek olurdu.
+    -->
+    <string name="rest_title">Dinlenme</string>
+    <string name="rest_remaining">%1$d sn</string>
+    <string name="rest_ready">Hazır olduğunda başla</string>
+    <string name="rest_over">%1$d. sete hazır mısın?</string>
+    <string name="rest_next_set">%1$d. set</string>
+
+    <!--
+      Hatalı tekrarın iskelet oynatıcısı.
+
+      "Yavaşlatılmış" AÇIKÇA yazılıyor: hareketin gerçekte bu kadar yavaş
+      olduğunu sanmak, kullanıcının kendi temposu hakkında yanlış bir izlenim
+      bırakırdı.
+    -->
+    <string name="replay_title">%1$d. tekrar — yavaşlatılmış</string>
+    <string name="replay_hint">Büyük noktalara dokunarak tekrarı izleyebilirsin</string>
+    <string name="replay_truncated">Tekrarın başı kayıtta yok, ortasından başlıyor.</string>
+    <string name="replay_close">Kapat</string>
+
+    <!--
       Tekrar geri bildirimi — GECICI.
       Gercek koclugun onceligi ve cooldown mantigi ADIM 18'deki Feedback Engine'e ait.
       Bunlar simdilik sadece "neden sayilmadi" sorusunu ekranda gorebilmek icin.
@@ -41,21 +66,40 @@
     <string name="form_insufficient_depth">Biraz daha aşağı in.</string>
     <string name="form_partial_lockout">Yukarıda kollarını tam aç.</string>
     <string name="form_too_fast">Daha kontrollü in.</string>
+    <!-- Mekik form hatalari (situp.md feedback_tr). Sesli koclugun TAM CUMLELERI. -->
+    <string name="form_insufficient_flexion">Gövdeni biraz daha kaldır.</string>
+    <string name="form_incomplete_return">Omuzlarını yere kadar indir.</string>
+    <string name="form_feet_lift">Ayaklarını yerde tut.</string>
+    <string name="form_too_fast_situp">Daha kontrollü kalk.</string>
+    <!-- Squat form hatalari (squat.md feedback_tr). -->
+    <string name="form_forward_lean">Göğsünü yukarı kaldır, çok öne eğiliyorsun.</string>
+    <string name="form_heel_lift">Topuklarını yere bastır.</string>
+    <string name="form_incomplete_extension">Yukarıda tam ayağa kalk.</string>
     <!-- Set kaydi — gelistirme araci (form esiklerini olcmek icin) -->
     <string name="recording_start">● Seti kaydet</string>
     <string name="recording_stop">■ Durdur (%1$d kare)</string>
     <string name="recording_saved">Kaydedildi: %1$s</string>
     <!-- ADIM 19 — set ozeti ve antrenman kaydi -->
-    <string name="set_summary_title">SET %1$d TAMAMLANDI</string>
+    <string name="set_summary_title">Set %1$d bitti</string>
     <string name="set_summary_reps">tekrar</string>
     <string name="set_summary_duration">%1$d saniye</string>
+    <!-- Set ozeti kartinda sayinin ALTINDAKI etiket; yukaridaki tam cumle degil. -->
+    <string name="set_summary_duration_label">süre</string>
+    <string name="set_summary_form">Form</string>
     <string name="set_summary_clean">Form temiz</string>
     <string name="set_error_hip_sag">Kalça sarkması: %1$d tekrar</string>
     <string name="set_error_hip_pike">Kalça yukarıda: %1$d tekrar</string>
     <string name="set_error_depth">Yetersiz iniş: %1$d tekrar</string>
     <string name="set_error_lockout">Eksik kilit: %1$d tekrar</string>
     <string name="set_error_too_fast">Kontrolsüz iniş: %1$d tekrar</string>
-    <string name="workout_finish">Antrenmanı bitir</string>
+    <string name="set_error_flexion">Yetersiz kalkış: %1$d tekrar</string>
+    <string name="set_error_return">Yarım dönüş: %1$d tekrar</string>
+    <string name="set_error_feet_lift">Ayak kalkması: %1$d tekrar</string>
+    <string name="set_error_forward_lean">Öne eğilme: %1$d tekrar</string>
+    <string name="set_error_heel_lift">Topuk kalkması: %1$d tekrar</string>
+    <string name="set_error_extension">Tam kalkmama: %1$d tekrar</string>
+    <string name="workout_finish">Bitir</string>
+    <string name="workout_finish_set">Set bitir</string>
     <string name="workout_new_set">Yeni set</string>
     <string name="workout_saved">Kaydedildi: %1$d set, %2$d tekrar</string>
     <string name="workout_session_reps">Oturum: %1$d tekrar</string>
@@ -86,6 +130,12 @@
     <string name="set_error_depth_short">Yetersiz iniş</string>
     <string name="set_error_lockout_short">Eksik kilit</string>
     <string name="set_error_too_fast_short">Kontrolsüz iniş</string>
+    <string name="set_error_flexion_short">Yetersiz kalkış</string>
+    <string name="set_error_return_short">Yarım dönüş</string>
+    <string name="set_error_feet_lift_short">Ayak kalkması</string>
+    <string name="set_error_forward_lean_short">Öne eğilme</string>
+    <string name="set_error_heel_lift_short">Topuk kalkması</string>
+    <string name="set_error_extension_short">Tam kalkmama</string>
 
     <string name="history_sets">%1$d set</string>
     <string name="history_empty">Henüz antrenman kaydın yok.
@@ -105,4 +155,235 @@ Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
     <string name="metric_calories_caveat">MET tabanlı tahmin, hata payı yaklaşık ±%40. Sadece set süresi sayılır, dinlenme sayılmaz.</string>
     <string name="metric_volume">Antrenman hacmi</string>
     <string name="metric_volume_note">Toplam tekrar × vücut ağırlığı. Tahmin değil, ölçülen iki sayının çarpımı.</string>
+
+    <!-- Faz rozeti. Egzersizden bagimsiz: hareketteki ROL'u soyler, yonu degil.
+         Push-up'ta baslangic yukarida, mekikte asagida — "YUKARI/ASAGI" ikisinde
+         birden dogru olamazdi. -->
+    <string name="phase_start">HAZIR</string>
+    <string name="phase_peak">ÇALIŞ</string>
+    <string name="phase_other">POZİSYONA GEÇ</string>
+
+    <!-- Egzersiz secim ekrani -->
+    <string name="exercise_picker_title">Ne çalışacaksın?</string>
+    <string name="exercise_picker_subtitle">Telefonu yan tarafına koy, tüm vücudun kadraja girsin.</string>
+    <string name="exercise_push_up">Şınav</string>
+    <string name="exercise_push_up_desc">Göğüs, omuz ve triceps. Tekrar sayımı + form koçluğu.</string>
+    <string name="exercise_sit_up">Mekik</string>
+    <string name="exercise_sit_up_desc">Karın. Tekrar sayımı + form koçluğu.</string>
+    <string name="exercise_squat">Squat</string>
+    <string name="exercise_squat_desc">Bacak ve kalça. Tekrar sayımı + form koçluğu.</string>
+    <string name="exercise_side_setup">Yandan çekim gerekir</string>
+    <string name="setup_in_position_situp">Sırt üstü uzan, dizlerini bük ve ayaklarını yere bas.</string>
+    <string name="setup_in_position_squat">Ayakta dur, telefonu yan tarafına koy.</string>
+
+    <!-- ==================== Alt gezinme ve sekme ekranlari ==================== -->
+
+    <string name="tab_home">Anasayfa</string>
+    <string name="tab_calendar">Takvim</string>
+    <string name="tab_workouts">Antrenmanlar</string>
+    <string name="tab_statistic">İstatistik</string>
+    <string name="tab_settings">Ayarlar</string>
+
+    <!-- Ortak -->
+    <string name="action_save">Kaydet</string>
+    <string name="action_cancel">Vazgeç</string>
+    <string name="action_retry">Tekrar dene</string>
+    <string name="value_unset">—</string>
+
+    <!-- "3 gun once" gibi goreli tarih. Mutlak tarih yerine bilincli:
+         kullanici "12 Agustos"tan cok "3 gun once"yi anliyor. -->
+    <string name="relative_today">bugün</string>
+    <string name="relative_yesterday">dün</string>
+    <string name="relative_days_ago">%1$d gün önce</string>
+
+    <!-- Anasayfa -->
+    <string name="home_greeting">Merhaba!</string>
+    <string name="home_subtitle">Bugün ne çalışıyoruz?</string>
+    <string name="home_week_title">Bu hafta</string>
+    <string name="home_goal_title">Günlük hedef</string>
+    <string name="home_goal_progress">%1$d / %2$d</string>
+    <string name="home_goal_done">Bugünkü hedefini tamamladın.</string>
+    <string name="home_goal_remaining">%1$d tekrar kaldı · değiştirmek için dokun</string>
+    <string name="home_workout_title">Antrenman</string>
+    <string name="home_last_workout">Son: %1$s · %2$d tekrar</string>
+    <string name="home_no_workout">Henüz antrenman yok</string>
+    <string name="home_start">Başla</string>
+
+    <!-- Gunluk hedef diyalogu -->
+    <string name="goal_dialog_title">Günlük hedef</string>
+    <string name="goal_dialog_subtitle">Her gün kaç tekrar yapmayı hedefliyorsun?</string>
+    <string name="goal_dialog_unit">tekrar / gün</string>
+
+    <!-- Takvim -->
+    <string name="calendar_title">Takvim</string>
+    <string name="calendar_subtitle">Antrenman yaptığın günler işaretli.</string>
+    <string name="calendar_prev_month">Önceki ay</string>
+    <string name="calendar_next_month">Sonraki ay</string>
+    <string name="calendar_day_empty">Bu gün antrenman yok.</string>
+    <string name="calendar_day_summary">%1$d antrenman · %2$d tekrar</string>
+    <string name="calendar_goal_met">Hedef tuttu</string>
+    <string name="calendar_month_summary">%1$d gün antrenman · %2$d tekrar</string>
+
+    <!-- Antrenmanlar sekmesi -->
+    <string name="workouts_history">Antrenman geçmişi</string>
+    <string name="workouts_history_desc">Tamamladığın bütün antrenmanlar</string>
+
+    <!-- Istatistik -->
+    <string name="stat_title">İstatistik</string>
+    <string name="stat_subtitle">Son %1$d antrenmandan hesaplandı.</string>
+    <string name="stat_empty">Antrenman yaptıkça buradaki sayılar dolacak.</string>
+    <string name="stat_workouts">Antrenman</string>
+    <string name="stat_reps">Tekrar</string>
+    <string name="stat_sets">Set</string>
+    <string name="stat_streak">Seri</string>
+    <string name="stat_streak_unit">%1$d gün</string>
+    <string name="stat_clean_title">Temiz tekrar</string>
+    <string name="stat_clean_note">%1$d tekrarın %2$d tanesinde form hatası bulundu.</string>
+    <string name="stat_best_day">En iyi gün</string>
+    <string name="stat_by_exercise">Egzersize göre</string>
+    <string name="stat_calories_missing">Kalori tahmini için set süreleri gerekiyor; geçmiş listesi bu alanı henüz döndürmüyor.</string>
+
+    <!-- Ayarlar -->
+    <string name="settings_account">Hesap</string>
+    <string name="settings_email">E-posta</string>
+    <string name="settings_body">Vücut bilgileri</string>
+    <string name="settings_sex">Cinsiyet</string>
+    <string name="settings_age">Yaş</string>
+    <string name="settings_goal">Hedef</string>
+    <string name="settings_training">Antrenman</string>
+    <string name="settings_edit_hint">Değiştirmek için dokun</string>
+    <string name="settings_logout">Çıkış yap</string>
+    <string name="settings_logout_title">Çıkış yapılsın mı?</string>
+    <string name="settings_logout_message">Antrenmanların sunucuda kalır, tekrar giriş yaptığında yerinde olur.</string>
+
+    <string name="sex_female">Kadın</string>
+    <string name="sex_male">Erkek</string>
+    <string name="sex_unspecified">Belirtilmedi</string>
+
+    <string name="goal_muscle_gain">Kas kazanımı</string>
+    <string name="goal_fat_loss_hiit">Yağ yakımı (HIIT)</string>
+    <string name="goal_fat_loss_cardio">Yağ yakımı (kardiyo)</string>
+    <string name="goal_functional">Genel kondisyon</string>
+
+    <string name="unit_kg">%1$s kg</string>
+    <string name="unit_cm">%1$s cm</string>
+    <string name="unit_years">%1$d yaş</string>
+    <string name="unit_reps_per_day">%1$d tekrar / gün</string>
+
+    <!-- ==================== Günlük antrenman programı ==================== -->
+
+    <string name="plan_today_title">Bugünün programı</string>
+    <string name="plan_empty">Henüz program yok. Bugün ne yapacağını belirle.</string>
+    <string name="plan_create">Program oluştur</string>
+    <string name="plan_edit">Programı düzenle</string>
+    <string name="plan_progress">%1$d / %2$d</string>
+    <string name="plan_remaining">%1$d kaldı</string>
+    <string name="plan_item_done">Tamam</string>
+    <string name="plan_all_done">Bugünün programı tamam.</string>
+
+    <!-- Düzenleyici -->
+    <string name="plan_editor_title">Günlük program</string>
+    <string name="plan_editor_subtitle">Egzersizi seç ve kaç tekrar yapacağını yaz.</string>
+    <string name="plan_editor_reps">tekrar</string>
+    <string name="plan_editor_time_none">Saat yok</string>
+    <string name="plan_editor_time_label">Planlanan saat</string>
+    <string name="plan_editor_empty_warning">En az bir egzersiz seç.</string>
+    <string name="plan_editor_saving">Kaydediliyor…</string>
+
+    <!-- Schedule -->
+    <string name="schedule_today_is">BUGÜN</string>
+    <string name="schedule_your_plan">Programın</string>
+    <string name="schedule_no_plan">Bu gün için program yok.</string>
+    <string name="schedule_no_plan_past">O gün program yapılmamış.</string>
+    <string name="schedule_done_without_plan">Program yok ama %1$d tekrar yapılmış.</string>
+    <string name="schedule_reps_of">%1$d / %2$d tekrar</string>
+    <string name="schedule_planned_at">%1$s</string>
+
+    <!-- Success -->
+    <string name="success_title">Antrenmanı tamamladın</string>
+    <string name="success_subtitle">Bugünün programında ne varsa bitti. %1$d tekrar.</string>
+    <string name="success_continue">Devam</string>
+
+    <!-- ==================== İstatistik (yeni tasarım) ==================== -->
+
+    <string name="stat_title_long">İstatistiklerin</string>
+    <string name="stat_period_day">Gün</string>
+    <string name="stat_period_week">Hafta</string>
+    <string name="stat_period_month">Ay</string>
+    <string name="stat_avg_daily">Günlük ortalama</string>
+    <string name="stat_avg_weekly">Haftalık ortalama</string>
+    <string name="stat_avg_monthly">Aylık ortalama</string>
+
+    <string name="stat_chart_calories">Kalori</string>
+    <string name="stat_chart_calories_value">~%1$d kcal</string>
+    <string name="stat_chart_reps">Tekrar</string>
+    <string name="stat_chart_reps_value">%1$d tekrar</string>
+
+    <string name="stat_card_duration">Süre</string>
+    <string name="stat_card_water">Su</string>
+    <string name="stat_water_add">Eklemek için dokun</string>
+    <string name="stat_bucket_detail">Seçili dönem</string>
+
+    <string name="stat_form_trend">Form geçmişi</string>
+    <string name="stat_form_trend_note">Dönemin ilk yarısı ile son yarısı karşılaştırılıyor.</string>
+    <string name="stat_form_trend_rates">%%%1$d → %%%2$d</string>
+    <string name="stat_trend_down">↓ %1$d puan</string>
+    <string name="stat_trend_up">↑ %1$d puan</string>
+
+    <string name="unit_ml">%1$d ml</string>
+
+
+    <!-- Su takibi -->
+    <string name="water_title">Su takibi</string>
+    <string name="water_subtitle">Bardak ya da şişe ölçüsünde ekle.</string>
+    <string name="water_today">bugün</string>
+    <string name="water_done">Tamam</string>
+    <string name="water_reset">Bugünü sıfırla</string>
+
+    <!-- Uyku takibi -->
+    <string name="stat_card_sleep">Uyku</string>
+    <string name="stat_sleep_add">Girmek için dokun</string>
+    <string name="stat_sleep_average">Gecelik ortalama</string>
+    <string name="stat_daily_log">Günlük kayıt</string>
+    <string name="stat_body_section">Vücut</string>
+    <string name="stat_records_note">Dönem seçiminden bağımsız — tüm zamanların en iyisi.</string>
+    <string name="sleep_title">Uyku</string>
+    <string name="sleep_subtitle">Bu gece kaç saat uyudun?</string>
+    <string name="sleep_preset_hours">%1$d sa</string>
+    <string name="sleep_clear">Kaydı sil</string>
+
+    <!-- Uyku – form ilişkisi. Metinler bilinçli olarak GÖZLEM cümlesi;
+         "daha çok uyu, formun düzelir" gibi bir tavsiye vermiyor. -->
+    <string name="sleep_insight_title">Uyku ve form</string>
+    <string name="sleep_insight_worse">Az uyuduğun günlerde form hatan %1$d puan daha yüksek.</string>
+    <string name="sleep_insight_better">Az uyuduğun günlerde form hatan %1$d puan daha düşük — beklenenin tersi.</string>
+    <string name="sleep_group_low">Az uyku</string>
+    <string name="sleep_group_high">Çok uyku</string>
+    <string name="sleep_group_error_rate">hatalı tekrar · %1$d gün</string>
+    <string name="sleep_insight_caveat">Kendi medyanına (%1$s) göre ikiye bölündü. Bu bir ilişki, neden değil — aynı gün yorgun ya da stresli olmak ikisini birden etkilemiş olabilir.</string>
+    <string name="sleep_insight_need_more">Karşılaştırma için hem uyku hem antrenman kaydı olan %2$d gün gerekiyor; şu an %1$d gün var.</string>
+    <string name="sleep_insight_too_similar">Uyku sürelerin birbirine çok yakın, ayrım yapılamıyor.</string>
+
+    <!-- ==================== Set ve antrenman özeti ==================== -->
+
+    <string name="set_summary_calories">~%1$d kcal</string>
+    <string name="set_summary_tempo">%1$s sn / tekrar</string>
+    <string name="set_summary_tempo_label">Tempo</string>
+    <string name="set_summary_rom_label">Hareket aralığı</string>
+    <string name="set_summary_rom">%%%1$d</string>
+    <string name="set_summary_eccentric_label">İniş</string>
+    <string name="set_summary_eccentric">%1$s sn</string>
+
+    <string name="workout_summary_title">Antrenman bitti</string>
+    <string name="workout_summary_reps">Tekrar</string>
+    <string name="workout_summary_sets">Set</string>
+    <string name="workout_summary_duration">Süre</string>
+    <string name="workout_summary_calories">Kalori</string>
+    <string name="workout_summary_set_row">Set %1$d</string>
+    <string name="workout_summary_set_detail">%1$d tekrar · hareket aralığı %%%2$d</string>
+    <string name="workout_summary_rom_drop">Son sette hareket aralığın %1$d puan düştü — yorulunca sığ iniyorsun.</string>
+    <string name="workout_summary_clean">Bütün tekrarlar temiz.</string>
+    <string name="workout_summary_errors">%1$d tekrarda form hatası</string>
+    <string name="workout_summary_no_weight">Kalori tahmini için profiline kilonu ekle.</string>
+    <string name="workout_summary_close">Kapat</string>
 </resources>

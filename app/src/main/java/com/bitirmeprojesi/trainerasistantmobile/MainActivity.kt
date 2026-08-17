@@ -5,28 +5,41 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.AuthRepository
+import com.bitirmeprojesi.trainerasistantmobile.dataset.DatasetAutoRunner
+import com.bitirmeprojesi.trainerasistantmobile.ui.navigation.AppNavigation
+import com.bitirmeprojesi.trainerasistantmobile.ui.navigation.Routes
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.TrainerAsistantMobileTheme
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.bitirmeprojesi.trainerasistantmobile.camera.CameraPermissionGate
-import com.bitirmeprojesi.trainerasistantmobile.camera.CameraPreview
-import com.bitirmeprojesi.trainerasistantmobile.dataset.DatasetAutoRunner
-import com.bitirmeprojesi.trainerasistantmobile.dataset.DatasetScreen
-import com.bitirmeprojesi.trainerasistantmobile.ui.AppScaffold
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.TrainerAsistantMobileTheme
 
+/**
+ * Uygulamanin tek Activity'si.
+ *
+ * `@AndroidEntryPoint` zorunlu: Hilt, ViewModel'leri ancak isaretlenmis bir
+ * Activity'nin altinda enjekte edebiliyor. Isaretlenmezse hata derleme aninda
+ * degil, ilk `hiltViewModel()` cagrisinda calisma aninda cikar.
+ */
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    private val viewModel: RootViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -43,37 +56,64 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             TrainerAsistantMobileTheme {
-                AppScaffold()
+                AppRoot(startDestination = viewModel.startDestination)
             }
         }
     }
 }
 
 /**
- * Iki mod: canli kamera ve veri seti hazirlama.
+ * Baslangic rotasi belli olana kadar bos zemin gosterilir.
  *
- * Veri seti ekrani bir GELISTIRME ARACI — kalici bir urun ekrani degil. Ileride
- * gelistirici moduna tasinacak; simdilik kose dugmesiyle erisiliyor cunku 173 videoyu
- * islemek icin baska bir yol yok.
+ * NEDEN DOGRUDAN GIRIS EKRANI ILE BASLAMIYORUZ:
+ * Token'lar DataStore'da, yani diskten okunuyor ve bu okuma asenkron. Once giris
+ * ekranini gosterip sonra Feed'e atlamak, oturumu ACIK olan kullaniciya her
+ * acilista giris ekranini bir an gostermek olurdu. Bos bir kare, yanlis bir
+ * ekrandan iyidir — okuma zaten milisaniyeler suruyor.
  */
 @Composable
-private fun AppRoot(modifier: Modifier = Modifier) {
-    var showDataset by remember { mutableStateOf(false) }
+private fun AppRoot(startDestination: String?, modifier: Modifier = Modifier) {
+    if (startDestination == null) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(FigmaColors.Background),
+        )
+        return
+    }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        if (showDataset) {
-            DatasetScreen()
-        } else {
-            CameraPermissionGate { CameraPreview() }
-        }
+    AppNavigation(startDestination = startDestination, modifier = modifier)
+}
 
-        TextButton(
-            onClick = { showDataset = !showDataset },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(4.dp),
-        ) {
-            Text(if (showDataset) "Kamera" else "Veri seti")
+/**
+ * Acilista tek bir sey karar veriyor: kullanici giris yapmis mi?
+ *
+ * `isLoggedIn` bir `Flow` ama burada `first()` ile TEK DEGER okunuyor. Surekli
+ * dinlenseydi, kullanici cikis yaptigi anda grafigin baslangic rotasi degisir ve
+ * NavHost kendini sifirlardi — cikis akisi gezinme grafiginin isi, acilisin degil.
+ */
+@HiltViewModel
+class RootViewModel @Inject constructor(
+    repository: AuthRepository,
+) : ViewModel() {
+
+    /** `null` = disk okumasi henuz bitmedi. */
+    var startDestination by mutableStateOf<String?>(null)
+        private set
+
+    init {
+        viewModelScope.launch {
+            // Oturum acikken Welcome/Login/Register HIC gosterilmiyor.
+            //
+            // Ama dogrudan Feed'e de gidilmiyor: kullanicinin profilini doldurup
+            // doldurmadigi yalnizca sunucudan ogrenilebilir. `GATE` o sorguyu
+            // yapip kisisellestirme akisina ya da Feed'e yonlendiriyor —
+            // giris/kayit/sifirlama sonrasindaki ayni ayrimin dorduncu yolu.
+            startDestination = if (repository.isLoggedIn.first()) {
+                Routes.GATE
+            } else {
+                Routes.WELCOME
+            }
         }
     }
 }

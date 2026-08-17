@@ -91,7 +91,10 @@ data class WorkoutRecord(
     val totalSets: Int get() = sets.size
 
     companion object {
+        /** `workout-service` `exercises` tablosundaki kimlikler. */
         const val PUSH_UP = "push_up"
+        const val SIT_UP = "sit_up"
+        const val SQUAT = "squat"
     }
 }
 

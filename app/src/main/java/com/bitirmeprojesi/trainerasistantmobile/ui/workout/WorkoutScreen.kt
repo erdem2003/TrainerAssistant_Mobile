@@ -1,0 +1,44 @@
+package com.bitirmeprojesi.trainerasistantmobile.ui.workout
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.bitirmeprojesi.trainerasistantmobile.camera.CameraPermissionGate
+import com.bitirmeprojesi.trainerasistantmobile.camera.CameraPreview
+
+/**
+ * Antrenman ekrani — kamera ile canli analiz.
+ *
+ * Kimlik akisi eklenmeden once uygulamanin acilis ekraniydi; artik gezinme
+ * grafiginin bir hedefi ve yalnizca giris yapildiktan sonra erisilebilir.
+ *
+ * VERI SETI EKRANI BIR GELISTIRME ARACI, urun ekrani degil. Kose dugmesiyle
+ * erisiliyor cunku videolari islemek icin baska bir yol yok. Ileride gelistirici
+ * moduna tasinacak.
+ */
+@Composable
+fun WorkoutScreen(
+    /** Hangi egzersiz — Antrenmanlar sekmesinden geliyor. */
+    exerciseId: String,
+    onBack: () -> Unit,
+    /** Gunun programi bu antrenmanla tamamlandi. */
+    onPlanCompleted: (totalReps: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // VERI SETI EKRANI ARTIK BURADA DEGIL.
+    //
+    // O bir GELISTIRME ARACI: 173 videoyu islemek icin yazildi ve kullaniciya
+    // gosterilmesi anlamsiz. Kose dugmesi antrenman ekraninin ustunde duruyordu.
+    // Erisim yolu duruyor ve degismedi:
+    //     adb shell am start -n <paket>/.MainActivity --ez auto_dataset true
+    Box(modifier = modifier.fillMaxSize()) {
+        CameraPermissionGate {
+            CameraPreview(
+                exerciseId = exerciseId,
+                onBack = onBack,
+                onPlanCompleted = onPlanCompleted,
+            )
+        }
+    }
+}

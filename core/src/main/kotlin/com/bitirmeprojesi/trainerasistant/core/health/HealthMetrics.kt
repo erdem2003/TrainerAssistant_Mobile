@@ -1,31 +1,6 @@
 package com.bitirmeprojesi.trainerasistant.core.health
 
 /**
- * Kullanici profili — `user` servisinin (Phase 10) sozlesmesi.
- *
- * Alanlar `null` olabilir cunku kullanici hicbirini girmek ZORUNDA degil. Uygulama
- * profil olmadan da tam calisiyor; kilo yalnizca turetilmis metrikleri acar.
- * Zorunlu profil ekrani, ilk acilista kullaniciyi kaybetmenin en hizli yoludur.
- */
-data class UserProfile(
-    val weightKg: Float? = null,
-    val heightCm: Float? = null,
-    /** Gunluk tekrar hedefi. */
-    val dailyGoalReps: Int = DEFAULT_DAILY_GOAL,
-) {
-    companion object {
-        /**
-         * Varsayilan gunluk hedef.
-         *
-         * 20: yeni baslayan biri icin ulasilabilir, deneyimli biri icin dusuk ama
-         * hedefi kullanici zaten degistirecek. Ulasilamayan bir varsayilan, ilk
-         * gunden basarisizlik hissi verir.
-         */
-        const val DEFAULT_DAILY_GOAL = 20
-    }
-}
-
-/**
  * Sagliga dair turetilmis metrikler.
  *
  * BU DOSYADAKI HER SEY TAHMINDIR ve oyle sunulmalidir. Uygulamanin gercekten

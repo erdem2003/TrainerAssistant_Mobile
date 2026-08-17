@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.bitirmeprojesi.trainerasistant.core.pose.LandmarkType
 import com.bitirmeprojesi.trainerasistant.core.pose.LandmarkType.LEFT_ANKLE
@@ -41,6 +42,14 @@ fun PoseOverlay(
     frame: () -> PoseFrame,
     mirrorX: Boolean,
     modifier: Modifier = Modifier,
+    /**
+     * Vurgulanacak eklemler — tekrar oynatilirken hatanin oldugu yer.
+     *
+     * Canli oturumda BOS: hareketin ortasinda bir eklemi kirmizi yakmak,
+     * kullanicinin zaten goremedigi ekranda bir uyari daha demek. Vurgu yalnizca
+     * kullanicinin ekrana BAKTIGI anda, oynatmada anlamli.
+     */
+    highlight: Set<LandmarkType> = emptySet(),
 ) {
     Canvas(modifier = modifier) {
         // State okumasi CIZIM ASAMASINDA yapiliyor.
@@ -63,6 +72,32 @@ fun PoseOverlay(
 
         drawBones(pose, transform)
         drawJoints(pose, transform)
+        if (highlight.isNotEmpty()) drawHighlight(pose, transform, highlight)
+    }
+}
+
+/**
+ * Hatanin oldugu eklemlerin uzerine halka.
+ *
+ * DOLU DAIRE DEGIL HALKA: eklemin kendisi altta duruyor ve gorunmeye devam
+ * etmeli. Uzerini boyamak, tam da bakilmasi istenen noktayi kapatirdi.
+ */
+private fun DrawScope.drawHighlight(
+    pose: PoseFrame,
+    transform: ViewTransform,
+    highlight: Set<LandmarkType>,
+) {
+    val radius = 13.dp.toPx()
+    val stroke = 3.dp.toPx()
+
+    highlight.forEach { type ->
+        val landmark = pose[type] ?: return@forEach
+        drawCircle(
+            color = HIGHLIGHT_COLOR,
+            radius = radius,
+            center = Offset(transform.mapX(landmark.x), transform.mapY(landmark.y)),
+            style = Stroke(width = stroke),
+        )
     }
 }
 
@@ -103,6 +138,10 @@ private fun DrawScope.drawJoints(pose: PoseFrame, transform: ViewTransform) {
 private val BONE_COLOR = Color(0xFF4ADE80)   // yesil
 private val JOINT_COLOR = Color(0xFFFFFFFF)  // beyaz
 private val WEAK_COLOR = Color(0x55FF6B6B)   // soluk kirmizi — dusuk guven
+
+// Vurgu: DOYGUN kirmizi. Dusuk guvenin soluk kirmizisiyla ayni aile ama
+// belirgin olarak parlak — ikisi ayni ekranda goruldugunde karismamali.
+private val HIGHLIGHT_COLOR = Color(0xFFFF4D4D)
 
 /**
  * Hangi noktalar cizgiyle birlestirilecek.

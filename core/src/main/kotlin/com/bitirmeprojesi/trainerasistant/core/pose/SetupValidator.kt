@@ -129,7 +129,33 @@ data class SetupConfig(
      * ama "kisi kadraji tasiyor" durumunu hala yakaliyor.
      */
     val maxTorsoLength: Float = 0.55f,
-    val maxTorsoInclination: Float = 35f,
+    /**
+     * "Kisi bu egzersizin baslangic pozisyonunda mi" sorusunu hangi olcum cevaplar.
+     *
+     * NEDEN PARAMETRIK — MEKIK BUNU ZORUNLU KILDI:
+     * Push-up'in kapisi govdenin YATAY kalmasiydi (`torso_inclination <= 35`).
+     * Mekikte govde hareketin TANIMI GEREGI dikleşiyor: tepede omuz->ayak bilegi
+     * acisi ~65° oluyor. Ayni kapi kullanilsaydi her tekrarin tepesinde kurulum
+     * duser, `WorkoutSession` erken doner, FSM HOLD'a girer ve HICBIR MEKIK
+     * SAYILMAZDI. Kapi, egzersizin hangi olcumunun sabit kaldigina gore secilmeli.
+     */
+    val inPositionFeature: PositionFeature = PositionFeature.TORSO_INCLINATION,
+    /**
+     * [inPositionFeature]'in kabul araligi. Bu araligin DISI = pozisyonda degil.
+     *
+     * Tek yonlu ust sinir yerine ARALIK: mekigin diz acisi hem cok kucuk
+     * (bacaklar govdeye yapisik) hem cok buyuk (bacaklar duz) olabilir; ikisi de
+     * gecerli mekik kurulumu degil.
+     */
+    val inPositionRange: ClosedFloatingPointRange<Float> = 0f..35f,
+    /**
+     * `FULL_BODY_VISIBLE` icin gerekli eklemler — her cift icin EN AZ BIR taraf.
+     *
+     * NEDEN EGZERSIZE GORE DEGISIYOR: mekikte eller ensede ya da gogüste capraz,
+     * bilek govdenin arkasinda kalip kapaniyor. Push-up'in listesi (bilek dahil)
+     * kullanilsaydi kurulum hicbir zaman gecmezdi.
+     */
+    val requiredJoints: List<Pair<LandmarkType, LandmarkType>> = DEFAULT_REQUIRED_JOINTS,
     val maxCameraDrift: Float = 0.05f,
     /**
      * Bunun altinda isik yetersiz sayilir.
@@ -141,8 +167,78 @@ data class SetupConfig(
     val minFps: Double = 12.0,
 ) {
     companion object {
+        /**
+         * Push-up ve squat'in bekledigi eklemler — bilek dahil.
+         *
+         * EN USTTE DURMALI: [requiredJoints] parametresinin varsayilan degeri bu.
+         * Companion object yukaridan asagi baslatiliyor, yani asagida tanimlansaydi
+         * [PUSH_UP] olusturulurken henuz `null` olurdu ve sinif baslatma
+         * `ExceptionInInitializerError` ile patlardi. Bir kez oldu.
+         */
+        val DEFAULT_REQUIRED_JOINTS = listOf(
+            LEFT_SHOULDER to RIGHT_SHOULDER,
+            LEFT_ELBOW to RIGHT_ELBOW,
+            LEFT_WRIST to RIGHT_WRIST,
+            LEFT_HIP to RIGHT_HIP,
+            LEFT_KNEE to RIGHT_KNEE,
+            LEFT_ANKLE to RIGHT_ANKLE,
+        )
+
         /** `pushup.md` setup bolumunun birebir karsiligi. */
         val PUSH_UP = SetupConfig(requiredView = ViewType.SIDE)
+
+        /**
+         * `situp.md` setup bolumunun birebir karsiligi.
+         *
+         * Diz araligi [40, 140] — 82 klipli veri setinde OLCULDU: mekik karelerinin
+         * %85'i bu araligin icinde, push-up karelerinin yalnizca %14'u. Ilk tahmin
+         * [60, 120]'ydi ve pozitif karelerin %38'ini disarida birakiyordu; kurulum
+         * kapisi etiketleme kapisindan DAR olamaz, yoksa uygulama modelin uzerinde
+         * egitildigi kareleri saymayi reddeder.
+         *
+         * Bilek `requiredJoints`'te YOK; gerekcesi alan yorumunda.
+         */
+        val SIT_UP = SetupConfig(
+            requiredView = ViewType.SIDE,
+            inPositionFeature = PositionFeature.KNEE_ANGLE,
+            inPositionRange = 40f..140f,
+            requiredJoints = listOf(
+                LEFT_SHOULDER to RIGHT_SHOULDER,
+                LEFT_HIP to RIGHT_HIP,
+                LEFT_KNEE to RIGHT_KNEE,
+                LEFT_ANKLE to RIGHT_ANKLE,
+            ),
+        )
+
+        /**
+         * `squat.md` setup bolumunun karsiligi.
+         *
+         * ★ ARALIK OLCULDU (`SquatGateMeasureTest`, 12 kayit / 1107 kare) ★
+         *   torso_inclination [71, 89] -> pozitif %97, negatif %6
+         *
+         * ★ KAPI OLCULENDEN BILINCLI OLARAK GENIS: [65, 90] ★
+         * Olculen p1 degeri 71; kapi tam oraya konsaydi karelerin %1'i disarida
+         * kalirdi. Kurulum kapisi tekrar SIRASINDA da gecerli olmak zorunda —
+         * duserse `WorkoutSession` erken doner, FSM HOLD'a girer ve tekrar
+         * SAYILMAZ. Mekikte tam bu hata yasandi (govde tepede dikelince kapi
+         * dusuyordu). Genis tutmanin bedeli birkac fazladan negatif kare;
+         * dar tutmanin bedeli sayilmayan tekrar.
+         *
+         * Bilek `requiredJoints`'te YOK: squat'ta kollar one uzatiliyor ya da
+         * gogüste capraz; bilek sik sik govdeyle ortusuyor ve zorunlu kilinsa
+         * kurulum bosuna duserdi.
+         */
+        val SQUAT = SetupConfig(
+            requiredView = ViewType.SIDE,
+            inPositionFeature = PositionFeature.TORSO_INCLINATION,
+            inPositionRange = 65f..90f,
+            requiredJoints = listOf(
+                LEFT_SHOULDER to RIGHT_SHOULDER,
+                LEFT_HIP to RIGHT_HIP,
+                LEFT_KNEE to RIGHT_KNEE,
+                LEFT_ANKLE to RIGHT_ANKLE,
+            ),
+        )
     }
 }
 
@@ -192,7 +288,9 @@ class SetupValidator(private val config: SetupConfig = SetupConfig.PUSH_UP) {
         val view = widthRatio?.let(::detectView)
 
         val failed = buildList {
-            if (!frame.isFullBodyVisible(config.minConfidence)) add(SetupCheck.FULL_BODY_VISIBLE)
+            if (!frame.isFullBodyVisible(config.minConfidence, config.requiredJoints)) {
+                add(SetupCheck.FULL_BODY_VISIBLE)
+            }
 
             if (fps > 0.0 && fps < config.minFps) add(SetupCheck.ADEQUATE_LIGHT)
 
@@ -204,7 +302,8 @@ class SetupValidator(private val config: SetupConfig = SetupConfig.PUSH_UP) {
             // olcum yapmak, yanlis goruse gore olcum yapmakla ayni sonucu verir.
             if (view != config.requiredView) add(SetupCheck.CORRECT_ANGLE)
 
-            if (inclination == null || inclination >= config.maxTorsoInclination) {
+            val positionValue = config.inPositionFeature.measure(frame, basis)
+            if (positionValue == null || positionValue !in config.inPositionRange) {
                 add(SetupCheck.IN_POSITION)
             }
 
@@ -326,19 +425,38 @@ fun PoseFrame.shoulderWidthRatio(basis: NormalizationBasis): Float? {
  * `FULL_BODY_VISIBLE` — gerekli eklemlerin hepsi yeterli guvenle gorunuyor mu?
  *
  * Her eklem icin **en az bir taraf** yeterliyse gecerli sayilir. Iki tarafi birden
- * sart kosmak yan gorusu imkansiz kilardi: push-up ve squat'in birincil gorusu yan,
- * ve yanda uzaktaki uzuv zaten kismen kapali.
+ * sart kosmak yan gorusu imkansiz kilardi: push-up, squat ve mekigin birincil gorusu
+ * yan, ve yanda uzaktaki uzuv zaten kismen kapali.
+ *
+ * @param joints Hangi eklemlerin gerekli oldugu EGZERSIZE gore degisir
+ *   ([SetupConfig.requiredJoints]). Mekikte bilek listede yok — eller ensede oldugu
+ *   icin bilek kapali ve sart kosulsaydi kurulum hicbir zaman gecmezdi.
  */
-fun PoseFrame.isFullBodyVisible(minConfidence: Float): Boolean {
-    val joints = listOf(
-        LEFT_SHOULDER to RIGHT_SHOULDER,
-        LEFT_ELBOW to RIGHT_ELBOW,
-        LEFT_WRIST to RIGHT_WRIST,
-        LEFT_HIP to RIGHT_HIP,
-        LEFT_KNEE to RIGHT_KNEE,
-        LEFT_ANKLE to RIGHT_ANKLE,
-    )
-    return joints.all { (left, right) ->
-        isReliable(left, minConfidence) || isReliable(right, minConfidence)
+fun PoseFrame.isFullBodyVisible(
+    minConfidence: Float,
+    joints: List<Pair<LandmarkType, LandmarkType>> = SetupConfig.DEFAULT_REQUIRED_JOINTS,
+): Boolean = joints.all { (left, right) ->
+    isReliable(left, minConfidence) || isReliable(right, minConfidence)
+}
+
+/**
+ * Kurulum kapisinda "pozisyonda mi" sorusunu cevaplayan olcum.
+ *
+ * Iki secenek de HAREKET BOYUNCA SABIT KALAN bir olcum: push-up'ta govde yatay kalir,
+ * mekikte dizler bukulu kalir. Faz sinyalinin kendisi buraya konamaz — o zaten
+ * hareket boyunca degisiyor ve kapi her tekrarda kapanirdi.
+ */
+enum class PositionFeature {
+    /** Govdenin (omuz->ayak bilegi) yatayla acisi. Push-up, squat. */
+    TORSO_INCLINATION,
+
+    /** Diz acisi (kalca-diz-ayak bilegi). Mekik. */
+    KNEE_ANGLE;
+
+    fun measure(frame: PoseFrame, basis: NormalizationBasis): Float? = when (this) {
+        TORSO_INCLINATION -> frame.torsoInclination(basis)
+        // Taraf secici yok: kurulum asamasinda iki taraf da degerlendirilir,
+        // biri kapaliysa digeri kullanilir (SideChoice.BOTH davranisi).
+        KNEE_ANGLE -> frame.kneeAngle(SideChoice.BOTH)
     }
 }

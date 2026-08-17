@@ -152,3 +152,40 @@ fun PoseFrame.normalized(type: LandmarkType, basis: NormalizationBasis): NormPoi
     val landmark = this[type] ?: return null
     return basis.normalize(landmark)
 }
+
+/**
+ * Iki landmark'in normalize koordinattaki orta noktasi.
+ *
+ * IKISI DE guvenilirse ortalama; YALNIZCA BIRI guvenilirse o nokta; ikisi de
+ * guvensizse `null`.
+ *
+ * NEDEN TEK TARAF YETIYOR:
+ * Onceki surum iki tarafi birden sart kosuyordu ve bu, yan gorusu imkansiz kiliyordu.
+ * Yan goruste uzaktaki uzuv tanim geregi kismen kapalidir — 173 videoluk push-up
+ * veri setinde uzak ayak bilegi kayitlarin yarisindan fazlasinda 0.5 esiginin altinda
+ * kaldi, `torso_inclination` `null` dondu ve TUM feature vektoru dustu. 95 kayit
+ * "takip yetersiz" diye elendi (bkz. trainer_ann/OZET.md §3).
+ *
+ * Ayni kural `isFullBodyVisible`'da zaten yaziliydi ("her eklem icin EN AZ BIR taraf
+ * yeterli"); burasi ona uymuyordu.
+ *
+ * Bu bir TAHMIN DEGILDIR — guvensiz noktaya deger uydurmuyoruz, gorunen noktayi
+ * kullaniyoruz. Yan goruste iki taraf goruntuye neredeyse ayni yere dustugu icin fark
+ * ihmal edilebilir; onden goruste ikisi de gorunur, ortalama alinir.
+ *
+ * NEDEN BURADA, `PushUpFeatures` ICINDE DEGIL: mekik eklenirken ikinci bir feature
+ * cikarici da ayni orta noktalara ihtiyac duydu. Kopyalanmasi, iki egzersizin ayni
+ * geometriyi zamanla farkli hesaplamasi demek olurdu.
+ */
+fun PoseFrame.midNormalized(
+    a: LandmarkType,
+    b: LandmarkType,
+    basis: NormalizationBasis,
+): NormPoint? {
+    val pa = normalized(a, basis)
+    val pb = normalized(b, basis)
+    return when {
+        pa != null && pb != null -> NormPoint((pa.x + pb.x) / 2f, (pa.y + pb.y) / 2f)
+        else -> pa ?: pb
+    }
+}

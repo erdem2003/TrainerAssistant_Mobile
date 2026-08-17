@@ -6,6 +6,7 @@ import com.bitirmeprojesi.trainerasistant.core.ml.ClassifierOutput
 import com.bitirmeprojesi.trainerasistant.core.ml.PhaseClass
 import com.bitirmeprojesi.trainerasistant.core.ml.PhaseClassifier
 import com.bitirmeprojesi.trainerasistant.core.ml.PoseFeatures
+import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import org.json.JSONObject
 import org.tensorflow.lite.Interpreter
 import java.io.Closeable
@@ -15,9 +16,6 @@ import java.nio.channels.FileChannel
 
 private const val TAG = "TflitePhaseClassifier"
 
-private const val MODEL_ASSET = "pose_classifier.tflite"
-private const val META_ASSET = "pose_classifier_meta.json"
-
 /**
  * Faz sinif landiricinin TFLite ile kosan hali.
  *
@@ -26,6 +24,12 @@ private const val META_ASSET = "pose_classifier_meta.json"
  * kutuphanesi. Bolum: `:core` sozlesmeyi tanimlar ([PhaseClassifier]), `:app` onu
  * kosturur. Boylece `:core` testleri emulatorsuz kosmaya devam ediyor.
  *
+ * EGZERSIZ BASINA BIR MODEL:
+ * Her egzersizin kendi `.tflite` + `meta.json` cifti var ([ExerciseModel]). Tek
+ * birlesik cok-sinifli model yerine bu secildi cunku yeni egzersiz eklemek mevcut
+ * modelleri hic degistirmiyor — calisan push-up'ta regresyon riski sifir. Model
+ * ~5.5 KB; on egzersiz 55 KB eder, onemsiz.
+ *
  * OLCEKLEME BURADA, CAGIRAN TARAFTA DEGIL:
  * Model standardize edilmis girdiyle egitildi. `mean`/`std` degerleri modelin
  * ayrilmaz parcasi ve modelin yaninda, ayni klasorde tasinan bir dosyadan okunuyor.
@@ -33,27 +37,29 @@ private const val META_ASSET = "pose_classifier_meta.json"
  * digeri unutuldugunda model calismaya devam eder ama YANLIS tahmin uretir — sessiz
  * hatalarin en pahalisi.
  *
- * SIRA DOGRULANIYOR:
- * Metadata'daki sutun adlari [PoseFeatures.NAMES] ile karsilastiriliyor. Egitim
- * tarafinda sutun sirasi degisip Kotlin tarafi ayni kalirsa, model gecerli ama
- * anlamsiz sayilar uretir. Bunu ilk saniyede yakalamak icin yukleme HATA verir.
+ * FEATURE'LAR ISIMLE ESLESIYOR, SIRAYLA DEGIL:
+ * Metadata'daki sutun adlari [PoseFeatures.NAMES] katalogunda aranip indeks haritasi
+ * kuruluyor. Boylece kataloga yeni feature eklemek eski modelleri bozmuyor ve her
+ * egzersiz kendi alt kumesini secebiliyor. Bilinmeyen bir isimde yukleme HATA verir —
+ * sessizce atlamak, modelin bekledigi sutunu almadan calismasi demek olurdu.
  *
  * THREAD: [Interpreter] senkronize degildir. Tek thread'den (analiz thread'i)
  * cagrilmalidir — boru hattinin geri kalaniyla ayni kisit.
  */
 class TflitePhaseClassifier private constructor(
     private val interpreter: Interpreter,
+    override val featureIndices: IntArray,
     private val mean: FloatArray,
     private val std: FloatArray,
 ) : PhaseClassifier, Closeable {
 
-    private val input = ByteBuffer.allocateDirect(PoseFeatures.SIZE * Float.SIZE_BYTES)
+    private val input = ByteBuffer.allocateDirect(featureIndices.size * Float.SIZE_BYTES)
         .order(ByteOrder.nativeOrder())
 
     private val output = Array(1) { FloatArray(PhaseClass.entries.size) }
 
     override fun classify(features: FloatArray): ClassifierOutput? {
-        if (features.size != PoseFeatures.SIZE) return null
+        if (features.size != featureIndices.size) return null
 
         input.rewind()
         for (i in features.indices) {
@@ -82,49 +88,45 @@ class TflitePhaseClassifier private constructor(
          *   yola dusebilir. Uygulamayi acilista cokertmek, bir gelistirme araci
          *   eksik diye kullaniciyi urunden etmek olurdu.
          */
-        fun load(context: Context): TflitePhaseClassifier? = runCatching {
+        fun load(context: Context, model: ExerciseModel): TflitePhaseClassifier? = runCatching {
             val meta = JSONObject(
-                context.assets.open(META_ASSET).bufferedReader().use { it.readText() }
+                context.assets.open(model.metaAsset).bufferedReader().use { it.readText() }
             )
 
-            verifyFeatureOrder(meta)
+            val indices = readFeatureIndices(meta)
             verifyLabelOrder(meta)
 
             val scaler = meta.getJSONObject("scaler")
             val mean = scaler.getJSONArray("mean").toFloatArray()
             val std = scaler.getJSONArray("std").toFloatArray()
-            require(mean.size == PoseFeatures.SIZE && std.size == PoseFeatures.SIZE) {
-                "olcekleme boyutu ${mean.size}/${std.size}, beklenen ${PoseFeatures.SIZE}"
+            require(mean.size == indices.size && std.size == indices.size) {
+                "olcekleme boyutu ${mean.size}/${std.size}, beklenen ${indices.size}"
             }
 
             // Bellek esleme: model dosyasi kopyalanmadan dogrudan okunuyor.
             // `noCompress` ayari bunun icin gerekli (bkz. app/build.gradle.kts).
-            val fd = context.assets.openFd(MODEL_ASSET)
+            val fd = context.assets.openFd(model.modelAsset)
             val buffer = fd.createInputStream().use { stream ->
                 stream.channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength)
             }
 
             val options = Interpreter.Options().apply {
-                // 835 parametre icin tek thread fazlasiyla yeterli; ikinci bir
+                // Birkac yuz parametre icin tek thread fazlasiyla yeterli; ikinci bir
                 // thread acmak analiz thread'iyle CPU yarisir ve FPS'i dusurur.
                 numThreads = 1
             }
 
-            TflitePhaseClassifier(Interpreter(buffer, options), mean, std)
-        }.onFailure { Log.e(TAG, "model yuklenemedi — kural tabanli yola dusuluyor", it) }
+            TflitePhaseClassifier(Interpreter(buffer, options), indices, mean, std)
+        }.onFailure { Log.e(TAG, "model yuklenemedi (${model.modelAsset}) — kural tabanli yola dusuluyor", it) }
             .getOrNull()
 
-        private fun verifyFeatureOrder(meta: JSONObject) {
+        /** Metadata'daki feature adlarini katalog indekslerine cevirir. */
+        private fun readFeatureIndices(meta: JSONObject): IntArray {
             val names = meta.getJSONArray("features")
-            require(names.length() == PoseFeatures.NAMES.size) {
-                "feature sayisi ${names.length()}, beklenen ${PoseFeatures.NAMES.size}"
-            }
-            for (i in PoseFeatures.NAMES.indices) {
-                require(names.getString(i) == PoseFeatures.NAMES[i]) {
-                    "feature sirasi uyusmuyor: model[$i]='${names.getString(i)}', " +
-                        "kod[$i]='${PoseFeatures.NAMES[i]}'"
-                }
-            }
+            val list = List(names.length()) { names.getString(it) }
+            // Bilinmeyen isimde `IllegalArgumentException` firlatir; runCatching
+            // yakalar ve yukleme `null` doner.
+            return PoseFeatures.indicesOf(list)
         }
 
         private fun verifyLabelOrder(meta: JSONObject) {
@@ -142,5 +144,50 @@ class TflitePhaseClassifier private constructor(
 
         private fun org.json.JSONArray.toFloatArray() =
             FloatArray(length()) { getDouble(it).toFloat() }
+    }
+}
+
+/**
+ * Bir egzersizin egitilmis modelinin asset adlari.
+ *
+ * Yeni egzersiz eklemek: iki dosyayi `assets/` altina koyup buraya bir satir eklemek.
+ * Model henuz egitilmemisse buraya satir EKLENMEZ — eksik asset zaten `null` yukleme
+ * ve kural tabanli yola dusme demek, ama olmayan bir dosyayi kodda ilan etmek
+ * "var ama bozuk" izlenimi verir.
+ */
+enum class ExerciseModel(
+    /** `:core` [com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord] kimligi. */
+    val exerciseId: String,
+    val modelAsset: String,
+    val metaAsset: String,
+) {
+    PUSH_UP(WorkoutRecord.PUSH_UP, "pushup_classifier.tflite", "pushup_classifier_meta.json"),
+    SIT_UP(WorkoutRecord.SIT_UP, "situp_classifier.tflite", "situp_classifier_meta.json"),
+
+    /**
+     * Squat.
+     *
+     * ★ BU MODELIN DEGERI OLCULDU VE KANITLANMADI ★
+     * `evaluate.py squat`: ag %100, iki satirlik sabit esik de %100 — fark
+     * +0.0000. Karsilastirma AYIRT EDICI DEGIL cunku test kumesi yalnizca 3
+     * kayit (11 squat videosundan bolundu). Push-up'ta ayni olcum +%20.1
+     * gostermisti ve orada test kumesi 21 klipti.
+     *
+     * Model yine de baglandi cunku kural yoluyla AYNI sonucu veriyor (fark
+     * sifir) ve daha fazla video geldiginde yeniden egitilecek yer hazir olsun.
+     * Video sayisi artinca `evaluate.py squat` tekrar kosulmali; ag hala
+     * esigi yenmiyorsa BU SATIR SILINMELI — roadmap Phase 8 cikis kriteri
+     * bunu acikca soyluyor ve `of()` `null` donunce motor kural yoluna duser.
+     */
+    SQUAT(WorkoutRecord.SQUAT, "squat_classifier.tflite", "squat_classifier_meta.json"),
+    ;
+
+    companion object {
+        /**
+         * Kimlikten model. Modeli olmayan bir egzersizde `null` — cagiran taraf
+         * kural tabanli yola duser, bu gecerli bir durum.
+         */
+        fun of(exerciseId: String): ExerciseModel? =
+            entries.firstOrNull { it.exerciseId == exerciseId }
     }
 }

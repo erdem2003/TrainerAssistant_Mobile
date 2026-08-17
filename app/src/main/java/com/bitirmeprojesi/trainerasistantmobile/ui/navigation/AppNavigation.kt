@@ -1,0 +1,422 @@
+package com.bitirmeprojesi.trainerasistantmobile.ui.navigation
+
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import androidx.navigation.navigation
+import com.bitirmeprojesi.trainerasistantmobile.ui.auth.ForgotPasswordScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.auth.LoginScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.auth.OtpPurpose
+import com.bitirmeprojesi.trainerasistantmobile.ui.auth.OtpScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.auth.RegisterScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.auth.ResetPasswordScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.auth.WelcomeScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.gate.AuthGateScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.AgeStep
+import com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.GoalStep
+import com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.HeightStep
+import com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.OnboardingSplashScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.OnboardingViewModel
+import com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.SexStep
+import com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.WeightStep
+import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.MainShell
+import com.bitirmeprojesi.trainerasistantmobile.ui.success.SuccessScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutDetailScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutHistoryScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutScreen
+
+/**
+ * Gezinme grafigi.
+ *
+ * ROTA ADLARI SABIT OLARAK TUTULUYOR, ekranlarin icine dagitilmiyor: bir rotanin
+ * adi degisince derleyicinin tek bir yerde uyarmasi gerekiyor.
+ *
+ * E-POSTA VE KOD ROTA ARGUMANI OLARAK TASINIYOR. Alternatif, paylasilan bir
+ * "auth akisi" ViewModel'i tutmakti; o zaman akis yarim birakilip geri
+ * donuldugunde bayat deger ekranda kalirdi. Argumanla tasindiginda her ekran
+ * kendisine ne verildiyse onunla calisir.
+ *
+ * E-posta `@` ve `.` iceriyor; rotaya gomulmeden once `Uri.encode` ile
+ * kacisliyor, okurken `Uri.decode` ile geri aliniyor.
+ */
+object Routes {
+    const val WELCOME = "welcome"
+    const val LOGIN = "login"
+
+    /** Kimlik dogrulandiktan sonraki yol ayrimi — bkz. `AuthGateScreen`. */
+    const val GATE = "gate"
+
+    /**
+     * Kisisellestirme akisi. Yalnizca profilini doldurmamis kullanici gorur;
+     * doldurmus olan dogrudan [FEED]'e gider.
+     */
+    const val ONBOARDING_SPLASH = "onboarding/splash"
+    const val ONBOARDING_SEX = "onboarding/sex"
+    const val ONBOARDING_WEIGHT = "onboarding/weight"
+    const val ONBOARDING_HEIGHT = "onboarding/height"
+    const val ONBOARDING_AGE = "onboarding/age"
+    const val ONBOARDING_GOAL = "onboarding/goal"
+
+    /** Akisin tamami tek bir Hilt ViewModel'i paylassin diye ortak ust rota. */
+    const val ONBOARDING_GRAPH = "onboarding"
+    const val REGISTER = "register"
+    const val FORGOT_PASSWORD = "forgot-password"
+    const val FEED = "feed"
+    const val WORKOUT_HISTORY = "workout/history"
+
+    private const val WORKOUT_SESSION_BASE = "workout/session"
+    const val WORKOUT_SESSION = "$WORKOUT_SESSION_BASE/{exerciseId}"
+
+    fun workoutSession(exerciseId: String) = "$WORKOUT_SESSION_BASE/$exerciseId"
+
+    private const val WORKOUT_DETAIL_BASE = "workout/detail"
+    const val WORKOUT_DETAIL = "$WORKOUT_DETAIL_BASE/{workoutId}"
+
+    fun workoutDetail(id: String) = "$WORKOUT_DETAIL_BASE/$id"
+
+    /** Gunun programi tamamlandiginda acilan kutlama ekrani. */
+    private const val SUCCESS_BASE = "success"
+    const val SUCCESS = "$SUCCESS_BASE/{totalReps}"
+
+    fun success(totalReps: Int) = "$SUCCESS_BASE/$totalReps"
+
+    private const val OTP_BASE = "otp"
+    private const val RESET_BASE = "reset-password"
+
+    const val OTP = "$OTP_BASE/{email}/{purpose}"
+    const val RESET_PASSWORD = "$RESET_BASE/{email}/{code}"
+
+    fun otp(email: String, purpose: OtpPurpose) =
+        "$OTP_BASE/${Uri.encode(email)}/${purpose.name}"
+
+    fun resetPassword(email: String, code: String) =
+        "$RESET_BASE/${Uri.encode(email)}/$code"
+}
+
+@Composable
+fun AppNavigation(
+    startDestination: String,
+    modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController(),
+) {
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = modifier,
+    ) {
+        // Grafigin koku (oturum yoksa). Login ve Register buradan aciliyor, bu
+        // yuzden o ekranlarda geri tusu artik uygulamadan CIKMIYOR — Welcome'a
+        // donuyor.
+        composable(Routes.WELCOME) {
+            WelcomeScreen(
+                onLoginClick = { navController.navigate(Routes.LOGIN) },
+                onRegisterClick = { navController.navigate(Routes.REGISTER) },
+            )
+        }
+
+        composable(Routes.LOGIN) {
+            LoginScreen(
+                onLoggedIn = { navController.toGate() },
+                onRegisterClick = {
+                    navController.navigate(Routes.REGISTER) {
+                        popUpTo(Routes.WELCOME)
+                        launchSingleTop = true
+                    }
+                },
+                onForgotPasswordClick = { navController.navigate(Routes.FORGOT_PASSWORD) },
+                onNeedsVerification = { email ->
+                    navController.navigate(Routes.otp(email, OtpPurpose.EMAIL_VERIFY))
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.REGISTER) {
+            RegisterScreen(
+                onRegistered = { email ->
+                    navController.navigate(Routes.otp(email, OtpPurpose.EMAIL_VERIFY))
+                },
+                // "Already have an account? Login Now" — Welcome'a kadar geri
+                // sarip Login'i aciyor. Duz `navigate` olsaydi kullanici
+                // Login↔Register arasinda gidip geldikce yigin buyur ve geri
+                // tusu ayni iki ekrani tekrar tekrar gosterirdi.
+                onLoginClick = {
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.WELCOME)
+                        launchSingleTop = true
+                    }
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Routes.OTP,
+            arguments = listOf(
+                navArgument("email") { type = NavType.StringType },
+                navArgument("purpose") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            val email = Uri.decode(entry.arguments?.getString("email").orEmpty())
+            val purpose = OtpPurpose.valueOf(
+                entry.arguments?.getString("purpose") ?: OtpPurpose.EMAIL_VERIFY.name,
+            )
+
+            OtpScreen(
+                email = email,
+                purpose = purpose,
+                onDone = { code ->
+                    when (purpose) {
+                        // Kod dogrulandi ve token alindi → dogrudan uygulamaya.
+                        OtpPurpose.EMAIL_VERIFY -> navController.toGate()
+                        // Kod yalnizca tasiniyor, dogrulamayi sonraki ekran yapacak.
+                        OtpPurpose.PASSWORD_RESET ->
+                            navController.navigate(Routes.resetPassword(email, code))
+                    }
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.FORGOT_PASSWORD) {
+            ForgotPasswordScreen(
+                onCodeSent = { email ->
+                    navController.navigate(Routes.otp(email, OtpPurpose.PASSWORD_RESET))
+                },
+                onLoginClick = { navController.popBackStack(Routes.LOGIN, inclusive = false) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Routes.RESET_PASSWORD,
+            arguments = listOf(
+                navArgument("email") { type = NavType.StringType },
+                navArgument("code") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            ResetPasswordScreen(
+                email = Uri.decode(entry.arguments?.getString("email").orEmpty()),
+                code = entry.arguments?.getString("code").orEmpty(),
+                // Sifirlama da oturum aciyor (auth-service token cifti donuyor),
+                // yeniden giris istemeye gerek yok.
+                onCompleted = { navController.toGate() },
+                onCodeRejected = {
+                    navController.popBackStack(Routes.FORGOT_PASSWORD, inclusive = false)
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.GATE) {
+            AuthGateScreen(
+                onNeedsOnboarding = {
+                    navController.navigate(Routes.ONBOARDING_GRAPH) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                },
+                onReady = { navController.toFeed() },
+            )
+        }
+
+        // --- Kisisellestirme akisi ---
+        //
+        // IC ICE GRAFIK (`navigation { }`) KULLANILIYOR cunku dort ekran TEK
+        // `OnboardingViewModel`'i paylasmak zorunda: kilo 1. adimda, boy 2.
+        // adimda giriliyor ve sunucuya TEK `PUT` ile birlikte yaziliyorlar.
+        // `hiltViewModel()` varsayilan olarak EKRAN BASINA ayri ornek uretir;
+        // ust rotanin `NavBackStackEntry`'sine baglanmak, ornegi akis boyunca
+        // ortak tutmanin standart yolu.
+        navigation(
+            route = Routes.ONBOARDING_GRAPH,
+            startDestination = Routes.ONBOARDING_SPLASH,
+        ) {
+            composable(Routes.ONBOARDING_SPLASH) {
+                OnboardingSplashScreen(
+                    onStart = { navController.navigate(Routes.ONBOARDING_SEX) },
+                )
+            }
+
+            composable(Routes.ONBOARDING_SEX) { entry ->
+                SexStep(
+                    viewModel = entry.sharedOnboardingViewModel(navController),
+                    onNext = { navController.navigate(Routes.ONBOARDING_WEIGHT) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.ONBOARDING_WEIGHT) { entry ->
+                WeightStep(
+                    viewModel = entry.sharedOnboardingViewModel(navController),
+                    onNext = { navController.navigate(Routes.ONBOARDING_HEIGHT) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.ONBOARDING_HEIGHT) { entry ->
+                HeightStep(
+                    viewModel = entry.sharedOnboardingViewModel(navController),
+                    onNext = { navController.navigate(Routes.ONBOARDING_AGE) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.ONBOARDING_AGE) { entry ->
+                AgeStep(
+                    viewModel = entry.sharedOnboardingViewModel(navController),
+                    onNext = { navController.navigate(Routes.ONBOARDING_GOAL) },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.ONBOARDING_GOAL) { entry ->
+                val viewModel = entry.sharedOnboardingViewModel(navController)
+                GoalStep(
+                    viewModel = viewModel,
+                    onFinish = viewModel::finish,
+                    onBack = { navController.popBackStack() },
+                    // Profil yazildi; akis bitti ve geri donulemez olmali.
+                    onCompleted = { navController.toFeed() },
+                )
+            }
+        }
+
+        // Sekmeli ana kabuk — bes sekme kendi icinde.
+        //
+        // KABUGUN UZERINE ARTIK HICBIR SEY CIZILMIYOR. Onceki halde burada bir
+        // `Box` katmani ve icinde "Antrenman gecmisi" dugmesi vardi; kabuğun
+        // ustunde durdugu icin BES sekmenin hepsinde gorunuyordu. Gecmis bir
+        // antrenman islevi ve artik Antrenmanlar sekmesinin icinde.
+        //
+        // Egzersiz secimi de ayri bir rota DEGIL: Antrenmanlar sekmesinin kendisi.
+        // Ayri tutuldugunda ayni egzersiz listesi iki ekranda duruyordu.
+        composable(Routes.FEED) {
+            MainShell(
+                onStartWorkout = { id -> navController.navigate(Routes.workoutSession(id)) },
+                onOpenHistory = { navController.navigate(Routes.WORKOUT_HISTORY) },
+                onLoggedOut = { navController.toWelcome() },
+            )
+        }
+
+        composable(
+            route = Routes.WORKOUT_SESSION,
+            arguments = listOf(navArgument("exerciseId") { type = NavType.StringType }),
+        ) { entry ->
+            WorkoutScreen(
+                exerciseId = entry.arguments?.getString("exerciseId").orEmpty(),
+                onBack = { navController.popBackStack() },
+                onPlanCompleted = { reps ->
+                    // Kutlama ekrani antrenman oturumunun YERINE geciyor:
+                    // geri tusu bitirilmis bir antrenmanin kamerasina
+                    // donmemeli.
+                    navController.navigate(Routes.success(reps)) {
+                        popUpTo(Routes.WORKOUT_SESSION) { inclusive = true }
+                    }
+                },
+            )
+        }
+
+        composable(
+            route = Routes.SUCCESS,
+            arguments = listOf(navArgument("totalReps") { type = NavType.IntType }),
+        ) { entry ->
+            SuccessScreen(
+                totalReps = entry.arguments?.getInt("totalReps") ?: 0,
+                // Kabuğa donuluyor; kutlama ekrani da yiginda kalmiyor.
+                onContinue = {
+                    navController.popBackStack(Routes.FEED, inclusive = false)
+                },
+            )
+        }
+
+        composable(Routes.WORKOUT_HISTORY) {
+            WorkoutHistoryScreen(
+                onOpenWorkout = { id -> navController.navigate(Routes.workoutDetail(id)) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Routes.WORKOUT_DETAIL,
+            arguments = listOf(navArgument("workoutId") { type = NavType.StringType }),
+        ) { entry ->
+            WorkoutDetailScreen(
+                workoutId = entry.arguments?.getString("workoutId").orEmpty(),
+                onBack = { navController.popBackStack() },
+            )
+        }
+    }
+}
+
+/**
+ * Onboarding akisinin ortak ViewModel'i.
+ *
+ * `hiltViewModel()` normalde cagirildigi ekranin yasam dongusune baglanir ve her
+ * adim KENDI ornegini alir — o durumda 1. adimda girilen kilo, 3. adimda
+ * kaydedilirken elde olmazdi. Ust rotanin `NavBackStackEntry`'sini sahip olarak
+ * vermek, ornegi akis boyunca tek tutuyor ve akis bitince (grafik yigindan
+ * dusunce) temizliyor.
+ */
+@Composable
+private fun NavBackStackEntry.sharedOnboardingViewModel(
+    navController: NavHostController,
+): OnboardingViewModel {
+    val parentEntry = remember(this) {
+        navController.getBackStackEntry(Routes.ONBOARDING_GRAPH)
+    }
+    return hiltViewModel(parentEntry)
+}
+
+/**
+ * Kimlik dogrulandiktan sonra KAPIYA gecis.
+ *
+ * Dogrudan Feed'e gitmiyoruz: kullanicinin profilini doldurup doldurmadigi
+ * heniz bilinmiyor. Kapi o sorguyu yapip yolu secer.
+ *
+ * `popUpTo(0)` ile tum gecmis siliniyor — giris yapmis kullanici geri tusuyla
+ * giris ekranina donememeli.
+ */
+private fun NavHostController.toGate() {
+    navigate(Routes.GATE) {
+        popUpTo(0) { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+/**
+ * Giris sonrasi Feed'e gecis.
+ *
+ * `popUpTo(0)` ile TUM gecmis siliniyor: kullanici giris yaptiktan sonra geri
+ * tusuna basip giris ekranina donememeli — o ekranda artik bir isi yok ve
+ * "cikis yaptim mi?" sorusunu dogurur.
+ */
+private fun NavHostController.toFeed() {
+    navigate(Routes.FEED) {
+        popUpTo(0) { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+/**
+ * Cikis sonrasi karsilama ekranina donus.
+ *
+ * `popUpTo(0)` ile TUM gecmis siliniyor: cikis yapan kullanici geri tusuyla
+ * ana ekrana donememeli. Token'lar zaten silinmis olurdu, yani donse de bos bir
+ * ekran ve 401 hatalari gorurdu — geri yiginini birakmak o ekrani ERISILEBILIR
+ * gosterip yalnizca kirik hissettirirdi.
+ */
+private fun NavHostController.toWelcome() {
+    navigate(Routes.WELCOME) {
+        popUpTo(0) { inclusive = true }
+        launchSingleTop = true
+    }
+}

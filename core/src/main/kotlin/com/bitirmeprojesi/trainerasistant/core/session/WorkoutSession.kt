@@ -5,24 +5,22 @@ import com.bitirmeprojesi.trainerasistant.core.ml.PhaseClass
 import com.bitirmeprojesi.trainerasistant.core.ml.PhaseClassifier
 import com.bitirmeprojesi.trainerasistant.core.ml.PoseFeatures
 import com.bitirmeprojesi.trainerasistant.core.pose.CalibrationCollector
-import com.bitirmeprojesi.trainerasistant.core.pose.FormAnalyzer
-import com.bitirmeprojesi.trainerasistant.core.pose.FormConfig
 import com.bitirmeprojesi.trainerasistant.core.pose.FormFinding
 import com.bitirmeprojesi.trainerasistant.core.pose.CalibrationProgress
 import com.bitirmeprojesi.trainerasistant.core.pose.PersonalCalibration
 import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
 import com.bitirmeprojesi.trainerasistant.core.pose.PoseSmoother
-import com.bitirmeprojesi.trainerasistant.core.pose.PushUpFeatureExtractor
+import com.bitirmeprojesi.trainerasistant.core.pose.ExerciseFeatures
 import com.bitirmeprojesi.trainerasistant.core.pose.PushUpFeatures
 import com.bitirmeprojesi.trainerasistant.core.pose.RepFsm
 import com.bitirmeprojesi.trainerasistant.core.pose.RepFsmConfig
 import com.bitirmeprojesi.trainerasistant.core.pose.RepState
 import com.bitirmeprojesi.trainerasistant.core.pose.RepSummary
-import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupResult
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupValidator
 import com.bitirmeprojesi.trainerasistant.core.pose.normalizationBasis
 import com.bitirmeprojesi.trainerasistant.core.workout.CompletedSet
+import com.bitirmeprojesi.trainerasistant.core.workout.RestState
 import com.bitirmeprojesi.trainerasistant.core.workout.SetConfig
 import com.bitirmeprojesi.trainerasistant.core.workout.SetTracker
 import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
@@ -45,11 +43,15 @@ import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
  * cagrilmalidir — icindeki her parca ayni kisiti tasiyor.
  */
 class WorkoutSession(
-    setupConfig: SetupConfig = SetupConfig.PUSH_UP,
-    private val fsmConfig: RepFsmConfig = RepFsmConfig.PUSH_UP,
+    /**
+     * Hangi egzersiz — kurulum kapisi, FSM esikleri, feature cikarimi ve form yorumu
+     * hepsi buradan gelir. Once bunlar ayri parametrelerdi ve feature cikarici hic
+     * disaridan verilemiyordu; mekik eklenirken bu kirilma noktasi cikti (ADR 0011).
+     */
+    private val profile: ExerciseProfile = ExerciseProfile.PUSH_UP,
     /**
      * Faz sinifi landirici. `null` ise KURAL TABANLI yol kosulur (kalibrasyon +
-     * dirsek acisi esigi).
+     * profilin faz sinyali esigi).
      *
      * MODEL VARSA KALIBRASYON ATLANIR. Sebep dongusellik degil, gereksizlik:
      * kalibrasyonun isi kisinin hareket araligini olcup esigi ona gore koymakti.
@@ -59,16 +61,33 @@ class WorkoutSession(
      * sormaktir.
      */
     private val classifier: PhaseClassifier? = null,
-    formConfig: FormConfig = FormConfig.PUSH_UP,
     setConfig: SetConfig = SetConfig(),
+    /**
+     * Hatali tekrarlarin kac tanesi oynatilmak uzere saklansin.
+     *
+     * `0` verilirse tampon hic doldurulmaz — kare saklamanin bedeli tamamen
+     * kalkar. Sinirli tutulmasinin gerekcesi [RepFrameBuffer]'da.
+     */
+    private val maxRetainedClips: Int = DEFAULT_RETAINED_CLIPS,
 ) {
+    private val fsmConfig: RepFsmConfig = profile.fsmConfig
     private val smoother = PoseSmoother()
-    private val featureExtractor = PushUpFeatureExtractor()
-    private val setupValidator = SetupValidator(setupConfig)
+    private val analyzer = profile.analyzer()
+    private val setupValidator = SetupValidator(profile.setupConfig)
     private val calibrationCollector = CalibrationCollector()
     private val repFsm = RepFsm(fsmConfig)
-    private val formAnalyzer = FormAnalyzer(formConfig)
     private val setTracker = SetTracker(setConfig)
+    private val frameBuffer = RepFrameBuffer()
+
+    /**
+     * Bu setteki hatali tekrarlarin klipleri.
+     *
+     * DEGISMEZ LISTE, HER KAREDE YENIDEN URETILMIYOR: [SessionState] her karede
+     * olusturuluyor ve icine `toList()` koymak saniyede 15-30 kopya demek olurdu.
+     * Liste yalnizca yeni bir klip eklendiginde degisiyor; [state] onu referansla
+     * tasiyor.
+     */
+    private var clips: List<RepClip> = emptyList()
 
     private var phase = SessionPhase.SETUP
     private var calibration: PersonalCalibration? = null
@@ -85,8 +104,16 @@ class WorkoutSession(
      */
     private var justCompletedSet: CompletedSet? = null
 
-    /** Bu frame'in model ciktisi — UI "UP / DOWN / NOT PUSHUP" yazisini bundan uretir. */
+    /** Bu frame'in model ciktisi — UI faz rozetini bundan uretir. */
     private var lastOutput: ClassifierOutput? = null
+
+    /**
+     * Setler arasi dinlenme durumu; set aciksa `null`.
+     *
+     * [justCompletedSet]'in aksine BIR KARE DEGIL, dinlenme boyunca dolu kaliyor:
+     * biri "olay oldu" bildirimi, digeri "su an suren bir durum".
+     */
+    private var restState: RestState? = null
 
     /**
      * Sayima gecildiginde kullanici hareketin ORTASINDA olabilir.
@@ -114,7 +141,7 @@ class WorkoutSession(
         // Sira baglayici (ADR 0004): smoothing -> normalizasyon -> feature.
         val pose = smoother.smooth(rawFrame)
         lastSmoothedPose = pose
-        val features = featureExtractor.extract(pose)
+        val features = analyzer.extract(pose)
         lastOutput = classify(pose, features)
 
         // Stabilite yalnizca KURULUM asamasinda aranir. Sayim basladiktan sonra
@@ -137,6 +164,9 @@ class WorkoutSession(
                 null
             }
             summary?.let { lastRep = it }
+            // Kurulum bozulsa da dinlenme SURUYOR. Guncellemezsek sayac donar ve
+            // kullanici kameraya geri girdiginde zamanda geriye gitmis gorunur.
+            restState = setTracker.restState(pose.timestampNanos)
             return state(setup, features, phaseSignal = null)
         }
 
@@ -164,16 +194,18 @@ class WorkoutSession(
     /**
      * Bu karenin model ciktisi.
      *
-     * Taraf secimi `featureExtractor`'dan GERI KULLANILIYOR, yeniden hesaplanmiyor:
+     * Taraf secimi `analyzer`'dan GERI KULLANILIYOR, yeniden hesaplanmiyor:
      * iki ayri secici iki farkli tarafa karar verebilir ve o zaman feature vektoru
      * ile kural motoru farkli vucut yarilarina bakar. Offline etiketleyici
      * (`SequenceLabeler`) de ayni tek-secici desenini kullaniyor.
      */
-    private fun classify(pose: PoseFrame, features: PushUpFeatures): ClassifierOutput? {
+    private fun classify(pose: PoseFrame, features: ExerciseFeatures): ClassifierOutput? {
         val model = classifier ?: return null
         val basis = pose.normalizationBasis() ?: return null
         val choice = features.side ?: return null
-        val vector = PoseFeatures.extract(pose, basis, choice) ?: return null
+        // Hangi sutunlarin cikarilacagini MODEL soyluyor: her egzersizin agi farkli
+        // bir alt kumeyle egitildi (bkz. PhaseClassifier.featureIndices).
+        val vector = PoseFeatures.extract(pose, basis, choice, model.featureIndices) ?: return null
         return model.classify(vector)
     }
 
@@ -185,12 +217,18 @@ class WorkoutSession(
     fun startNewSet(): CompletedSet? {
         val closed = setTracker.finishSet()
         repFsm.reset()
-        featureExtractor.reset()
+        analyzer.reset()
         smoother.reset()
         setupValidator.reset()
         lastRep = null
         lastOutput = null
         lastFindings = emptyList()
+        // ★ KLIPLER YENI SETTE ATILIYOR ★
+        // Ozet karti kapandi, kullanici devam ediyor. Kliplerin tasinmasi hem
+        // bellegi set sayisiyla buyuturdu hem de tekrar numaralari carpisirdi:
+        // her sette 1'den basliyorlar.
+        clips = emptyList()
+        frameBuffer.clear()
         // Yeni SET, ayni kisi: form referansi KORUNUR. Kisinin hareket araligi
         // setler arasinda degismez; sifirlamak her sette ilk tekrari kor birakirdi.
         // Model varsa kalibrasyon hic olmadi, yine de dogrudan sayima donuluyor.
@@ -209,12 +247,13 @@ class WorkoutSession(
      *
      * @return Kayit, ya da hicbir tekrar yapilmadiysa `null` — bos oturum yazilmaz.
      */
-    fun finishWorkout(id: String): WorkoutRecord? = setTracker.toRecord(id)
+    fun finishWorkout(id: String): WorkoutRecord? =
+        setTracker.toRecord(id, profile.exerciseId)
 
     /** Her seyi sifirlar — kalibrasyon dahil. Yeni kullanici ya da yeni egzersiz. */
     fun reset() {
         smoother.reset()
-        featureExtractor.reset()
+        analyzer.reset()
         setupValidator.reset()
         calibrationCollector.reset()
         repFsm.reset()
@@ -223,7 +262,9 @@ class WorkoutSession(
         lastOutput = null
         lastFindings = emptyList()
         justCompletedSet = null
-        formAnalyzer.reset()
+        restState = null
+        clips = emptyList()
+        frameBuffer.clear()
         setTracker.reset()
         awaitingTop = false
         lastSmoothedPose = PoseFrame.EMPTY
@@ -234,7 +275,7 @@ class WorkoutSession(
 
     private fun runCalibration(
         setup: SetupResult,
-        features: PushUpFeatures,
+        features: ExerciseFeatures,
         pose: PoseFrame,
     ): SessionState {
         val progress = calibrationCollector.collect(features, pose.timestampNanos)
@@ -250,7 +291,7 @@ class WorkoutSession(
 
     private fun runCounting(
         setup: SetupResult,
-        features: PushUpFeatures,
+        features: ExerciseFeatures,
         pose: PoseFrame,
     ): SessionState {
         val phaseSignal = if (classifier != null) {
@@ -260,8 +301,18 @@ class WorkoutSession(
             // Kural yolu: faz sinyali KISISEL — ayni ham aci, iki kullanicida
             // farkli p uretir.
             val cal = calibration ?: return state(setup, features, phaseSignal = null)
-            features.elbowAngle?.let(cal::phaseSignal)
+            features.phaseSignalRaw?.let(cal::phaseSignal)
         }
+
+        // ★ SMOOTHED KARE SAKLANIYOR, HAM OLAN DEGIL ★
+        // `SessionRecorder` (veri seti kaydi) tam tersini yapiyor ve dogrusu o:
+        // orada kayit boru hattinin GIRDISI olmali ki smoothing sonradan
+        // degistirilebilsin. Burada amac farkli — kullaniciya "az once ne yaptin"
+        // gostermek. Gosterilen iskelet, canli ekranda gordugunun aynisi olmali.
+        //
+        // `awaitingTop` KONTROLUNDEN ONCE: tekrar o bekleme sirasinda basliyor
+        // olabilir ve baslangic kareleri de klibe girmeli.
+        if (maxRetainedClips > 0) frameBuffer.record(pose)
 
         // Kullanici tepeye donene kadar FSM'e dokunmuyoruz (bkz. [awaitingTop]).
         if (awaitingTop) {
@@ -270,26 +321,54 @@ class WorkoutSession(
         }
 
         // Form gozlemi FSM'den ONCE: tekrarin son karesi de sayilmali.
-        formAnalyzer.observe(features, repFsm.state)
+        analyzer.observe(repFsm.state)
 
         repFsm.update(phaseSignal, pose.timestampNanos)?.let { summary ->
             lastRep = summary
             // Form yorumu YALNIZCA sayilan tekrarlarda. Sayilmayan bir tekrar
             // zaten eksik/bozuk; ustune "yeterince inmedin" demek, kullaniciya
             // ayni seyi iki kez farkli kelimelerle soylemek olur.
-            lastFindings = if (summary.isCounted) formAnalyzer.onRepEnd(summary) else emptyList()
+            lastFindings = if (summary.isCounted) analyzer.onRepEnd(summary) else emptyList()
             setTracker.onRep(summary, lastFindings, pose.timestampNanos)
+
+            // Klip YALNIZCA sayilan VE hatali tekrarlar icin. Sayilmayan tekrarin
+            // zaten bir form yorumu yok; temiz tekrari izlemek de bilgi tasimiyor.
+            if (summary.isCounted && lastFindings.isNotEmpty()) {
+                retainClip(summary, pose.timestampNanos)
+            }
         }
 
         // Dinlenme suresi dolduysa set kapanir.
         justCompletedSet = setTracker.tick(pose.timestampNanos)
+        restState = setTracker.restState(pose.timestampNanos)
 
         return state(setup, features, phaseSignal)
     }
 
+    /**
+     * Biten hatali tekrarin klibini saklar.
+     *
+     * ★ TEKRAR NUMARASI SET TAKIPCISINDEN ALINIYOR ★
+     * `setTracker.currentRepCount` bu tekrar eklendikten SONRAKI sayi, yani
+     * tekrarin set icindeki sirasi. Ayri bir sayac tutmak ayni bilgiyi iki yerde
+     * tutmak olurdu ve sayilmayan tekrarlar yuzunden ikisi kolayca ayrisirdi.
+     */
+    private fun retainClip(summary: RepSummary, endNanos: Long) {
+        val clip = frameBuffer.slice(endNanos, summary.durationSeconds) ?: return
+
+        val stored = clip.copy(
+            repIndex = setTracker.currentRepCount,
+            errors = lastFindings.map { it.error },
+        ).also { it.isTruncated = clip.isTruncated }
+
+        // EN ESKI ATILIYOR: ozet kartinda gorulen set en son yapilan set ve
+        // kullanicinin ilgilendigi tekrarlar da onun icinde.
+        clips = (clips + stored).takeLast(maxRetainedClips)
+    }
+
     private fun state(
         setup: SetupResult,
-        features: PushUpFeatures,
+        features: ExerciseFeatures,
         phaseSignal: Float?,
         calibrationProgress: CalibrationProgress? = null,
     ) = SessionState(
@@ -306,10 +385,12 @@ class WorkoutSession(
         classifierOutput = lastOutput,
         usesClassifier = classifier != null,
         formFindings = lastFindings,
-        hasFormReference = formAnalyzer.hasReference,
+        hasFormReference = analyzer.hasReference,
         completedSet = justCompletedSet,
         setIndex = setTracker.currentSetIndex,
         sessionReps = setTracker.totalReps,
+        rest = restState,
+        repClips = clips,
     )
 }
 
@@ -337,7 +418,7 @@ data class SessionState(
     /** Smoothed poz — iskelet cizimi bundan yapilir, ham pozdan degil. */
     val pose: PoseFrame,
     val setup: SetupResult,
-    val features: PushUpFeatures,
+    val features: ExerciseFeatures,
     /** Yalnizca [SessionPhase.CALIBRATING] sirasinda dolu. */
     val calibrationProgress: CalibrationProgress?,
     val calibration: PersonalCalibration?,
@@ -366,19 +447,43 @@ data class SessionState(
     val setIndex: Int = 1,
     /** Oturumun tamami boyunca sayilan tekrar — [repCount] yalnizca bu seti sayar. */
     val sessionReps: Int = 0,
-) {
+    /** Setler arasi dinlenme; aktif set varsa `null`. */
+    val rest: RestState? = null,
     /**
-     * Ekranda gosterilecek faz: `TOP` / `BOTTOM` / `NOT_PUSHUP`.
+     * Bu setteki HATALI tekrarlarin oynatilabilir klipleri.
+     *
+     * Temiz tekrarlar YOK ve butun tekrarlar da yok — gerekcesi [RepClip]'te.
+     * Yeni sette temizleniyor.
+     */
+    val repClips: List<RepClip> = emptyList(),
+) {
+    /** Verilen tekrarin klibi; yoksa `null` (temiz tekrar ya da tampon kacirdi). */
+    fun clipFor(repIndex: Int): RepClip? = repClips.firstOrNull { it.repIndex == repIndex }
+    /**
+     * Ekranda gosterilecek faz: [PhaseClass.START] / [PhaseClass.PEAK] / [PhaseClass.OTHER].
      *
      * Model varsa dogrudan onun karari. Model yoksa FSM durumundan turetiliyor,
      * boylece UI iki yolda da ayni sekilde yazilabiliyor.
+     *
+     * FSM'in `BOTTOM`/`DESCENDING` durumlari [PhaseClass.PEAK]'e esleniyor: ikisi de
+     * "hareketin zorlanma tarafi" demek. Isimler farkli cunku FSM yonu (asagi/yukari),
+     * sinif ise rolu (dinlenme/zorlanma) anlatiyor — mekikte bu ikisi ters yonlerde.
      */
     val displayPhase: PhaseClass?
         get() = when {
             classifierOutput != null -> classifierOutput.best
-            !setup.isReady -> PhaseClass.NOT_PUSHUP
+            !setup.isReady -> PhaseClass.OTHER
             phase != SessionPhase.COUNTING -> null
-            repState == RepState.BOTTOM || repState == RepState.DESCENDING -> PhaseClass.BOTTOM
-            else -> PhaseClass.TOP
+            repState == RepState.BOTTOM || repState == RepState.DESCENDING -> PhaseClass.PEAK
+            else -> PhaseClass.START
         }
 }
+
+/**
+ * Kac hatali tekrar klibi saklanir.
+ *
+ * 8: bir sette bundan fazla hatali tekrar varsa sorun tek tek tekrarlarda degil,
+ * ve kullanici sekiz klip izlemez. Ust sinir bellegi de sabitliyor —
+ * 8 × ~4 saniye × 15 FPS ≈ 480 kare, tampon boyutuyla ayni buyukluk sinifinda.
+ */
+private const val DEFAULT_RETAINED_CLIPS = 8

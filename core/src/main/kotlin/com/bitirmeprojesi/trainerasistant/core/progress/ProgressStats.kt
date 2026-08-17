@@ -160,14 +160,38 @@ object ProgressStats {
     }
 
     /**
-     * Hatasiz tekrar orani — "form kalite indeksi".
+     * Hatasiz tekrar orani [0,1] — "form kalite indeksi".
      *
      * Kaloriden daha durust bir gelisme olcusu: tahmin degil, sayim.
+     *
+     * ★ AYNI ORAN DORT YERDE AYRI AYRI YAZILMISTI ★
+     * `WorkoutTotals`, `DayStats`, `StatisticsViewModel` ve buradaki
+     * `formQualityIndex` ayni ifadeyi tekrarliyordu. Tekrarin tehlikesi
+     * ayrisma: biri "hatali tekrarlari cikar", digeri "hatasizlari say"
+     * diye degistirilirse ayni ekranda iki farkli yuzde gorunur ve hangisinin
+     * dogru oldugu anlasilmaz. Hesap TEK yerde duruyor.
+     *
+     * Sayim tabanli giris noktasi: elde yalnizca toplamlar varken (sunucudan
+     * gelen gunluk ozetler) kullanilir.
+     *
+     * @return Tekrar yoksa `null` — "hic tekrar yok" ile "%0 temiz" ayni sey degil.
+     */
+    fun cleanRepRatio(totalReps: Int, repsWithErrors: Int): Float? {
+        if (totalReps <= 0) return null
+        return (totalReps - repsWithErrors).toFloat() / totalReps
+    }
+
+    /**
+     * Ayni oranin tekrar duzeyindeki girisi — elde ham kayitlar varken.
+     *
+     * Matematigi [cleanRepRatio] yapiyor; buradaki tek is sayimlari cikarmak.
      */
     fun formQualityIndex(records: List<WorkoutRecord>): Float? {
         val reps = records.flatMap { record -> record.sets.flatMap { it.reps } }
-        if (reps.isEmpty()) return null
-        return reps.count { it.formErrors.isEmpty() }.toFloat() / reps.size
+        return cleanRepRatio(
+            totalReps = reps.size,
+            repsWithErrors = reps.count { it.formErrors.isNotEmpty() },
+        )
     }
 
     /** Gunluk hedefe gore ilerleme [0,1]. Hedef gecilirse 1.0'da kalir. */

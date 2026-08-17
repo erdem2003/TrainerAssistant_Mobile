@@ -19,9 +19,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import com.bitirmeprojesi.trainerasistantmobile.R
+import com.bitirmeprojesi.trainerasistantmobile.ui.workout.UploadStatusBanner
+import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutSummarySheet
+import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutUploadViewModel
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,12 +39,14 @@ import com.bitirmeprojesi.trainerasistant.core.perf.FrameStats
 import com.bitirmeprojesi.trainerasistant.core.perf.FrameStatsSnapshot
 import com.bitirmeprojesi.trainerasistant.core.pose.BodySide
 import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
-import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
+import com.bitirmeprojesi.trainerasistant.core.session.ExerciseProfile
 import com.bitirmeprojesi.trainerasistant.core.session.WorkoutSession
+import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
+import com.bitirmeprojesi.trainerasistantmobile.ml.ExerciseModel
 import com.bitirmeprojesi.trainerasistantmobile.ml.TflitePhaseClassifier
 import com.bitirmeprojesi.trainerasistantmobile.recording.SessionRecorder
 import com.bitirmeprojesi.trainerasistantmobile.voice.VoiceCoach
-import com.bitirmeprojesi.trainerasistantmobile.data.WorkoutRepository
+import com.bitirmeprojesi.trainerasistant.core.session.RepClip
 import com.bitirmeprojesi.trainerasistant.core.workout.CompletedSet
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -84,7 +91,44 @@ private const val USE_FRONT_CAMERA = false
  * ayni akis emulator olmadan, kayitli pose sekanslariyla test edilebiliyor.
  */
 @Composable
-fun CameraPreview(modifier: Modifier = Modifier) {
+fun CameraPreview(
+    modifier: Modifier = Modifier,
+    /** Hangi egzersiz — `workout-service` katalogundaki kimlik. */
+    exerciseId: String = WorkoutRecord.PUSH_UP,
+    onBack: () -> Unit = {},
+    /** Bu antrenmanla gunun programi tamamlandi — kutlama ekranina gecilir. */
+    onPlanCompleted: (totalReps: Int) -> Unit = {},
+    uploadViewModel: WorkoutUploadViewModel = hiltViewModel(),
+) {
+    // Programin antrenman ONCESI durumu okunuyor. Kutlamanin "az once
+    // tamamlandi" anlamina gelmesi icin gerekli — gerekcesi ViewModel'de.
+    // Kilo da burada okunuyor: kalori tahmininin girdisi.
+    LaunchedEffect(Unit) {
+        uploadViewModel.capturePlanState()
+        uploadViewModel.loadWeight()
+    }
+
+    // Biten antrenman — ozet sayfasi bunun uzerine aciliyor. Yukleme
+    // durumundan AYRI tutuluyor: ozet, kayit sunucuya gitse de gitmese de
+    // gosterilmeli. Kullanicinin yaptigi is, kaydin akibetinden bagimsiz.
+    var finishedRecord by remember { mutableStateOf<WorkoutRecord?>(null) }
+
+    // Kutlama tetiklendiginde bir kez tuketiliyor; aksi halde geri donuldugunde
+    // ayni ekran tekrar acilirdi.
+    val completion = uploadViewModel.planCompletion
+    LaunchedEffect(completion) {
+        completion?.let {
+            uploadViewModel.consumePlanCompletion()
+            onPlanCompleted(it.totalReps)
+        }
+    }
+    // GELISTIRICI KATMANLARI VARSAYILAN OLARAK KAPALI.
+    // FPS, p50/p95 ve aci degerleri antrenman yapan kullaniciya hicbir sey
+    // ifade etmiyor. Silinmediler — ust bardaki sureye UZUN BASILINCA aciliyor
+    // (bkz. WorkoutTopBar).
+    var devMode by remember { mutableStateOf(false) }
+    var sessionStartMillis by remember { mutableStateOf<Long?>(null) }
+    var elapsedSeconds by remember { mutableLongStateOf(0L) }
     val context = LocalContext.current
     val lifecycleOwner = remember(context) { context.findLifecycleOwner() }
 
@@ -105,13 +149,22 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     // bu composable yalnizca frame veriyor ve sonucu ciziyor.
     //
     // Durum tutar ve SADECE analiz thread'inden cagrilir — senkronizasyon gerekmez.
-    val setupConfig = remember { SetupConfig.PUSH_UP }
+    // Egzersizin motora verdigi her sey tek nesnede: kurulum kapisi, FSM esikleri,
+    // feature cikarimi, form yorumu (ADR 0011). Bilinmeyen kimlikte push-up'a
+    // duşuluyor — ekrani bos birakmaktansa bilinen bir egzersizle acmak dogru.
+    val profile = remember(exerciseId) {
+        ExerciseProfile.of(exerciseId) ?: ExerciseProfile.PUSH_UP
+    }
 
     // Egitilmis faz siniflandirici. Yuklenemezse `null` doner ve WorkoutSession
-    // KURAL TABANLI yola duser (kalibrasyon + dirsek acisi esigi) — model bir
+    // KURAL TABANLI yola duser (kalibrasyon + faz sinyali esigi) — model bir
     // gelistirme varligi, eksikligi uygulamayi cokertmemeli.
-    val classifier = remember { TflitePhaseClassifier.load(context) }
-    val session = remember { WorkoutSession(setupConfig, classifier = classifier) }
+    val classifier = remember(exerciseId) {
+        ExerciseModel.of(exerciseId)?.let { TflitePhaseClassifier.load(context, it) }
+    }
+    val session = remember(profile, classifier) {
+        WorkoutSession(profile, classifier = classifier)
+    }
 
     // Yorumlayici yerel bellek tutuyor; ekran kapaninca birakilmali.
     DisposableEffect(classifier) {
@@ -130,19 +183,28 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     // Sesli kocluk: :core NE soylenecegine karar veriyor, VoiceCoach sese ceviriyor.
     // Kullanici sinav cekerken yere bakiyor — ekrandaki uyariyi goremez.
     val feedbackEngine = remember { FeedbackEngine() }
-    val voiceCoach = remember { VoiceCoach(context) }
+    val voiceCoach = remember(profile) {
+        VoiceCoach(context, profile.setupConfig.inPositionFeature, profile.exerciseId)
+    }
     var voiceEnabled by remember { mutableStateOf(true) }
     var speechRate by remember { mutableFloatStateOf(voiceCoach.speechRate) }
 
-    // Antrenman kaydi. Repository UI'in Room'u dogrudan gormemesi icin var:
-    // Phase 10'da uzak senkron eklenince degisecek yer orasi olacak, burasi degil.
-    val repository = remember { WorkoutRepository(context) }
+    // Room kaldirildi (ADR 0009 — online-only). "Antrenmani bitir" artik
+    // kaydi `workout-service`'e YAZIYOR; akibetini UploadStatusBanner gosteriyor.
     val scope = rememberCoroutineScope()
 
     // Kapanan set BIR KARE boyunca dolu geliyor; ekranda birkac saniye kalmasi
     // icin ayri bir state'te tutuluyor.
     var lastSet by remember { mutableStateOf<CompletedSet?>(null) }
-    var savedMessage by remember { mutableStateOf<String?>(null) }
+
+    // ★ KLIPLER SETLE BIRLIKTE DONDURULUYOR ★
+    // `session.startNewSet()` klipleri temizliyor (yeni sette tekrar numaralari
+    // 1'den basliyor ve carpisirdi). Ozet karti ise kapanan seti gosteriyor,
+    // yani temizlikten SONRA. Bu yuzden klipler kartla ayni anda kopyalaniyor.
+    var lastSetClips by remember { mutableStateOf<List<RepClip>>(emptyList()) }
+
+    /** Acik oynatma penceresi; `null` ise pencere kapali. */
+    var replayClip by remember { mutableStateOf<RepClip?>(null) }
 
     DisposableEffect(voiceCoach) {
         onDispose { voiceCoach.close() }
@@ -177,7 +239,10 @@ fun CameraPreview(modifier: Modifier = Modifier) {
                     voiceCoach.speak(cue)
                 }
 
-                sessionState.completedSet?.let { lastSet = it }
+                sessionState.completedSet?.let {
+                    lastSet = it
+                    lastSetClips = sessionState.repClips
+                }
 
                 // Iskelet SMOOTHED pozdan ciziliyor: kullanicinin gordugu iskelet,
                 // analizin gercekten kullandigi veri olmali.
@@ -285,6 +350,21 @@ fun CameraPreview(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize()
         )
 
+        // Oturum suresi ILK TEKRARDA basliyor, ekran acilinca degil: kullanici
+        // kurulumla ugrasirken gecen sure antrenman suresi degil.
+        LaunchedEffect(readout.session.repCount > 0) {
+            if (readout.session.repCount > 0 && sessionStartMillis == null) {
+                sessionStartMillis = System.currentTimeMillis()
+            }
+        }
+        LaunchedEffect(sessionStartMillis) {
+            val start = sessionStartMillis ?: return@LaunchedEffect
+            while (true) {
+                elapsedSeconds = (System.currentTimeMillis() - start) / 1000
+                delay(1000)
+            }
+        }
+
         // Iskelet: preview'in UZERINDE ayri, seffaf bir katman.
         // Kamera goruntusune dokunulmuyor.
         PoseOverlay(
@@ -293,89 +373,183 @@ fun CameraPreview(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize()
         )
 
-        PerformanceOverlay(
-            snapshot = stats,
-            readout = readout,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(12.dp)
-        )
+        if (devMode) {
+            PerformanceOverlay(
+                snapshot = stats,
+                readout = readout,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 96.dp, start = 12.dp)
+            )
+        }
 
         // Oturum arayuzu: hangi asamada ne gosterilecegine SessionHud karar veriyor.
         SessionHud(
+            exerciseId = exerciseId,
             state = readout.session,
-            setupConfig = setupConfig,
+            setupConfig = profile.setupConfig,
         )
 
-        VoiceToggle(
-            enabled = voiceEnabled,
-            speechRate = speechRate,
-            onToggle = {
+        // Ust bar: geri, oturum suresi, ses. Ses dugmesi eskiden ekranin
+        // sagindaydi; tasarimda ust barda ve orada daha az yer kapliyor.
+        WorkoutTopBar(
+            elapsedSeconds = elapsedSeconds,
+            voiceEnabled = voiceEnabled,
+            devMode = devMode,
+            onBack = onBack,
+            onToggleVoice = {
                 voiceEnabled = !voiceEnabled
                 voiceCoach.enabled = voiceEnabled
             },
-            onCycleRate = { speechRate = voiceCoach.cycleSpeechRate() },
+            onToggleDevMode = { devMode = !devMode },
             modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(16.dp),
+                .align(Alignment.TopCenter)
+                .padding(top = 36.dp),
         )
+
+        // Konusma hizi yalnizca gelistirici modunda: sikca degistirilen bir
+        // ayar degil ve ust barda yer kaplamasi gereksiz.
+        if (devMode) {
+            VoiceToggle(
+                enabled = voiceEnabled,
+                speechRate = speechRate,
+                onToggle = {
+                    voiceEnabled = !voiceEnabled
+                    voiceCoach.enabled = voiceEnabled
+                },
+                onCycleRate = { speechRate = voiceCoach.cycleSpeechRate() },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(16.dp),
+            )
+        }
 
         // Set ozeti: set kapaninca birkac saniye gorunur.
         lastSet?.let { set ->
             SetSummaryCard(
                 set = set,
+                weightKg = uploadViewModel.weightKg,
+                exerciseId = exerciseId,
+                replayableReps = lastSetClips.map { it.repIndex }.toSet(),
+                onReplayRep = { index ->
+                    replayClip = lastSetClips.firstOrNull { it.repIndex == index }
+                },
+                // Tasarimda alttan acilan bir kart: ortada durmasi kamerayi
+                // kapatiyordu, kullanici kendini goremiyordu.
+                // Alt bolge katmanli: dugmeler 56dp'de, ipuclari 168dp'de,
+                // bu kart 240dp'de. Ust uste binmemeleri icin bantlar ayri.
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(24.dp),
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 240.dp),
             )
-            LaunchedEffect(set) {
+            // ★ OYNATMA ACIKKEN KART KAPANMIYOR ★
+            // Kart 6 saniyede kendini kapatiyor; tekrar izlemek daha uzun suruyor
+            // ve kapanan kart ikinci bir tekrari secmeyi imkansiz kilardi.
+            // `replayClip` anahtara girdigi icin pencere acilinca sayac iptal
+            // oluyor, kapaninca bastan basliyor.
+            LaunchedEffect(set, replayClip) {
+                if (replayClip != null) return@LaunchedEffect
                 delay(SET_SUMMARY_MS)
                 lastSet = null
             }
         }
 
+        replayClip?.let { clip ->
+            RepReplayDialog(
+                clip = clip,
+                // Canli goruntudeki ayna ile AYNI: farkli olsaydi kullanici
+                // kendini ters yone bakiyor gorurdu.
+                mirrorX = USE_FRONT_CAMERA,
+                onDismiss = { replayClip = null },
+            )
+        }
+
+        // Antrenman ozeti — set kartinin aksine KENDILIGINDEN KAPANMIYOR.
+        // Set karti anlik bir geri bildirim ve kullanici sonraki sete
+        // gecmeli; bu ise degerlendirme ekrani ve okunmasi zaman aliyor.
+        finishedRecord?.let { record ->
+            WorkoutSummarySheet(
+                record = record,
+                weightKg = uploadViewModel.weightKg,
+                onDismiss = { finishedRecord = null },
+            )
+        }
+
+        UploadStatusBanner(
+            state = uploadViewModel.state,
+            onRetry = uploadViewModel::retry,
+            onDismiss = uploadViewModel::dismiss,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 240.dp),
+        )
+
         WorkoutControls(
             sessionReps = readout.session.sessionReps,
             setIndex = readout.session.setIndex,
-            savedMessage = savedMessage,
+            // Acik sette kac tekrar var: "Set bitir" ile "Yeni set"in hangisinin
+            // etkin olacagini bu belirliyor.
+            currentSetReps = readout.session.repCount,
+            onFinishSet = {
+                // Ayni cekirdek cagrisi: acik seti kapatir. Kapanan set ozet
+                // karti olarak gosteriliyor.
+                //
+                // Klipler ONCE okunuyor: `startNewSet()` onlari temizliyor ve
+                // sonra okunsa ozet kartinda hicbir tekrar oynatilabilir gorunmezdi.
+                val clips = readout.session.repClips
+                session.startNewSet()?.let {
+                    lastSet = it
+                    lastSetClips = clips
+                }
+            },
             onNewSet = {
-                session.startNewSet()?.let { lastSet = it }
+                val clips = readout.session.repClips
+                session.startNewSet()?.let {
+                    lastSet = it
+                    lastSetClips = clips
+                }
             },
             onFinish = {
                 val record = session.finishWorkout(UUID.randomUUID().toString())
-                if (record == null) {
-                    savedMessage = null
-                } else {
-                    scope.launch {
-                        repository.save(record)
-                        savedMessage = context.getString(
-                            R.string.workout_saved, record.totalSets, record.totalReps,
-                        )
-                    }
+                if (record != null) {
+                    finishedRecord = record
+                    // Oturum HEMEN sifirlaniyor, yanit beklenmeden: kullanici
+                    // yeni sete baslayabilmeli. Kaydin akibetini ViewModel
+                    // izliyor ve basarisiz olursa elinde tutuyor.
+                    uploadViewModel.upload(record)
                     session.reset()
+                    sessionStartMillis = null
+                    elapsedSeconds = 0L
                 }
             },
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 56.dp),
         )
 
-        RecordingControl(
-            isRecording = recorder.isRecording,
-            frameCount = recordingFrames,
-            savedPath = savedPath,
-            onToggle = {
-                if (recorder.isRecording) {
-                    savedPath = recorder.stop()?.name
-                } else {
-                    savedPath = null
-                    recorder.start()
-                }
-            },
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(16.dp),
-        )
+        // Kayit araci da gelistirici modunda: veri seti toplamak icin var,
+        // antrenman yapan kullanicinin isi degil.
+        if (devMode) {
+            RecordingControl(
+                isRecording = recorder.isRecording,
+                frameCount = recordingFrames,
+                savedPath = savedPath,
+                onToggle = {
+                    if (recorder.isRecording) {
+                        savedPath = recorder.stop()?.name
+                    } else {
+                        savedPath = null
+                        recorder.start()
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(16.dp),
+            )
+        }
 
         errorMessage?.let { message ->
             Text(

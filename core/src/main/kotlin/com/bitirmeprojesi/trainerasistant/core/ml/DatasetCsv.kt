@@ -26,8 +26,13 @@ object DatasetCsv {
     const val COL_FRAME = "frame"
     const val COL_LABEL = "label"
 
-    fun header(): String =
-        (listOf(COL_SOURCE, COL_FRAME, COL_LABEL) + PoseFeatures.NAMES).joinToString(",")
+    /**
+     * @param featureNames Bu veri setinin sutunlari — egzersizin
+     *   [LabelingConfig.featureNames] listesi. Artik [PoseFeatures.NAMES]
+     *   katalogunun tamami DEGIL: her egzersiz kendi alt kumesiyle egitiliyor.
+     */
+    fun header(featureNames: List<String>): String =
+        (listOf(COL_SOURCE, COL_FRAME, COL_LABEL) + featureNames).joinToString(",")
 
     /**
      * Bir kaydin satirlari. [FrameLabel.DISCARD] zaten [SequenceLabeler] tarafindan
@@ -49,8 +54,11 @@ object DatasetCsv {
         }
 
     /** Tam dosya icerigi. */
-    fun build(results: Map<String, List<LabeledFrame>>): List<String> =
-        listOf(header()) + results.flatMap { (source, frames) -> rows(source, frames) }
+    fun build(
+        results: Map<String, List<LabeledFrame>>,
+        featureNames: List<String>,
+    ): List<String> =
+        listOf(header(featureNames)) + results.flatMap { (source, frames) -> rows(source, frames) }
 
     /** Virgul veya tirnak iceren kaynak adlari CSV'yi bozmasin. */
     private fun escape(value: String): String =

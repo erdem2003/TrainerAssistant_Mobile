@@ -65,6 +65,27 @@ fun PoseFrame.hipAngle(side: BodySide): Float? {
     return angleAtOrNull(shoulder, hip, knee)
 }
 
+/**
+ * `torso_angle_vertical` — govdenin (kalca->omuz) DIKEY eksenle acisi, derece [0, 90].
+ *
+ * 0 = govde dimdik (oturuyor/ayakta), 90 = govde tamamen yatay (sirt ustu yatis).
+ *
+ * MEKIGIN govde acisi olcumu. Ayrica squat spec'inde one egilme icin tanimli
+ * (`feature-spec.md`).
+ *
+ * NEDEN [torsoInclination] YETMIYOR: o olcum omuz->AYAK BILEGI dogrusunu aliyor ve
+ * push-up'ta govde ile bacak ayni dogru uzerinde oldugu icin dogru calisiyor. Mekikte
+ * dizler bukulu, ayak bilegi neredeyse kalcanin altinda — omuz->ayak bilegi dogrusu
+ * govdeyi HIC temsil etmiyor. Govde acisi kalca->omuz'dan olculmeli.
+ *
+ * @return Omuz ya da kalca noktalarinin hicbiri guvenilir degilse `null`.
+ */
+fun PoseFrame.torsoAngleVertical(basis: NormalizationBasis): Float? {
+    val midHip = midNormalized(LEFT_HIP, RIGHT_HIP, basis) ?: return null
+    val midShoulder = midNormalized(LEFT_SHOULDER, RIGHT_SHOULDER, basis) ?: return null
+    return angleToVertical(midHip, midShoulder)
+}
+
 // ---------------------------------------------------------------------------
 //  Taraf guvenleri ve secime gore aci
 // ---------------------------------------------------------------------------
@@ -79,6 +100,26 @@ fun PoseFrame.elbowConfidence(side: BodySide): Float? = when (side) {
 fun PoseFrame.kneeConfidence(side: BodySide): Float? = when (side) {
     BodySide.LEFT -> chainConfidence(LEFT_HIP, LEFT_KNEE, LEFT_ANKLE)
     BodySide.RIGHT -> chainConfidence(RIGHT_HIP, RIGHT_KNEE, RIGHT_ANKLE)
+}
+
+/**
+ * Taraf secimi hangi eklem zincirinin guvenine bakacak.
+ *
+ * NEDEN EGZERSIZE GORE DEGISIYOR:
+ * Taraf, o egzersizin FAZ SINYALINI tasiyan zincire gore secilmeli. Push-up'ta bu
+ * dirsek zinciri (omuz-dirsek-bilek). Mekikte eller ensede — bilek kapali, dirsek
+ * zincirinin guveni surekli dusuk. Dirsege bakilsaydi taraf hic secilemez, secilemeyince
+ * TUM feature'lar `null` doner ve kayit veri setinden elenirdi. Mekikte guvenilir olan
+ * ve hareketi tasiyan zincir diz zinciri (kalca-diz-ayak bilegi).
+ */
+enum class SideChain {
+    ELBOW,
+    KNEE;
+
+    fun confidence(frame: PoseFrame, side: BodySide): Float? = when (this) {
+        ELBOW -> frame.elbowConfidence(side)
+        KNEE -> frame.kneeConfidence(side)
+    }
 }
 
 /**

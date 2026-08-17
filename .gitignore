@@ -50,3 +50,45 @@ secrets.properties
 # ============================================
 *.log
 *.hprof
+
+# ============================================
+#  TESTLER — sahibin karari (2026-08-17)
+# ============================================
+# ★ BILINCLI TERCIH, BEDELI VAR ★
+# Test kodu depoya girmiyor. Bedeli: `:core`'un 30 test dosyasi (pose matematigi
+# test vektorleri, FSM davranisi, Kotlin-Python parity testi) depoyu klonlayan
+# kimsede olmuyor ve CI kurulamaz. Parity testi ozellikle onemliydi: Kotlin ile
+# Python'un ayni sonucu verdiginin TEK otomatik kaniti oydu.
+#
+# Geri almak icin bu blogu silmek yeterli.
+#
+# NOT: bu dosyalarin cogu ZATEN commit'li. `.gitignore` izlenmeyen dosyayi
+# gizler; izlenenler icin ayrica `git rm --cached -r <yol>` gerekiyor.
+core/src/test/
+app/src/test/
+app/src/androidTest/
+
+# ============================================
+#  Markdown — sahibin karari (2026-08-17)
+# ============================================
+# Notlar ve dokumanlar depoya girmiyor. README HARIC: depoyu acan kisinin
+# projenin ne oldugunu ve nasil kurulacagini gorebilecegi tek yer o.
+*.md
+!README.md
+
+# Claude Code kurulumu (varsa) — ana repoda da ignore ediliyor.
+.claude/
+
+# ============================================
+#  Kisisel veri — pose kayitlari
+# ============================================
+# `.poserec` kullanicinin KENDI vucut hareketinin izi. Anonim gorunuyor ama bir
+# kisinin boy oranlarini ve hareket imzasini tasiyor. ADR 0002 goruntunun
+# cihazdan cikmamasini soyluyor; ayni mantik depoya girmemesini de gerektiriyor.
+*.poserec
+recordings/
+
+# NOT — MODELLER IGNORE EDILMIYOR (bilincli):
+# `app/src/main/assets/*.tflite` ve `*_meta.json` uygulamanin CALISMASI icin
+# gerekli. Ignore edilseydi depoyu klonlayan kiside faz siniflandirici olmaz ve
+# sayim kural yoluna duserdi — sessizce farkli davranan bir uygulama.
