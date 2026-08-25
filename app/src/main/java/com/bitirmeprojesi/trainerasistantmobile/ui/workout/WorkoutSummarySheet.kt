@@ -17,6 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,8 +33,8 @@ import com.bitirmeprojesi.trainerasistant.core.health.ExerciseEnergy
 import com.bitirmeprojesi.trainerasistant.core.health.HealthMetrics
 import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.R
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 import kotlin.math.roundToInt
 
 /**
@@ -64,6 +68,16 @@ fun WorkoutSummarySheet(
         met = ExerciseEnergy.metFor(record.exerciseId),
     )
     val repsWithErrors = record.sets.sumOf { it.repsWithErrors }
+    var showShareCard by remember { mutableStateOf(false) }
+
+    if (showShareCard) {
+        ShareCardDialog(
+            record = record,
+            weightKg = weightKg,
+            isPersonalRecord = false,
+            onDismiss = { showShareCard = false },
+        )
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -78,8 +92,8 @@ fun WorkoutSummarySheet(
         ) {
             Text(
                 text = stringResource(R.string.workout_summary_title),
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.OnDark,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
             )
@@ -107,15 +121,15 @@ fun WorkoutSummarySheet(
             if (kcal != null) {
                 Text(
                     text = stringResource(R.string.set_summary_calories, kcal.roundToInt()),
-                    color = FigmaColors.Accent,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Accent,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.Bold,
                     fontSize = 30.sp,
                 )
                 Text(
                     text = stringResource(R.string.metric_calories_caveat),
-                    color = FigmaColors.Muted,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Muted,
+                    fontFamily = NabizDisplay,
                     fontSize = 10.sp,
                 )
             } else {
@@ -123,8 +137,8 @@ fun WorkoutSummarySheet(
                 // eksigi kapatabilsin.
                 Text(
                     text = stringResource(R.string.workout_summary_no_weight),
-                    color = FigmaColors.Muted,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Muted,
+                    fontFamily = NabizDisplay,
                     fontSize = 12.sp,
                 )
             }
@@ -141,14 +155,14 @@ fun WorkoutSummarySheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(FigmaColors.Surface.copy(alpha = 0.5f))
+                            .background(NabizColors.Card.copy(alpha = 0.5f))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
                             text = stringResource(R.string.workout_summary_set_row, set.index),
-                            color = FigmaColors.OnDark,
-                            fontFamily = MontserratAlternates,
+                            color = NabizColors.OnDark,
+                            fontFamily = NabizDisplay,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                         )
@@ -158,8 +172,8 @@ fun WorkoutSummarySheet(
                                 set.repCount,
                                 (rom * 100).roundToInt(),
                             ),
-                            color = FigmaColors.Muted,
-                            fontFamily = MontserratAlternates,
+                            color = NabizColors.Muted,
+                            fontFamily = NabizDisplay,
                             fontSize = 12.sp,
                         )
                     }
@@ -170,8 +184,8 @@ fun WorkoutSummarySheet(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.workout_summary_rom_drop, drop),
-                    color = FigmaColors.Error,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Error,
+                    fontFamily = NabizDisplay,
                     fontSize = 12.sp,
                 )
             }
@@ -183,26 +197,45 @@ fun WorkoutSummarySheet(
                 } else {
                     stringResource(R.string.workout_summary_errors, repsWithErrors)
                 },
-                color = if (repsWithErrors == 0) FigmaColors.Accent else FigmaColors.Error,
-                fontFamily = MontserratAlternates,
+                color = if (repsWithErrors == 0) NabizColors.Accent else NabizColors.Error,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp,
             )
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(14.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(CircleShape)
-                    .background(FigmaColors.Accent)
+                    .background(NabizColors.Card)
+                    .clickable(onClick = { showShareCard = true })
+                    .padding(vertical = 13.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.workout_summary_share),
+                    color = NabizColors.OnDark,
+                    fontFamily = NabizDisplay,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+                    .background(NabizColors.Accent)
                     .clickable(onClick = onDismiss)
                     .padding(vertical = 15.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(R.string.workout_summary_close),
-                    color = FigmaColors.Background,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Background,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                 )
@@ -216,15 +249,15 @@ private fun BigStat(value: String, caption: String, modifier: Modifier = Modifie
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            color = FigmaColors.OnDark,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.OnDark,
+            fontFamily = NabizDisplay,
             fontWeight = FontWeight.Bold,
             fontSize = 26.sp,
         )
         Text(
             text = caption,
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizDisplay,
             fontSize = 11.sp,
         )
     }

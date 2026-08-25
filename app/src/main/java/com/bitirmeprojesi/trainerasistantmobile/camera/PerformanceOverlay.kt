@@ -21,6 +21,7 @@ import com.bitirmeprojesi.trainerasistant.core.pose.SetupCheck
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupResult
 import com.bitirmeprojesi.trainerasistant.core.session.SessionPhase
 import com.bitirmeprojesi.trainerasistant.core.session.SessionState
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 import java.util.Locale
 
 /**
@@ -41,7 +42,7 @@ fun PerformanceOverlay(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(Color.Black.copy(alpha = 0.55f))
+            .background(NabizColors.Card.copy(alpha = 0.8f))
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         StatLine("FPS", format1(snapshot.fps))

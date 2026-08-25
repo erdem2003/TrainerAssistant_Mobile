@@ -17,7 +17,7 @@ import com.bitirmeprojesi.trainerasistantmobile.data.repository.AuthRepository
 import com.bitirmeprojesi.trainerasistantmobile.dataset.DatasetAutoRunner
 import com.bitirmeprojesi.trainerasistantmobile.ui.navigation.AppNavigation
 import com.bitirmeprojesi.trainerasistantmobile.ui.navigation.Routes
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.TrainerAsistantMobileTheme
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -77,7 +77,7 @@ private fun AppRoot(startDestination: String?, modifier: Modifier = Modifier) {
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(FigmaColors.Background),
+                .background(NabizColors.Background),
         )
         return
     }

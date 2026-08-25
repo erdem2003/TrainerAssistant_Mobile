@@ -125,20 +125,37 @@ data class RepFsmConfig(
         val SIT_UP = RepFsmConfig(minDurationSeconds = 0.5f)
 
         /**
-         * `squat.md` -> `rep_fsm` bolumunun karsiligi.
+         * `squat.md` -> `rep_fsm` bolumunun BIREBIR karsiligi.
          *
-         * Histerezis esikleri push-up ile AYNI ve bu tesaduf degil: esikler
-         * normalize `p` uzerinde calisiyor, `p` de kisiye ve egzersize gore
-         * zaten olceklendi. Yani egzersizden bagimsizlar — ucuncu egzersizde de
-         * dokunulmadi.
+         * ★ ONCEDEN SPEC ILE KOD FARKLIYDI, DUZELTILDI ★
+         * Bu deger daha once yalnizca `minDurationSeconds = 0.6f` set edip
+         * geri kalan 4 esigi (enterBottom, exitBottom, maxDurationSeconds,
+         * minRom) sessizce push-up varsayilanindan devraliyordu. `squat.md`
+         * ise BESININ DE farkli olmasi gerektigini, gerekceli sekilde
+         * tanimliyor — spec ile kod arasindaki bu sapma fark edilmeden
+         * durmustu.
          *
-         * ★ FARK: minDurationSeconds = 0.6 ★
-         * Push-up 0.4, mekik 0.5, squat 0.6. Sebep hareketin YAYI: diz acisi
-         * ~175'ten ~30'a iniyor (olculdu). Bu yayi 0.4 saniyede tamamlamak
-         * kontrollu bir tekrar degil, dusme. Yuruyus sirasindaki diz bukmeleri
-         * de bu esikle eleniyor.
+         * `enter_bottom` push-up'tan (0.30) YUKSEK (0.35): squat.md'nin
+         * gerekcesi — kalibrasyon sirasinda kullanici genelde maksimumdan
+         * daha derine iner (isinmis olur), bu da `p_min_cal`'i asagi ceker ve
+         * normal setlerde alt esige ulasmayi zorlastirir.
+         *
+         * `min_duration_s` push-up'tan (0.4) YUKSEK (0.5): hareketin YAYI genis
+         * (diz acisi ~175'ten ~30'a iniyor), bu yayi cok hizli tamamlamak
+         * kontrollu bir tekrar degil dusme demektir.
+         *
+         * `tuning_status: initial` — spec'ten alindi, henuz gercek kullanici
+         * verisiyle olculmedi (bkz. `SquatGateMeasureTest` deseni; o kurulum
+         * kapisini olcuyor, bu esikler normalize `p` uzerinde oldugu icin
+         * ayni yontemle olculmesi ayrica kalibrasyon simulasyonu gerektirir).
          */
-        val SQUAT = RepFsmConfig(minDurationSeconds = 0.6f)
+        val SQUAT = RepFsmConfig(
+            enterBottom = 0.35f,
+            exitBottom = 0.45f,
+            minDurationSeconds = 0.5f,
+            maxDurationSeconds = 12.0f,
+            minRom = 0.50f,
+        )
     }
 }
 

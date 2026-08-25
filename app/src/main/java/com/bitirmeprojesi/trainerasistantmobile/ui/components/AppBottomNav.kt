@@ -4,24 +4,30 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
+import androidx.compose.ui.unit.sp
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizText
 
 /**
  * Alt gezinme sekmeleri. Sira ekranda soldan saga.
@@ -33,21 +39,18 @@ import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
 enum class AppTab { HOME, SCHEDULE, WORKOUTS, STATISTIC, SETTINGS }
 
 /**
- * Alt gezinme — bes yuvarlak sekme.
+ * Alt gezinme — Nabız redesign.
  *
- * SECILI SEKME BEYAZ DOLGU: referans tasarimin ayirt edici hareketi bu. Renk
- * vurgusu ([FigmaColors.Accent]) yerine beyaz kullaniliyor cunku sari vurgu bu
- * uygulamada EYLEM anlami tasiyor ("Basla" dugmesi, hedef cubugu); ayni rengi
- * "buradasin" bilgisine de vermek, ikisini birbirine karistirirdi.
+ * Figma: node 75:2 (Antrenman ekranindaki navbar, "07 · Redesign — Nabız"),
+ * dosya hOOxyUPp8G1g50ctNlftwB. Figma tasarimi yalnizca 4 sekme gosteriyor
+ * (Ana sayfa/Istatistik/Antrenman/Ayarlar) — redesign turlarinda "Program"
+ * (SCHEDULE) es gecildi. Gercek uygulamada 5 sekme oldugu icin SCHEDULE
+ * SILINMEDI; takvim ikonu ayni cizgi diliyle (ince stroke, ayni kalinlik
+ * orani) burada tasarlandi.
  *
- * IKONLAR CANVAS ILE CIZILIYOR:
- * `material-icons-extended` bagimliligi projede yok ve cekirdek ikon setinde
- * grafik/dambil ikonu bulunmuyor. Besin ucunu cekirdekten, ikisini elle cizmek
- * karisik bir cizgi dili uretirdi; besi de burada, ayni kalinlik oraniyla.
- *
- * OLCU HESABI: bes sekme 4dp arayla en dar telefonda (360dp) sigmali —
- * 360 - 2*12 (kenar) - 4*4 (ara) = 320, slot basina 64dp. 54dp'lik daire bu
- * slota rahat oturuyor. Dort sekmedeki 62dp burada tasardi.
+ * RENK KURALI (Figma'dan okundu): etiket rengi secili sekmede lime
+ * (`NabizColors.Accent`), pasifte %50 beyaz. Ikon dolgusu secilide lime @
+ * %30 (`NabizColors.IconActive`), pasifte beyaz @ %15 (`NabizColors.IconInactive`).
  */
 @Composable
 fun AppBottomNav(
@@ -58,70 +61,84 @@ fun AppBottomNav(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .height(NabizDimens.NavHeight)
+            .background(NabizColors.NavBackground),
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppTab.entries.forEach { tab ->
-            NavCircle(
+            NavItem(
                 tab = tab,
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxHeight().weight(1f),
             )
         }
     }
 }
 
 @Composable
-private fun NavCircle(
+private fun NavItem(
     tab: AppTab,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center,
+    val labelColor = if (selected) NabizColors.Accent else NabizColors.MutedMore
+    val iconColor = if (selected) NabizColors.IconActive else NabizColors.IconInactive
+
+    Column(
+        modifier = modifier.clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(CIRCLE_SIZE)
-                .clip(CircleShape)
-                .background(if (selected) Color.White else FigmaColors.Surface)
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            val tint = if (selected) FigmaColors.Background else FigmaColors.Muted
-            Canvas(Modifier.size(ICON_SIZE)) {
-                when (tab) {
-                    AppTab.HOME -> drawGrid(tint)
-                    AppTab.SCHEDULE -> drawCalendar(tint)
-                    AppTab.WORKOUTS -> drawDumbbell(tint)
-                    AppTab.STATISTIC -> drawBars(tint)
-                    AppTab.SETTINGS -> drawSliders(tint)
-                }
+        Canvas(Modifier.size(NabizDimens.NavIconSize)) {
+            when (tab) {
+                AppTab.HOME -> drawHome(iconColor)
+                AppTab.SCHEDULE -> drawCalendar(iconColor)
+                AppTab.WORKOUTS -> drawDumbbell(iconColor)
+                AppTab.STATISTIC -> drawBars(iconColor)
+                AppTab.SETTINGS -> drawSliders(iconColor)
             }
         }
+        Text(
+            text = tabLabel(tab),
+            color = labelColor,
+            fontFamily = NabizBody,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = NabizText.NavLabelSize,
+        )
     }
+}
+
+private fun tabLabel(tab: AppTab): String = when (tab) {
+    AppTab.HOME -> "Ana sayfa"
+    AppTab.SCHEDULE -> "Program"
+    AppTab.WORKOUTS -> "Antrenman"
+    AppTab.STATISTIC -> "İstatistik"
+    AppTab.SETTINGS -> "Ayarlar"
 }
 
 // --- ikonlar ---------------------------------------------------------------
 // Hepsi kare bir kutuya cizilmis varsayiliyor; `size` orani korudugu icin
 // olcek DrawScope'tan geliyor.
 
-private fun DrawScope.drawGrid(color: Color) {
-    val gap = size.width * 0.14f
-    val box = (size.width - gap) / 2f
-    listOf(0f to 0f, (box + gap) to 0f, 0f to (box + gap), (box + gap) to (box + gap))
-        .forEach { (x, y) ->
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(x, y),
-                size = Size(box, box),
-                cornerRadius = CornerRadius(box * 0.28f),
-            )
-        }
+private fun DrawScope.drawHome(color: Color) {
+    val w = size.width
+    val h = size.height
+    val stroke = w * 0.11f
+    val roofTop = Offset(w * 0.5f, 0f)
+    val roofLeft = Offset(w * 0.05f, h * 0.46f)
+    val roofRight = Offset(w * 0.95f, h * 0.46f)
+    val path = Path().apply {
+        moveTo(roofLeft.x, h)
+        lineTo(roofLeft.x, roofLeft.y)
+        lineTo(roofTop.x, roofTop.y)
+        lineTo(roofRight.x, roofRight.y)
+        lineTo(roofRight.x, h)
+    }
+    drawPath(path, color, style = Stroke(width = stroke, join = androidx.compose.ui.graphics.StrokeJoin.Round, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    drawLine(color, Offset(roofLeft.x, h - stroke / 2f), Offset(roofRight.x, h - stroke / 2f), stroke)
 }
 
 private fun DrawScope.drawCalendar(color: Color) {
@@ -151,13 +168,7 @@ private fun DrawScope.drawCalendar(color: Color) {
     }
 }
 
-/**
- * Dambil — "Antrenmanlar" sekmesi.
- *
- * Kosan adam / alev gibi bir ikon da olurdu; dambil secildi cunku digerlerinin
- * hepsi GEOMETRIK (kare, cizgi, cubuk) ve figuratif bir ikon aralarinda yabanci
- * durur. Iki ucluk + orta mil ayni cizgi kalinligiyla ciziliyor.
- */
+/** Dambil — "Antrenmanlar" sekmesi. */
 private fun DrawScope.drawDumbbell(color: Color) {
     val w = size.width
     val h = size.height
@@ -165,7 +176,6 @@ private fun DrawScope.drawDumbbell(color: Color) {
     val plateH = h * 0.62f
     val barH = h * 0.20f
 
-    // Orta mil — once, ki uclukler ustune binsin.
     drawRoundRect(
         color = color,
         topLeft = Offset(plateW * 0.6f, (h - barH) / 2f),
@@ -185,8 +195,6 @@ private fun DrawScope.drawDumbbell(color: Color) {
 private fun DrawScope.drawBars(color: Color) {
     val w = size.width
     val barW = w * 0.18f
-    // Yukseklikler kasitli olarak esit degil: esit olsalardi ikon "esittir"
-    // isaretine benzerdi, grafik oldugu okunmazdi.
     listOf(0.45f, 0.75f, 1.0f).forEachIndexed { i, h ->
         val x = i * (barW + w * 0.14f)
         drawRoundRect(
@@ -201,8 +209,6 @@ private fun DrawScope.drawBars(color: Color) {
 private fun DrawScope.drawSliders(color: Color) {
     val w = size.width
     val lineW = w * 0.085f
-    // Uc kaydiraci, tutamaklari farkli yerlerde: hizali olsalardi "menu"
-    // ikonuyla karisirdi.
     listOf(0.18f to 0.68f, 0.5f to 0.34f, 0.82f to 0.56f).forEach { (y, knobX) ->
         drawLine(
             color = color,
@@ -217,6 +223,3 @@ private fun DrawScope.drawSliders(color: Color) {
         )
     }
 }
-
-private val CIRCLE_SIZE = 54.dp
-private val ICON_SIZE = 20.dp

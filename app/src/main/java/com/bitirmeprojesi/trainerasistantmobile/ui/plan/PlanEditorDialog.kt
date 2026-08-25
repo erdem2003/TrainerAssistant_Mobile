@@ -36,8 +36,8 @@ import androidx.compose.ui.window.Dialog
 import com.bitirmeprojesi.trainerasistantmobile.R
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanItem
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.EXERCISE_OPTIONS
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 import java.time.LocalTime
 
 /**
@@ -93,21 +93,21 @@ fun PlanEditorDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
-                .background(FigmaColors.Surface)
+                .background(NabizColors.Card)
                 .padding(20.dp),
         ) {
             Text(
                 text = stringResource(R.string.plan_editor_title),
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.OnDark,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.plan_editor_subtitle),
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Muted,
+                fontFamily = NabizDisplay,
                 fontSize = 12.sp,
             )
 
@@ -139,8 +139,8 @@ fun PlanEditorDialog(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.plan_editor_empty_warning),
-                    color = FigmaColors.Error,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Error,
+                    fontFamily = NabizDisplay,
                     fontSize = 12.sp,
                 )
             }
@@ -151,8 +151,8 @@ fun PlanEditorDialog(
                     .fillMaxWidth()
                     .clip(CircleShape)
                     .background(
-                        if (saving) FigmaColors.Accent.copy(alpha = 0.5f)
-                        else FigmaColors.Accent,
+                        if (saving) NabizColors.Accent.copy(alpha = 0.5f)
+                        else NabizColors.Accent,
                     )
                     .clickable(enabled = !saving) {
                         val items = EXERCISE_OPTIONS
@@ -184,8 +184,8 @@ fun PlanEditorDialog(
                     text = stringResource(
                         if (saving) R.string.plan_editor_saving else R.string.action_save,
                     ),
-                    color = FigmaColors.Background,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Background,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                 )
@@ -198,8 +198,8 @@ fun PlanEditorDialog(
             ) {
                 Text(
                     text = stringResource(R.string.action_cancel),
-                    color = FigmaColors.Muted,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Muted,
+                    fontFamily = NabizDisplay,
                     fontSize = 13.sp,
                     modifier = Modifier
                         .clickable(onClick = onDismiss)
@@ -224,11 +224,11 @@ private fun ExerciseRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(FigmaColors.Dark)
+            .background(NabizColors.NavBackground)
             .then(
                 if (selected) Modifier.border(
                     1.dp,
-                    FigmaColors.Accent,
+                    NabizColors.Accent,
                     RoundedCornerShape(18.dp),
                 ) else Modifier,
             )
@@ -242,8 +242,8 @@ private fun ExerciseRow(
             Spacer(Modifier.size(12.dp))
             Text(
                 text = title,
-                color = if (selected) FigmaColors.OnDark else FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
+                color = if (selected) NabizColors.OnDark else NabizColors.Muted,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 modifier = Modifier
@@ -264,15 +264,15 @@ private fun ExerciseRow(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = target.toString(),
-                        color = FigmaColors.Accent,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.Accent,
+                        fontFamily = NabizDisplay,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
                     )
                     Text(
                         text = stringResource(R.string.plan_editor_reps),
-                        color = FigmaColors.Muted,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.Muted,
+                        fontFamily = NabizDisplay,
                         fontSize = 10.sp,
                     )
                 }
@@ -282,8 +282,8 @@ private fun ExerciseRow(
             Spacer(Modifier.height(14.dp))
             Text(
                 text = stringResource(R.string.plan_editor_time_label),
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Muted,
+                fontFamily = NabizDisplay,
                 fontSize = 11.sp,
             )
             Spacer(Modifier.height(8.dp))
@@ -327,14 +327,14 @@ private fun TimeChip(label: String, active: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(CircleShape)
-            .background(if (active) FigmaColors.Accent else FigmaColors.Surface)
+            .background(if (active) NabizColors.Accent else NabizColors.Card)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(
             text = label,
-            color = if (active) FigmaColors.Background else FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = if (active) NabizColors.Background else NabizColors.Muted,
+            fontFamily = NabizDisplay,
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
         )
@@ -348,15 +348,15 @@ private fun Checkmark(selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .size(24.dp)
             .clip(CircleShape)
-            .background(if (selected) FigmaColors.Accent else FigmaColors.Surface)
+            .background(if (selected) NabizColors.Accent else NabizColors.Card)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (selected) {
             Text(
                 text = "✓",
-                color = FigmaColors.Background,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Background,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
             )
@@ -370,14 +370,14 @@ private fun StepButton(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .size(40.dp)
             .clip(CircleShape)
-            .background(FigmaColors.Surface)
+            .background(NabizColors.Card)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = FigmaColors.OnDark,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.OnDark,
+            fontFamily = NabizDisplay,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
         )

@@ -22,9 +22,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
 import com.bitirmeprojesi.trainerasistantmobile.R
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -47,18 +50,18 @@ fun ScreenHeader(
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = title,
-            color = FigmaColors.OnDark,
-            fontFamily = MontserratAlternates,
-            fontWeight = FontWeight.Bold,
+            color = NabizColors.OnDark,
+            fontFamily = NabizDisplay,
+            fontWeight = FontWeight.Black,
             fontSize = 28.sp,
         )
         subtitle?.let {
             Spacer(Modifier.height(4.dp))
             Text(
                 text = it,
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
-                fontSize = 13.sp,
+                color = NabizColors.Muted,
+                fontFamily = NabizBody,
+                fontSize = 14.sp,
             )
         }
     }
@@ -69,10 +72,11 @@ fun ScreenHeader(
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        color = FigmaColors.Muted,
-        fontFamily = MontserratAlternates,
+        color = NabizColors.Muted,
+        fontFamily = NabizBody,
         fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp,
+        letterSpacing = 1.5.sp,
         modifier = modifier,
     )
 }
@@ -88,7 +92,7 @@ fun InfoCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(CARD_RADIUS))
-            .background(FigmaColors.Surface)
+            .background(NabizColors.Card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
         content = content,
@@ -111,22 +115,24 @@ fun StatTile(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(CARD_RADIUS))
-            .background(FigmaColors.Surface)
-            .padding(vertical = 16.dp, horizontal = 14.dp),
+            .background(NabizColors.NavBackground)
+            .padding(vertical = 14.dp, horizontal = 16.dp),
     ) {
         Text(
             text = value,
-            color = if (highlight) FigmaColors.Accent else FigmaColors.OnDark,
-            fontFamily = MontserratAlternates,
-            fontWeight = FontWeight.Bold,
-            fontSize = 24.sp,
+            color = if (highlight) NabizColors.Accent else NabizColors.OnDark,
+            fontFamily = NabizDisplay,
+            fontWeight = FontWeight.Black,
+            fontSize = 22.sp,
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = label,
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
-            fontSize = 11.sp,
+            color = NabizColors.MutedMore,
+            fontFamily = NabizBody,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 9.sp,
+            letterSpacing = 1.sp,
         )
     }
 }
@@ -152,23 +158,23 @@ fun ValueRow(
         Column(Modifier.weight(1f)) {
             Text(
                 text = label,
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.OnDark,
+                fontFamily = NabizBody,
                 fontSize = 14.sp,
             )
             hint?.let {
                 Text(
                     text = it,
-                    color = FigmaColors.Muted,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Muted,
+                    fontFamily = NabizBody,
                     fontSize = 11.sp,
                 )
             }
         }
         Text(
             text = value,
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
         )
@@ -187,14 +193,14 @@ fun ProgressBar(
             .fillMaxWidth()
             .height(height)
             .clip(CircleShape)
-            .background(FigmaColors.Dark),
+            .background(NabizColors.OnDark.copy(alpha = 0.15f)),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(progress.coerceIn(0f, 1f))
                 .height(height)
                 .clip(CircleShape)
-                .background(FigmaColors.Accent),
+                .background(NabizColors.Accent),
         )
     }
 }
@@ -204,9 +210,10 @@ fun ProgressBar(
 fun EmptyNote(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        color = FigmaColors.Muted,
-        fontFamily = MontserratAlternates,
+        color = NabizColors.Muted,
+        fontFamily = NabizBody,
         fontSize = 13.sp,
+        textAlign = TextAlign.Center,
         modifier = modifier,
     )
 }
@@ -227,4 +234,4 @@ fun relativeDays(date: LocalDate): String {
     }
 }
 
-private val CARD_RADIUS = 20.dp
+private val CARD_RADIUS = NabizDimens.CardRadius

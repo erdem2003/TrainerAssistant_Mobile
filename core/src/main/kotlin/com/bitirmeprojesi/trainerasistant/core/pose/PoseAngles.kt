@@ -86,6 +86,33 @@ fun PoseFrame.torsoAngleVertical(basis: NormalizationBasis): Float? {
     return angleToVertical(midHip, midShoulder)
 }
 
+/**
+ * `neck_flexion` — NOSE-omuz-kalca acisi, vertex OMUZDA. Derece [0, 180].
+ *
+ * `situp.md` `features`: `neck_flexion = angle_at(NOSE, mid_shoulder, mid_hip)`.
+ * `NECK_PULL` hatasinin girdisi — eller ensedeyken basi asagi/one cekmek bu
+ * aciyi kisisel notrunden (rahat sirtustu yatis) kucultur.
+ *
+ * NEDEN KULAK DEGIL BURUN: `LandmarkType` yalnizca 17 nokta tasiyor ve `EAR`
+ * bunlardan biri degil. Baş acisinin dogru olcumu kulak-omuz dogrusudur; burun
+ * yuzun ucunde oldugu icin kisinin nereye baktigina da hassas — bu yuzden
+ * `NECK_PULL` `severity: safety` olsa da spec'te `warning_only: true` (bkz.
+ * `SitUpFormAnalyzer`): dusuk guvenli bir olcum uyari uretir, tekrari
+ * GECERSIZ KILMAZ. Motor zaten form bulgularini hicbir zaman sayima
+ * bagli tutmuyor — bu ayrim icin ozel bir kod gerekmiyor.
+ *
+ * ★ ONCEDEN "wrist_ear_distance" TABANLI BIR VERSIYON DUSUNULMUS VE
+ * BILEGIN MEKIKTE GORUNMEZ OLMASI YUZUNDEN VAZGECILMISTI ★ (eski kod yorumu,
+ * bkz. git gecmisi). Bu formul BILEK KULLANMIYOR — yalnizca NOSE + omuz + kalca,
+ * ucu de mekik sirasinda genelde gorunur durumda. Eski itiraz artik gecersiz.
+ */
+fun PoseFrame.neckFlexion(basis: NormalizationBasis): Float? {
+    val nose = normalized(LandmarkType.NOSE, basis) ?: return null
+    val midShoulder = midNormalized(LEFT_SHOULDER, RIGHT_SHOULDER, basis) ?: return null
+    val midHip = midNormalized(LEFT_HIP, RIGHT_HIP, basis) ?: return null
+    return angleAt(nose, midShoulder, midHip)
+}
+
 // ---------------------------------------------------------------------------
 //  Taraf guvenleri ve secime gore aci
 // ---------------------------------------------------------------------------

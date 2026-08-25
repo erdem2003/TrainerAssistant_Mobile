@@ -14,6 +14,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 
 /**
  * Sesli kocluk kontrolleri: ac/kapat ve konusma hizi.
@@ -44,7 +46,7 @@ fun VoiceToggle(
             onClick = onToggle,
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color.Black.copy(alpha = 0.55f)),
+                .background(if (enabled) NabizColors.Accent else NabizColors.Card.copy(alpha = 0.6f)),
         ) {
             Text(
                 text = if (enabled) "🔊" else "🔇",
@@ -59,11 +61,12 @@ fun VoiceToggle(
                 onClick = onCycleRate,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Black.copy(alpha = 0.55f)),
+                    .background(NabizColors.Card.copy(alpha = 0.6f)),
             ) {
                 Text(
                     text = "${speechRate}×",
                     color = Color.White,
+                    fontFamily = NabizBody,
                     fontSize = 13.sp,
                 )
             }

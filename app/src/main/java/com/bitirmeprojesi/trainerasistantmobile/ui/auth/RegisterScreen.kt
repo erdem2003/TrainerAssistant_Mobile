@@ -13,31 +13,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.AppLogo
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.AuthBackground
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.AuthTitle
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.BackButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.ErrorText
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.FigmaTextField
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.FooterLink
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.PillButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaDimens
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
 
 /**
- * Kayit — Figma node 3:1341.
+ * Kayit — Figma "Nabız · 09 — Kayıt Ol" (node 71:19).
  *
- * TASARIMDAKI DIKEY KONUMLAR:
- *   geri 36 · logo 113 · baslik 180 · kullanici adi 281 · e-posta 352
- *   parola 423 · parola tekrar 494 · Register butonu 580 · alt metin 765
- *
- * ★ TASARIMDAN SAPMA: KULLANICI ADI ALANI YOK ★
- * Tasarimda var ama `auth-service` yalnizca e-posta ve parola aliyor — profil
- * bilgisi `user-service`'in isi (ADR 0005) ve o servis henuz kurulmadi. Girileni
- * hicbir yere gondermeyen bir alan, kullaniciya adinin kaydedildigini soyleyip
- * kaydetmemek olurdu. Alan `user-service` geldiginde geri eklenecek.
- *
- * Kalan alanlar tasarimdaki yerlerine kayiyor: e-posta 281, parola 352,
- * parola tekrar 423. Aradaki 15dp'lik ritim ve buton oncesi 30dp korundu.
+ * ★ TASARIMDAN SAPMA: "AD SOYAD" ALANI YOK ★
+ * Tasarimda var ama `auth-service` yalnizca e-posta ve parola aliyor (bkz.
+ * eski RegisterScreen'deki ayni not) — profil bilgisi `user-service`'in isi
+ * ve bu tur onu degistirmiyor. Girileni hicbir yere gondermeyen bir alan
+ * kullaniciyi yanlis bilgilendirirdi.
  */
 @Composable
 fun RegisterScreen(
@@ -47,65 +32,74 @@ fun RegisterScreen(
     viewModel: RegisterViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(viewModel.registered) {
-        if (viewModel.registered) onRegistered(viewModel.email)
+        if (viewModel.registered) {
+            viewModel.consumeRegistered()
+            onRegistered(viewModel.email)
+        }
     }
 
-    AuthBackground {
+    NabizAuthBackground {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = FigmaDimens.ScreenPadding),
+                .padding(horizontal = NabizDimens.ScreenPadding),
         ) {
-            Spacer(Modifier.height(36.dp))
-            BackButton(onClick = onBack)
+            Spacer(Modifier.height(55.dp))
+            NabizBackButton(onClick = onBack)
 
-            Spacer(Modifier.height(33.dp))   // 113 - (36 + 44)
-            AppLogo()
+            Spacer(Modifier.height(21.dp))
+            NabizAuthTitle("Hesap\noluştur.")
 
-            Spacer(Modifier.height(20.dp))   // 180 - (113 + 47)
-            AuthTitle("Hello! Register to get started")
+            Spacer(Modifier.height(22.dp))
+            NabizBodyText("Birkaç adımda başla.")
 
-            Spacer(Modifier.height(23.dp))   // 281 - 258
-            FigmaTextField(
+            Spacer(Modifier.height(24.dp))
+            NabizFieldLabel("E-POSTA")
+            Spacer(Modifier.height(6.dp))
+            NabizTextField(
                 value = viewModel.email,
                 onValueChange = viewModel::onEmailChange,
-                placeholder = "Email",
+                placeholder = "ornek@eposta.com",
                 keyboardType = KeyboardType.Email,
                 enabled = !viewModel.loading,
             )
 
-            Spacer(Modifier.height(15.dp))
-            FigmaTextField(
+            Spacer(Modifier.height(14.dp))
+            NabizFieldLabel("ŞİFRE")
+            Spacer(Modifier.height(6.dp))
+            NabizTextField(
                 value = viewModel.password,
                 onValueChange = viewModel::onPasswordChange,
-                placeholder = "Password",
+                placeholder = "En az 8 karakter",
                 isPassword = true,
                 enabled = !viewModel.loading,
             )
 
-            Spacer(Modifier.height(15.dp))
-            FigmaTextField(
+            Spacer(Modifier.height(14.dp))
+            NabizFieldLabel("ŞİFREYİ TEKRARLA")
+            Spacer(Modifier.height(6.dp))
+            NabizTextField(
                 value = viewModel.confirmPassword,
                 onValueChange = viewModel::onConfirmChange,
-                placeholder = "Confirm password",
+                placeholder = "••••••••",
                 isPassword = true,
                 enabled = !viewModel.loading,
             )
 
-            ErrorText(viewModel.error, modifier = Modifier.padding(top = 10.dp))
+            NabizErrorText(viewModel.error, modifier = Modifier.padding(top = 10.dp))
 
-            Spacer(Modifier.height(20.dp))   // tasarimdaki son alan → buton araligi 30
-            PillButton(
-                text = "Register",
+            Spacer(Modifier.height(20.dp))
+            NabizPillButton(
+                text = "KAYIT OL",
                 onClick = viewModel::submit,
                 loading = viewModel.loading,
             )
 
-            Spacer(Modifier.height(185.dp))
-            FooterLink(
-                prefix = "Already have an account? ",
-                action = "Login Now",
+            Spacer(Modifier.height(180.dp))
+            NabizFooterLink(
+                prefix = "Zaten hesabın var mı? ",
+                action = "Giriş yap",
                 onClick = onLoginClick,
             )
             Spacer(Modifier.height(32.dp))

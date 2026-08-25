@@ -16,31 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.AppLogo
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.AuthBackground
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.AuthTitle
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.BackButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.ErrorText
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.FigmaTextField
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.FooterLink
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.PillButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaText
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
 
 /**
- * Giris — Figma node 3:1316.
- *
- * TASARIMDAKI DIKEY KONUMLAR (390x844 cerceve, hepsi `top`):
- *   geri butonu 36 · logo 171 · baslik 242 · e-posta 352 · parola 423
- *   "Forgot Password?" 496 · Login butonu 543 · alt metin 765
- *
- * MUTLAK KONUM YERINE BOSLUK KULLANILIYOR: tasarim tek bir ekran boyu icin
- * cizilmis, uygulama her boyda calismak zorunda. Asagidaki `Spacer` degerleri
- * ardisik iki ogenin tasarimdaki farkindan hesaplandi, yani goreli mesafeler
- * birebir korunuyor.
+ * Giris — Figma "Nabız · 08 — Giriş" (node 71:4).
  */
 @Composable
 fun LoginScreen(
@@ -62,68 +45,69 @@ fun LoginScreen(
         }
     }
 
-    AuthBackground {
+    NabizAuthBackground {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = FigmaDimens.ScreenPadding),
+                .padding(horizontal = NabizDimens.ScreenPadding),
         ) {
-            Spacer(Modifier.height(36.dp))
-            BackButton(onClick = onBack)
+            Spacer(Modifier.height(55.dp))
+            NabizBackButton(onClick = onBack)
 
-            Spacer(Modifier.height(91.dp))   // 171 - (36 + 44)
-            AppLogo()
+            Spacer(Modifier.height(21.dp))   // 100 - (55 + 24)
+            NabizAuthTitle("Tekrar hoş\ngeldin.")
 
-            Spacer(Modifier.height(24.dp))   // 242 - (171 + 47)
-            AuthTitle("Welcome back! Glad to see you, Again!")
+            Spacer(Modifier.height(22.dp))   // 190 - (100 + ~68)
+            NabizBodyText("Devam etmek için giriş yap.")
 
-            Spacer(Modifier.height(32.dp))   // 352 - 320
-            FigmaTextField(
+            Spacer(Modifier.height(24.dp))   // 240 - (190 + 26)
+            NabizFieldLabel("E-POSTA")
+            Spacer(Modifier.height(6.dp))
+            NabizTextField(
                 value = viewModel.email,
                 onValueChange = viewModel::onEmailChange,
-                placeholder = "Enter your email",
+                placeholder = "ornek@eposta.com",
                 keyboardType = KeyboardType.Email,
                 enabled = !viewModel.loading,
             )
 
-            Spacer(Modifier.height(15.dp))   // 423 - (352 + 56)
-            FigmaTextField(
+            Spacer(Modifier.height(14.dp))
+            NabizFieldLabel("ŞİFRE")
+            Spacer(Modifier.height(6.dp))
+            NabizTextField(
                 value = viewModel.password,
                 onValueChange = viewModel::onPasswordChange,
-                placeholder = "Enter your password",
+                placeholder = "••••••••",
                 isPassword = true,
                 enabled = !viewModel.loading,
             )
 
-            Spacer(Modifier.height(17.dp))   // 496 - (423 + 56)
+            Spacer(Modifier.height(16.dp))
             Text(
-                text = "Forgot Password?",
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                text = "Şifremi unuttum",
+                color = NabizColors.Accent,
+                fontFamily = NabizBody,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = FigmaText.LinkSize,
+                fontSize = 13.sp,
                 modifier = Modifier
                     .align(Alignment.End)
                     .clickable(onClick = onForgotPasswordClick),
             )
 
-            ErrorText(viewModel.error, modifier = Modifier.padding(top = 10.dp))
+            NabizErrorText(viewModel.error, modifier = Modifier.padding(top = 10.dp))
 
-            Spacer(Modifier.height(17.dp))   // 543 - 511 eksi hata satiri payi
-            PillButton(
-                text = "Login",
+            Spacer(Modifier.height(18.dp))
+            NabizPillButton(
+                text = "GİRİŞ YAP",
                 onClick = viewModel::submit,
                 loading = viewModel.loading,
             )
 
-            // Alt metin tasarimda 765'te, buton 599'da biter → 166dp.
-            // `weight(1f)` kullanilamaz: bu Column kaydirilabilir ve kaydirilabilir
-            // bir konteynerde yukseklik sinirsizdir, agirlik anlamsiz kalir.
-            Spacer(Modifier.height(166.dp))
-            FooterLink(
-                prefix = "Don't have an account? ",
-                action = "Register Now",
+            Spacer(Modifier.height(200.dp))
+            NabizFooterLink(
+                prefix = "Hesabın yok mu? ",
+                action = "Kayıt ol",
                 onClick = onRegisterClick,
             )
             Spacer(Modifier.height(32.dp))

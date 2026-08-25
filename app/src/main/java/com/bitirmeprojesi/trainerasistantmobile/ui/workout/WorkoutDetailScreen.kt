@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,22 +31,25 @@ import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.RepDetailDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.SetDetailDto
 import com.bitirmeprojesi.trainerasistantmobile.ui.components.BackButton
 import com.bitirmeprojesi.trainerasistantmobile.ui.components.PillButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Antrenman detayi — uygulamanin ASIL FARKI.
+ * Antrenman detayi — Nabız (Figma node 75:69).
  *
- * Hicbir sayac uygulamasi "3. tekrarinda kalcan cokmustu" demiyor. Bunu
- * soyleyebilmemizin sebebi `reps` tablosunda TEKRAR BASINA bir satir tutmamiz;
- * bu ekran o semanin gorsel karsiligi.
- *
- * Tasarim: Figma "Workout · Antrenman Detayi".
+ * NOT: Figma'da bir "TEKRARI OYNAT" CTA'si var ama gecmis bir antrenmanin
+ * tekrarlarinda iskelet-oynatma icin veri (RepClip) tutulmuyor — o sadece
+ * canli oturumun bellek-ici tamponunda var (bkz. `RepFrameBuffer`). Sahte bir
+ * dugme koyup hicbir sey yapmamasi yerine bu turda BUTON EKLENMEDI; form
+ * hatalari asagida tur BASINA gruplanmis liste olarak duruyor (mevcut
+ * `SetBlock` tekrar-tekrar izgarasindan zaten turetilebilir bir goruntu).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -64,11 +66,11 @@ fun WorkoutDetailScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(FigmaColors.Background),
+            .background(NabizColors.Background),
     ) {
         when {
             viewModel.loading && workout == null -> CircularProgressIndicator(
-                color = FigmaColors.OnDark,
+                color = NabizColors.OnDark,
                 strokeWidth = 2.dp,
                 modifier = Modifier.align(Alignment.Center).size(32.dp),
             )
@@ -76,13 +78,13 @@ fun WorkoutDetailScreen(
             viewModel.error != null && workout == null -> Column(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = FigmaDimens.ScreenPadding),
+                    .padding(horizontal = NabizDimens.ScreenPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = viewModel.error.orEmpty(),
-                    color = FigmaColors.OnDark,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.OnDark,
+                    fontFamily = NabizBody,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center,
                 )
@@ -93,8 +95,8 @@ fun WorkoutDetailScreen(
             workout != null -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = FigmaDimens.ScreenPadding,
-                    end = FigmaDimens.ScreenPadding,
+                    start = NabizDimens.ScreenPadding,
+                    end = NabizDimens.ScreenPadding,
                     top = 36.dp,
                     bottom = 32.dp,
                 ),
@@ -103,26 +105,52 @@ fun WorkoutDetailScreen(
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BackButton(onClick = onBack)
-                        Text(
-                            text = formatDate(workout.startedAt),
-                            color = FigmaColors.OnDark,
-                            fontFamily = MontserratAlternates,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
-                            modifier = Modifier.padding(start = 14.dp),
-                        )
                     }
-                }
-
-                item {
-                    SummaryRow(
-                        totalReps = workout.totalReps,
-                        totalSets = workout.totalSets,
-                        durationText = formatDuration(workout.startedAt, workout.endedAt),
+                    Spacer(Modifier.height(18.dp))
+                    Text(
+                        text = "${formatEyebrowDate(workout.startedAt)} · ${exerciseLabel(workout.exerciseId).uppercase(Locale.getDefault())}",
+                        color = NabizColors.MutedMore,
+                        fontFamily = NabizBody,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = sessionLabel(workout.startedAt),
+                        color = NabizColors.OnDark,
+                        fontFamily = NabizDisplay,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 30.sp,
                     )
                 }
 
-                item { FormQualityCard(sets = workout.sets) }
+                item {
+                    val allReps = workout.sets.flatMap { it.reps }
+                    val clean = allReps.count { it.formErrors.isEmpty() }
+                    val ratio = if (allReps.isEmpty()) 0f else clean.toFloat() / allReps.size
+                    SummaryRow(
+                        totalReps = workout.totalReps,
+                        durationText = formatDuration(workout.startedAt, workout.endedAt),
+                        cleanPercent = (ratio * 100).toInt(),
+                    )
+                }
+
+                val errorCounts = countErrorsByType(workout.sets)
+                if (errorCounts.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "FORM HATALARI",
+                            color = NabizColors.Muted,
+                            fontFamily = NabizBody,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            letterSpacing = 1.sp,
+                        )
+                    }
+                    items(errorCounts.entries.toList(), key = { it.key }) { (error, count) ->
+                        ErrorRow(label = formErrorLabel(error), count = count)
+                    }
+                }
 
                 items(workout.sets, key = { it.index }) { set ->
                     SetBlock(set)
@@ -133,91 +161,66 @@ fun WorkoutDetailScreen(
 }
 
 @Composable
-private fun SummaryRow(totalReps: Int, totalSets: Int, durationText: String) {
-    Row(modifier = Modifier.fillMaxWidth()) {
+private fun SummaryRow(totalReps: Int, durationText: String, cleanPercent: Int) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         listOf(
-            totalReps.toString() to "tekrar",
-            totalSets.toString() to "set",
-            durationText to "süre",
-        ).forEach { (value, caption) ->
+            Triple(totalReps.toString(), "TOPLAM TEKRAR", false),
+            Triple(durationText, "SÜRE", false),
+            Triple("%$cleanPercent", "TEMİZ ORAN", true),
+        ).forEach { (value, caption, highlight) ->
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(NabizDimens.CardRadius))
+                    .background(NabizColors.Card)
+                    .padding(vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = value,
-                    color = FigmaColors.OnDark,
-                    fontFamily = MontserratAlternates,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp,
+                    color = if (highlight) NabizColors.Accent else NabizColors.OnDark,
+                    fontFamily = NabizDisplay,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 22.sp,
                 )
+                Spacer(Modifier.height(6.dp))
                 Text(
                     text = caption,
-                    color = FigmaColors.Muted,
-                    fontFamily = MontserratAlternates,
-                    fontSize = 12.sp,
+                    color = NabizColors.MutedMore,
+                    fontFamily = NabizBody,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 9.sp,
+                    letterSpacing = 1.sp,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
     }
 }
 
-/**
- * Form kalitesi = hatasiz tekrar orani.
- *
- * SUNUCUDAN GELMIYOR, BURADA HESAPLANIYOR: turetilmis bir deger ve ham veriden
- * her zaman uretilebilir. Saklamak, tanimi degistigi gun eski kayitlari yanlis
- * yapardi.
- */
 @Composable
-private fun FormQualityCard(sets: List<SetDetailDto>) {
-    val allReps = sets.flatMap { it.reps }
-    val clean = allReps.count { it.formErrors.isEmpty() }
-    val ratio = if (allReps.isEmpty()) 0f else clean.toFloat() / allReps.size
-
-    Column(
+private fun ErrorRow(label: String, count: Int) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(FigmaColors.Surface.copy(alpha = 0.5f))
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .clip(RoundedCornerShape(12.dp))
+            .background(NabizColors.Card)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Form kalitesi",
-                color = FigmaColors.OnDark.copy(alpha = 0.8f),
-                fontFamily = MontserratAlternates,
-                fontSize = 14.sp,
-            )
-            Text(
-                text = "%${(ratio * 100).toInt()}",
-                color = FigmaColors.Accent,
-                fontFamily = MontserratAlternates,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(10.dp)
-                .clip(RoundedCornerShape(5.dp))
-                .background(FigmaColors.OnDark.copy(alpha = 0.12f)),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(ratio)
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(FigmaColors.Accent),
-            )
-        }
+        Text(
+            text = label,
+            color = NabizColors.OnDark.copy(alpha = 0.85f),
+            fontFamily = NabizBody,
+            fontSize = 13.sp,
+        )
+        Text(
+            text = "$count tekrar",
+            color = NabizColors.MutedMore,
+            fontFamily = NabizBody,
+            fontSize = 13.sp,
+        )
     }
 }
 
@@ -233,41 +236,29 @@ private fun SetBlock(set: SetDetailDto) {
         ) {
             Text(
                 text = "Set ${set.index}",
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.OnDark,
+                fontFamily = NabizBody,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
             )
             Text(
                 text = "${set.repCount} tekrar",
-                color = FigmaColors.OnDark.copy(alpha = 0.55f),
-                fontFamily = MontserratAlternates,
+                color = NabizColors.OnDark.copy(alpha = 0.55f),
+                fontFamily = NabizBody,
                 fontSize = 13.sp,
             )
         }
 
-        // HER HUCRE BIR TEKRAR. `FlowRow`: tekrar sayisi degiskken, sabit sutun
-        // sayisi vermek 7 tekrarlik bir sette bos hucreler birakirdi.
-        FlowRow(
+        androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
-                .background(FigmaColors.Surface.copy(alpha = 0.4f))
+                .background(NabizColors.Card)
                 .padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             set.reps.forEach { rep -> RepCell(rep) }
-        }
-
-        val explanation = describeErrors(set.reps)
-        if (explanation != null) {
-            Text(
-                text = explanation,
-                color = FigmaColors.Error.copy(alpha = 0.9f),
-                fontFamily = MontserratAlternates,
-                fontSize = 12.sp,
-            )
         }
     }
 }
@@ -279,44 +270,27 @@ private fun RepCell(rep: RepDetailDto) {
         modifier = Modifier
             .size(24.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(
-                if (hasError) FigmaColors.Error.copy(alpha = 0.9f)
-                else FigmaColors.Accent.copy(alpha = 0.85f)
-            ),
+            .background(if (hasError) NabizColors.Error.copy(alpha = 0.9f) else NabizColors.Accent.copy(alpha = 0.85f)),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = rep.index.toString(),
-            color = FigmaColors.Dark,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Background,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
             fontSize = 10.sp,
         )
     }
 }
 
-/**
- * "3. ve 7. tekrar: kalca dusmesi" cumlesini uretir.
- *
- * Hata TURUNE gore grupluyor, tekrara gore degil: kullanicinin ogrenmesi
- * gereken sey hangi HATAYI yaptigi, hangi sirada oldugu ikincil.
- */
-private fun describeErrors(reps: List<RepDetailDto>): String? {
-    val byError = mutableMapOf<String, MutableList<Int>>()
-    reps.forEach { rep ->
-        rep.formErrors.forEach { error ->
-            byError.getOrPut(error) { mutableListOf() }.add(rep.index)
+private fun countErrorsByType(sets: List<SetDetailDto>): Map<String, Int> {
+    val counts = mutableMapOf<String, Int>()
+    sets.forEach { set ->
+        set.reps.forEach { rep ->
+            rep.formErrors.forEach { error -> counts[error] = (counts[error] ?: 0) + 1 }
         }
     }
-    if (byError.isEmpty()) return null
-
-    return byError.entries.joinToString("  ·  ") { (error, indexes) ->
-        val list = when (indexes.size) {
-            1 -> "${indexes[0]}."
-            else -> indexes.dropLast(1).joinToString(", ") { "$it." } + " ve ${indexes.last()}."
-        }
-        "$list tekrar: ${formErrorLabel(error)}"
-    }
+    return counts
 }
 
 /**
@@ -326,21 +300,34 @@ private fun describeErrors(reps: List<RepDetailDto>): String? {
  * gosteriliyor. Kullanici anlamayabilir ama uygulama calismaya devam eder.
  */
 private fun formErrorLabel(raw: String): String = when (raw) {
-    "HIP_SAG" -> "kalça düşmesi"
-    "INSUFFICIENT_DEPTH" -> "yetersiz derinlik"
-    "HIP_PIKE" -> "kalça yukarıda"
-    "ASYMMETRY" -> "asimetri"
-    "TOO_FAST" -> "çok hızlı"
-    else -> raw.lowercase(Locale.ROOT).replace('_', ' ')
+    "HIP_SAG" -> "Kalça sarkması"
+    "INSUFFICIENT_DEPTH" -> "Yetersiz derinlik"
+    "HIP_PIKE" -> "Kalça yukarıda"
+    "ASYMMETRY" -> "Asimetri"
+    "TOO_FAST" -> "Çok hızlı"
+    "NECK_PULL" -> "Boyun çekme"
+    else -> raw.lowercase(Locale.ROOT).replace('_', ' ').replaceFirstChar { it.titlecase(Locale.getDefault()) }
 }
 
-private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM · HH:mm", Locale("tr"))
+private val eyebrowDateFormatter = DateTimeFormatter.ofPattern("d MMMM", Locale("tr")).let {
+    { epochMs: Long -> it.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())).uppercase(Locale("tr")) }
+}
 
-private fun formatDate(epochMs: Long): String =
-    dateFormatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+private fun formatEyebrowDate(epochMs: Long): String = eyebrowDateFormatter(epochMs)
+
+/** Saat dilimine gore turetilmis seans etiketi — uydurma degil, gercek saatten hesaplaniyor. */
+private fun sessionLabel(epochMs: Long): String {
+    val hour = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).hour
+    return when (hour) {
+        in 5..11 -> "Sabah seansı"
+        in 12..16 -> "Öğlen seansı"
+        in 17..21 -> "Akşam seansı"
+        else -> "Gece seansı"
+    }
+}
 
 private fun formatDuration(startMs: Long, endMs: Long?): String {
     if (endMs == null) return "—"
-    val totalSeconds = ((endMs - startMs) / 1000).coerceAtLeast(0)
-    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+    val minutes = ((endMs - startMs) / 1000).coerceAtLeast(0) / 60
+    return if (minutes == 0L) "<1dk" else "${minutes}dk"
 }

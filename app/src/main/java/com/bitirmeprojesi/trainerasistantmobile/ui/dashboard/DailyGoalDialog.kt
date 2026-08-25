@@ -28,8 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.bitirmeprojesi.trainerasistantmobile.R
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 
 /**
  * Gunluk tekrar hedefi duzenleme.
@@ -55,22 +55,22 @@ fun DailyGoalDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
-                .background(FigmaColors.Surface)
+                .background(NabizColors.Card)
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = stringResource(R.string.goal_dialog_title),
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.OnDark,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.goal_dialog_subtitle),
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Muted,
+                fontFamily = NabizDisplay,
                 fontSize = 12.sp,
             )
 
@@ -82,8 +82,8 @@ fun DailyGoalDialog(
                 StepButton("−") { value = (value - STEP).coerceAtLeast(MIN) }
                 Text(
                     text = value.toString(),
-                    color = FigmaColors.Accent,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Accent,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.Bold,
                     fontSize = 46.sp,
                 )
@@ -93,8 +93,8 @@ fun DailyGoalDialog(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.goal_dialog_unit),
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Muted,
+                fontFamily = NabizDisplay,
                 fontSize = 12.sp,
             )
 
@@ -114,15 +114,15 @@ fun DailyGoalDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(CircleShape)
-                    .background(FigmaColors.Accent)
+                    .background(NabizColors.Accent)
                     .clickable { onConfirm(value) }
                     .padding(vertical = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(R.string.action_save),
-                    color = FigmaColors.Background,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Background,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                 )
@@ -131,8 +131,8 @@ fun DailyGoalDialog(
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.action_cancel),
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Muted,
+                fontFamily = NabizDisplay,
                 fontSize = 13.sp,
                 modifier = Modifier
                     .clickable(onClick = onDismiss)
@@ -148,14 +148,14 @@ private fun StepButton(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .size(50.dp)
             .clip(CircleShape)
-            .background(FigmaColors.Dark)
+            .background(NabizColors.NavBackground)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = FigmaColors.OnDark,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.OnDark,
+            fontFamily = NabizDisplay,
             fontWeight = FontWeight.Bold,
             fontSize = 24.sp,
         )
@@ -167,14 +167,14 @@ private fun PresetChip(value: Int, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(CircleShape)
-            .background(if (selected) FigmaColors.Accent else FigmaColors.Dark)
+            .background(if (selected) NabizColors.Accent else NabizColors.NavBackground)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
     ) {
         Text(
             text = value.toString(),
-            color = if (selected) FigmaColors.Background else FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = if (selected) NabizColors.Background else NabizColors.Muted,
+            fontFamily = NabizDisplay,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
         )

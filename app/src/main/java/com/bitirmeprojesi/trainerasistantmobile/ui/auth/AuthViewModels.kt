@@ -32,6 +32,7 @@ import javax.inject.Inject
 internal fun ApiResult.Failure.toUserMessage(): String = when (code) {
     "INVALID_CREDENTIALS" -> "E-posta veya parola hatalı"
     "EMAIL_NOT_VERIFIED" -> "E-posta adresin henüz doğrulanmadı"
+    "EMAIL_ALREADY_REGISTERED" -> "Bu e-postaya ait bir hesap zaten var"
     "CODE_INVALID" -> "Doğrulama kodu hatalı"
     "CODE_EXPIRED" -> "Kodun süresi doldu, yeni kod iste"
     "CODE_INVALIDATED" -> "Çok fazla yanlış deneme yaptın, yeni kod iste"
@@ -125,6 +126,15 @@ class RegisterViewModel @Inject constructor(
     fun onPasswordChange(value: String) { password = value; error = null }
     fun onConfirmChange(value: String) { confirmPassword = value; error = null }
 
+    /**
+     * Ekran gezinmeyi tetikledikten HEMEN SONRA cagirmali (bkz. [LoginViewModel]'daki
+     * ayni desen). `registered` tuketilmezse: kullanici kod ekranindan geri
+     * basinca bu ekrana geri gelir, `LaunchedEffect(viewModel.registered)`
+     * hala `true` gordugu icin YENIDEN tetiklenir ve kullaniciyi aninda kod
+     * ekranina geri gonderir — geri tusu hicbir sey yapmiyormus gibi durur.
+     */
+    fun consumeRegistered() { registered = false }
+
     fun submit() {
         if (loading) return
 
@@ -147,11 +157,12 @@ class RegisterViewModel @Inject constructor(
         error = null
         viewModelScope.launch {
             when (val result = repository.register(email, password)) {
-                // Sunucu HER DURUMDA 202 doner (enumeration korumasi). Yani
-                // "e-posta zaten kayitli" bilgisi gelmez ve GELMEMELI — kullanici
-                // her halukarda kod ekranina gider.
                 is ApiResult.Success -> registered = true
                 is ApiResult.NetworkError -> error = NETWORK_MESSAGE
+                // "EMAIL_ALREADY_REGISTERED" da buradan geçer — ürün kararıyla
+                // enumeration korumasından vazgeçildi, kullanıcı burada,
+                // doğrudan kayıt ekranında bilgilendiriliyor (bkz. backend
+                // errors.email_already_registered docstring'i).
                 is ApiResult.Failure -> error = result.toUserMessage()
             }
             loading = false
@@ -189,6 +200,9 @@ class OtpViewModel @Inject constructor(
     /** Yalnizca [OtpPurpose.EMAIL_VERIFY] akisinda dolar. */
     var verified by mutableStateOf(false)
         private set
+
+    /** Bkz. [RegisterViewModel.consumeRegistered] — ayni geri-tusu dongusunu onler. */
+    fun consumeVerified() { verified = false }
 
     fun onCodeChange(value: String) {
         // Yalnizca rakam, en fazla 6 hane — sunucudaki kural burada da geçerli.
@@ -271,6 +285,9 @@ class ForgotPasswordViewModel @Inject constructor(
     var codeSent by mutableStateOf(false)
         private set
 
+    /** Bkz. [RegisterViewModel.consumeRegistered] — ayni geri-tusu dongusunu onler. */
+    fun consumeCodeSent() { codeSent = false }
+
     fun onEmailChange(value: String) { email = value; error = null }
 
     fun requestCode() {
@@ -324,6 +341,12 @@ class ResetPasswordViewModel @Inject constructor(
     /** Kod tukendi/gecersiz kaldi — kullaniciyi bastan baslatmak gerekiyor. */
     var codeRejected by mutableStateOf(false)
         private set
+
+    /** Bkz. [RegisterViewModel.consumeRegistered] — ayni geri-tusu dongusunu onler. */
+    fun consumeCompleted() { completed = false }
+
+    /** Bkz. [RegisterViewModel.consumeRegistered] — ayni geri-tusu dongusunu onler. */
+    fun consumeCodeRejected() { codeRejected = false }
 
     fun onNewPasswordChange(value: String) { newPassword = value; error = null }
     fun onConfirmChange(value: String) { confirmPassword = value; error = null }

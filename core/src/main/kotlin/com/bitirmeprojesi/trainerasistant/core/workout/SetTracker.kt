@@ -42,7 +42,30 @@ class SetTracker(
     private val completedSets = mutableListOf<CompletedSet>()
 
     private var setStartedAtMillis = 0L
-    private var lastRepNanos = 0L
+
+    /**
+     * Son tekrar DENEMESININ zamani — sayilan da sayilmayan da.
+     *
+     * ★ NEDEN "SAYILAN TEKRAR" DEGIL ★
+     * Bu alanin cevapladigi soru "kullanici en son ne zaman calisti", "en son ne
+     * zaman basarili oldu" degil. Yalnizca sayilan tekrarla tazelenseydi,
+     * tekrarlari ROM/tempo kapisindan gecmeyen ama gercekten ugrasan biri
+     * (ozellikle squat'ta, `minRom` sikiyken) [SetConfig.restSeconds] sonra
+     * setini HAREKET ORTASINDA kapanmis bulurdu.
+     *
+     * Kayda yine yalnizca sayilan tekrarlar giriyor ([reps]); degisen tek sey
+     * "ne zaman durdu" olcumu.
+     */
+    private var lastActivityNanos = 0L
+
+    /**
+     * Son SAYILAN tekrarin zamani — dinlenme sayaci bunu kullanir.
+     *
+     * [lastActivityNanos]'tan AYRI: "set bitti mi" ile "ne kadardir dinleniyorum"
+     * ayri sorular. Dinlenme suresi, kullanicinin gercekten tamamladigi son
+     * tekrardan olculur; basarisiz denemeler dinlenmeyi geciktirmez.
+     */
+    private var lastCountedRepNanos = 0L
 
     /** Su anki setteki tekrar sayisi. */
     val currentRepCount: Int get() = reps.size
@@ -56,16 +79,22 @@ class SetTracker(
     val totalReps: Int get() = completedSets.sumOf { it.repCount } + reps.size
 
     /**
-     * Sayilan bir tekrar geldi.
+     * Bir tekrar sonuclandi — sayilan da sayilmayan da.
      *
-     * Sayilmayan tekrarlar (`TOO_FAST`, `INSUFFICIENT_ROM`...) KAYDEDILMEZ. Kayit
-     * "ne yaptim" sorusunun cevabi; sayilmayan bir tekrar yapilmis sayilmiyor.
+     * Sayilmayan tekrarlar (`TOO_FAST`, `INSUFFICIENT_ROM`...) KAYDEDILMEZ: kayit
+     * "ne yaptim" sorusunun cevabi ve sayilmayan bir tekrar yapilmis sayilmiyor.
+     * Ama AKTIVITE olarak sayilirlar ([lastActivityNanos]) — kullanici calisiyor,
+     * yalnizca kapidan gecemiyor.
      */
     fun onRep(summary: RepSummary, findings: List<FormFinding>, timestampNanos: Long) {
+        // Once aktivite: basarisiz deneme de "calisiyor" demektir ve seti
+        // otomatik kapatan sayaci tazelemelidir.
+        lastActivityNanos = timestampNanos
+
         if (!summary.isCounted) return
 
         if (reps.isEmpty()) setStartedAtMillis = clock()
-        lastRepNanos = timestampNanos
+        lastCountedRepNanos = timestampNanos
 
         reps += CompletedRep(
             index = reps.size + 1,
@@ -85,7 +114,8 @@ class SetTracker(
     fun tick(timestampNanos: Long): CompletedSet? {
         if (reps.isEmpty()) return null
 
-        val idleSeconds = (timestampNanos - lastRepNanos) / NANOS_PER_SECOND
+        // AKTIVITEDEN olculuyor, son sayilan tekrardan degil: bkz. [lastActivityNanos].
+        val idleSeconds = (timestampNanos - lastActivityNanos) / NANOS_PER_SECOND
         if (idleSeconds < config.restSeconds) return null
 
         return closeSet()
@@ -113,7 +143,7 @@ class SetTracker(
     fun restState(timestampNanos: Long): RestState? {
         if (reps.isNotEmpty() || completedSets.isEmpty()) return null
 
-        val elapsed = (timestampNanos - lastRepNanos) / NANOS_PER_SECOND
+        val elapsed = (timestampNanos - lastCountedRepNanos) / NANOS_PER_SECOND
         return RestState(
             elapsedSeconds = elapsed,
             targetSeconds = config.restTargetSeconds,
@@ -141,7 +171,8 @@ class SetTracker(
         reps.clear()
         completedSets.clear()
         setStartedAtMillis = 0L
-        lastRepNanos = 0L
+        lastActivityNanos = 0L
+        lastCountedRepNanos = 0L
     }
 
     private fun closeSet(): CompletedSet {

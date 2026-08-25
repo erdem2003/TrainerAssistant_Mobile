@@ -28,8 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.bitirmeprojesi.trainerasistantmobile.R
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 
 /**
  * Uyku suresi girisi.
@@ -63,22 +63,22 @@ fun SleepDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
-                .background(FigmaColors.Surface)
+                .background(NabizColors.Card)
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = stringResource(R.string.sleep_title),
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.OnDark,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.sleep_subtitle),
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Muted,
+                fontFamily = NabizDisplay,
                 fontSize = 12.sp,
             )
 
@@ -90,8 +90,8 @@ fun SleepDialog(
                 StepButton("−") { minutes = (minutes - STEP).coerceAtLeast(MIN) }
                 Text(
                     text = formatSleep(minutes),
-                    color = FigmaColors.Accent,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Accent,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.Bold,
                     fontSize = 32.sp,
                 )
@@ -106,16 +106,16 @@ fun SleepDialog(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(
-                                if (minutes == value) FigmaColors.Accent else FigmaColors.Dark,
+                                if (minutes == value) NabizColors.Accent else NabizColors.NavBackground,
                             )
                             .clickable { minutes = value }
                             .padding(horizontal = 16.dp, vertical = 9.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.sleep_preset_hours, hours),
-                            color = if (minutes == value) FigmaColors.Background
-                            else FigmaColors.Muted,
-                            fontFamily = MontserratAlternates,
+                            color = if (minutes == value) NabizColors.Background
+                            else NabizColors.Muted,
+                            fontFamily = NabizDisplay,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                         )
@@ -129,7 +129,7 @@ fun SleepDialog(
                     .fillMaxWidth()
                     .clip(CircleShape)
                     .background(
-                        if (saving) FigmaColors.Accent.copy(alpha = 0.5f) else FigmaColors.Accent,
+                        if (saving) NabizColors.Accent.copy(alpha = 0.5f) else NabizColors.Accent,
                     )
                     .clickable(enabled = !saving) { onSave(minutes) }
                     .padding(vertical = 16.dp),
@@ -137,8 +137,8 @@ fun SleepDialog(
             ) {
                 Text(
                     text = stringResource(R.string.action_save),
-                    color = FigmaColors.Background,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Background,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                 )
@@ -151,8 +151,8 @@ fun SleepDialog(
             ) {
                 Text(
                     text = stringResource(R.string.action_cancel),
-                    color = FigmaColors.Muted,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Muted,
+                    fontFamily = NabizDisplay,
                     fontSize = 13.sp,
                     modifier = Modifier.clickable(onClick = onDismiss).padding(8.dp),
                 )
@@ -161,8 +161,8 @@ fun SleepDialog(
                 if (currentMinutes != null) {
                     Text(
                         text = stringResource(R.string.sleep_clear),
-                        color = FigmaColors.Error,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.Error,
+                        fontFamily = NabizDisplay,
                         fontSize = 13.sp,
                         modifier = Modifier
                             .clickable(enabled = !saving, onClick = onClear)
@@ -180,14 +180,14 @@ private fun StepButton(label: String, onClick: () -> Unit) {
         modifier = Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(FigmaColors.Dark)
+            .background(NabizColors.NavBackground)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = FigmaColors.OnDark,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.OnDark,
+            fontFamily = NabizDisplay,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
         )

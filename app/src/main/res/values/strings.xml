@@ -20,6 +20,17 @@
     <string name="setup_in_position">Şınav pozisyonuna geç.</string>
     <string name="setup_camera_stable">Telefon sallanıyor, sabit bir yere koy.</string>
 
+    <!-- Kurulum Rehberi ekranı (Nabız) — kameraya girmeden önceki tam sayfa talimat. -->
+    <string name="workout_setup_eyebrow">KURULUM</string>
+    <string name="workout_setup_title">Telefonu böyle\nkonumlandır.</string>
+    <string name="workout_setup_subtitle">Yere yasla, tüm vücudun yan açıdan çerçeveye girsin.</string>
+    <string name="workout_setup_badge">TELEFON: YERDE · YAN AÇI 90°</string>
+    <string name="workout_setup_check_full_body">Tüm vücut çerçevede</string>
+    <string name="workout_setup_check_angle">Yan açı, 90°</string>
+    <string name="workout_setup_check_light">Yeterli ışık</string>
+    <string name="workout_setup_proceed">Antrenmana Geç</string>
+    <string name="workout_setup_photo_credit">Foto: %1$s / Pexels</string>
+
     <!-- Kalibrasyon. Protokol: pushup.md -> calibration -->
     <string name="calibration_title">Kalibrasyon</string>
     <string name="calibration_instruction">Yapabildiğin kadar aşağı in ve tam yukarı çık.</string>
@@ -37,6 +48,54 @@
     <string name="rest_ready">Hazır olduğunda başla</string>
     <string name="rest_over">%1$d. sete hazır mısın?</string>
     <string name="rest_next_set">%1$d. set</string>
+
+    <!--
+      Faz 13 — koç karakteri.
+
+      Sadece PITCH/HIZ degil, bazi cumlelerin KELIME SECIMI de karaktere gore
+      degisiyor. UC KARAKTERE de HER YERDE ayri metin YAZILMADI, bilincli:
+      form duzeltmesi (yukarida) ve kurulum uyarilari HER KARAKTERDE AYNI
+      kaliyor cunku onlar bilgi/guvenlik tasiyor, kisilik degil. Karakter
+      farki en cok hissedilen 4 an icin yazildi: set basi/sonu, tempo,
+      kilometre tasi. Bkz. VoiceCoach.CoachCharacter.
+    -->
+    <string name="rest_over_stern">%1$d. set. Hazırsan başla.</string>
+    <string name="rest_over_calm">Dinlendin mi? %1$d. sete ne zaman hazırsan.</string>
+
+    <string name="voice_set_end_stern">Set bitti. %1$d tekrar, %2$d temiz. Devam!</string>
+    <string name="voice_set_end_normal">Set bitti: %1$d tekrar, %2$d temiz.</string>
+    <string name="voice_set_end_calm">Harika bir set: %1$d tekrar, %2$d tanesi tertemiz.</string>
+
+    <string name="voice_tempo_descend_stern">Aşağı!</string>
+    <string name="voice_tempo_descend_normal">İn.</string>
+    <string name="voice_tempo_descend_calm">Yavaşça in.</string>
+    <string name="voice_tempo_ascend_stern">Yukarı, güçlü!</string>
+    <string name="voice_tempo_ascend_normal">Kalk.</string>
+    <string name="voice_tempo_ascend_calm">Şimdi yukarı çık.</string>
+
+    <string name="voice_motivation_stern">%1$d tekrar! Durma.</string>
+    <string name="voice_motivation_normal">%1$d tekrar, iyi gidiyorsun.</string>
+    <string name="voice_motivation_calm">%1$d tekrar oldu, harikasın.</string>
+
+    <!-- Ayarlar — sesli koçluk bölümü. -->
+    <string name="voice_settings_title">Sesli koçluk</string>
+    <string name="voice_settings_character">Koç karakteri</string>
+    <string name="voice_character_stern">Sert Koç</string>
+    <string name="voice_character_stern_desc">Kısa, emir kipi, hızlı</string>
+    <string name="voice_character_normal">Normal</string>
+    <string name="voice_character_normal_desc">Dengeli</string>
+    <string name="voice_character_calm">Sakin</string>
+    <string name="voice_character_calm_desc">Yavaş, teşvik edici</string>
+    <string name="voice_settings_intensity">Talimat sıklığı</string>
+    <string name="voice_intensity_minimal">Az</string>
+    <string name="voice_intensity_minimal_desc">Yalnızca güvenlik ve sayım</string>
+    <string name="voice_intensity_normal">Normal</string>
+    <string name="voice_intensity_normal_desc">Form, kurulum, dinlenme, kilometre taşı</string>
+    <string name="voice_intensity_detailed">Detaylı</string>
+    <string name="voice_intensity_detailed_desc">Normal + tempo koçluğu, geri sayım</string>
+    <string name="voice_settings_system_voice">Sistem sesi</string>
+    <string name="voice_settings_system_voice_default">Varsayılan</string>
+    <string name="voice_settings_no_alt_voices">Bu cihazda başka Türkçe ses paketi bulunamadı.</string>
 
     <!--
       Hatalı tekrarın iskelet oynatıcısı.
@@ -71,10 +130,37 @@
     <string name="form_incomplete_return">Omuzlarını yere kadar indir.</string>
     <string name="form_feet_lift">Ayaklarını yerde tut.</string>
     <string name="form_too_fast_situp">Daha kontrollü kalk.</string>
+    <!--
+      Faz 14 — NECK_PULL. `warning_only: true` (situp.md): dusuk guvenli bir
+      olcume dayaniyor, tekrari GECERSIZ KILMAZ, yalnizca uyarir.
+    -->
+    <string name="form_neck_pull">Ensendeki ellerinle başını çekme, çeneni serbest bırak.</string>
     <!-- Squat form hatalari (squat.md feedback_tr). -->
     <string name="form_forward_lean">Göğsünü yukarı kaldır, çok öne eğiliyorsun.</string>
     <string name="form_heel_lift">Topuklarını yere bastır.</string>
     <string name="form_incomplete_extension">Yukarıda tam ayağa kalk.</string>
+
+    <!--
+      SEVERE varyantlar — Cue.Form.severity (bkz. FeedbackEngine.CorrectionSeverity).
+
+      Yalnizca esik CIDDI asildiginda kullanilir ("cok daha asagi in" vs
+      "biraz daha asagi in"); MILD durumda yukaridaki normal cumleler kalir.
+      Karakterden BAGIMSIZ: siddet bilgisi guvenlikle ilgili olabilir
+      (ornegin HIP_SAG), o yuzden karaktere gore YUMUSATILMAZ.
+    -->
+    <string name="form_hip_sag_severe">Kalçan çok düşük, hemen yukarı al.</string>
+    <string name="form_hip_pike_severe">Kalçan çok yüksek, düz bir hat yap.</string>
+    <string name="form_insufficient_depth_severe">Çok daha aşağı in.</string>
+    <string name="form_partial_lockout_severe">Kollarını tamamen aç.</string>
+    <string name="form_too_fast_severe">Çok hızlısın, ciddi şekilde yavaşla.</string>
+    <string name="form_insufficient_flexion_severe">Gövdeni çok daha fazla kaldır.</string>
+    <string name="form_incomplete_return_severe">Omuzların tamamen yere değmeli.</string>
+    <string name="form_feet_lift_severe">Ayakların ciddi şekilde kalkıyor, sıkıca yerde tut.</string>
+    <string name="form_too_fast_situp_severe">Çok hızlısın, ciddi şekilde yavaşla.</string>
+    <string name="form_forward_lean_severe">Çok fazla öne eğiliyorsun, hemen düzelt.</string>
+    <string name="form_heel_lift_severe">Topukların ciddi şekilde kalkıyor.</string>
+    <string name="form_incomplete_extension_severe">Yukarıda tamamen ayağa kalk.</string>
+    <string name="form_neck_pull_severe">Başını hiç çekme, boynun tamamen serbest kalsın.</string>
     <!-- Set kaydi — gelistirme araci (form esiklerini olcmek icin) -->
     <string name="recording_start">● Seti kaydet</string>
     <string name="recording_stop">■ Durdur (%1$d kare)</string>
@@ -98,6 +184,7 @@
     <string name="set_error_forward_lean">Öne eğilme: %1$d tekrar</string>
     <string name="set_error_heel_lift">Topuk kalkması: %1$d tekrar</string>
     <string name="set_error_extension">Tam kalkmama: %1$d tekrar</string>
+    <string name="set_error_neck_pull">Boyun çekme: %1$d tekrar</string>
     <string name="workout_finish">Bitir</string>
     <string name="workout_finish_set">Set bitir</string>
     <string name="workout_new_set">Yeni set</string>
@@ -136,6 +223,7 @@
     <string name="set_error_forward_lean_short">Öne eğilme</string>
     <string name="set_error_heel_lift_short">Topuk kalkması</string>
     <string name="set_error_extension_short">Tam kalkmama</string>
+    <string name="set_error_neck_pull_short">Boyun çekme</string>
 
     <string name="history_sets">%1$d set</string>
     <string name="history_empty">Henüz antrenman kaydın yok.
@@ -208,6 +296,17 @@ Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
     <string name="home_last_workout">Son: %1$s · %2$d tekrar</string>
     <string name="home_no_workout">Henüz antrenman yok</string>
     <string name="home_start">Başla</string>
+    <string name="home_streak_badge">🔥%1$d</string>
+    <string name="home_today_goal">BUGÜNKÜ HEDEF</string>
+    <string name="home_goal_of_target">/ %1$d tekrar hedefi</string>
+    <string name="home_stat_week_reps">BU HAFTA TEKRAR</string>
+    <string name="home_stat_streak">GÜN SERİ</string>
+    <string name="home_stat_best_day">EN İYİ GÜN</string>
+    <string name="home_stat_avg_duration">ORT. SÜRE</string>
+    <string name="home_today_program">BUGÜNÜN PROGRAMI</string>
+    <string name="home_edit_plan">Düzenle</string>
+    <string name="home_plan_row_scheduled">%1$d tekrar · %2$s</string>
+    <string name="home_plan_row_unscheduled">%1$d tekrar</string>
 
     <!-- Gunluk hedef diyalogu -->
     <string name="goal_dialog_title">Günlük hedef</string>
@@ -227,6 +326,8 @@ Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
     <!-- Antrenmanlar sekmesi -->
     <string name="workouts_history">Antrenman geçmişi</string>
     <string name="workouts_history_desc">Tamamladığın bütün antrenmanlar</string>
+    <string name="workouts_templates_title">Hazır program şablonları</string>
+    <string name="home_goal_progress_full">Bugün %1$d / %2$d tekrar</string>
 
     <!-- Istatistik -->
     <string name="stat_title">İstatistik</string>
@@ -300,9 +401,15 @@ Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
     <string name="schedule_planned_at">%1$s</string>
 
     <!-- Success -->
-    <string name="success_title">Antrenmanı tamamladın</string>
+    <string name="success_title">Harika iş!</string>
     <string name="success_subtitle">Bugünün programında ne varsa bitti. %1$d tekrar.</string>
+    <string name="success_subtitle_short">Setini tamamladın.</string>
     <string name="success_continue">Devam</string>
+    <string name="success_stat_reps">TEKRAR</string>
+    <string name="success_stat_duration">SÜRE</string>
+    <string name="success_stat_clean">TEMİZ</string>
+    <string name="success_share">PAYLAŞ</string>
+    <string name="success_finish">BİTİR</string>
 
     <!-- ==================== İstatistik (yeni tasarım) ==================== -->
 
@@ -386,4 +493,19 @@ Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
     <string name="workout_summary_errors">%1$d tekrarda form hatası</string>
     <string name="workout_summary_no_weight">Kalori tahmini için profiline kilonu ekle.</string>
     <string name="workout_summary_close">Kapat</string>
+    <string name="workout_summary_share">Paylaş</string>
+
+    <!-- B1 — hata dağılımı -->
+    <string name="error_distribution_title">Neyi düzeltmeliyim?</string>
+    <string name="error_distribution_subtitle">Son %1$d gün · %2$d tekrar</string>
+    <string name="error_distribution_top_label">En sık hatan</string>
+    <string name="error_distribution_top_body">Tekrarlarının %%%1$d\'inde</string>
+    <string name="error_distribution_breakdown">Hata dağılımı</string>
+    <string name="error_distribution_empty_title">Henüz hata kaydı yok</string>
+    <string name="error_distribution_empty_body">Bir antrenman tamamladığında burada dağılımını göreceksin.</string>
+
+    <!-- A1 — hatırlatma bildirimi -->
+    <string name="reminder_channel_name">Antrenman hatırlatmaları</string>
+    <string name="reminder_notification_title">AI Fitness Coach</string>
+    <string name="reminder_notification_body">Programında %1$s var</string>
 </resources>

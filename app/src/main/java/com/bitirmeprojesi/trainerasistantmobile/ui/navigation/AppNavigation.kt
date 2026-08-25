@@ -73,6 +73,18 @@ object Routes {
     const val FEED = "feed"
     const val WORKOUT_HISTORY = "workout/history"
 
+    // Yeni özellik ekranları — hepsi FEED'den açılan tekil (parametresiz) rotalar.
+    const val ERROR_DISTRIBUTION = "stats/errors"
+    const val BADGES = "stats/badges"
+    const val CALIBRATION = "settings/calibration"
+    const val MEASUREMENTS = "settings/measurements"
+    const val PROGRAM_TEMPLATES = "workout/templates"
+
+    private const val WORKOUT_SETUP_BASE = "workout/setup"
+    const val WORKOUT_SETUP = "$WORKOUT_SETUP_BASE/{exerciseId}"
+
+    fun workoutSetup(exerciseId: String) = "$WORKOUT_SETUP_BASE/$exerciseId"
+
     private const val WORKOUT_SESSION_BASE = "workout/session"
     const val WORKOUT_SESSION = "$WORKOUT_SESSION_BASE/{exerciseId}"
 
@@ -184,6 +196,15 @@ fun AppNavigation(
                     }
                 },
                 onBack = { navController.popBackStack() },
+                // Bkz. RegisterScreen.onLoginClick — ayni "Welcome'a kadar geri
+                // sar, Login'i ac" deseni: kod ekraninda tikanan (aslinda zaten
+                // hesabi olan) kullaniciya cikis yolu.
+                onLoginClick = {
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.WELCOME)
+                        launchSingleTop = true
+                    }
+                },
             )
         }
 
@@ -301,9 +322,61 @@ fun AppNavigation(
         // Ayri tutuldugunda ayni egzersiz listesi iki ekranda duruyordu.
         composable(Routes.FEED) {
             MainShell(
-                onStartWorkout = { id -> navController.navigate(Routes.workoutSession(id)) },
+                onStartWorkout = { id -> navController.navigate(Routes.workoutSetup(id)) },
                 onOpenHistory = { navController.navigate(Routes.WORKOUT_HISTORY) },
                 onLoggedOut = { navController.toWelcome() },
+                onOpenErrorDistribution = { navController.navigate(Routes.ERROR_DISTRIBUTION) },
+                onOpenBadges = { navController.navigate(Routes.BADGES) },
+                onOpenCalibration = { navController.navigate(Routes.CALIBRATION) },
+                onOpenMeasurements = { navController.navigate(Routes.MEASUREMENTS) },
+                onOpenTemplates = { navController.navigate(Routes.PROGRAM_TEMPLATES) },
+            )
+        }
+
+        composable(Routes.ERROR_DISTRIBUTION) {
+            com.bitirmeprojesi.trainerasistantmobile.ui.stats.ErrorDistributionScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.BADGES) {
+            com.bitirmeprojesi.trainerasistantmobile.ui.stats.BadgesScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.CALIBRATION) {
+            com.bitirmeprojesi.trainerasistantmobile.ui.settings.CalibrationScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.MEASUREMENTS) {
+            com.bitirmeprojesi.trainerasistantmobile.ui.settings.MeasurementsScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.PROGRAM_TEMPLATES) {
+            com.bitirmeprojesi.trainerasistantmobile.ui.workout.ProgramTemplatesScreen(
+                onBack = { navController.popBackStack() },
+                onApplied = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Routes.WORKOUT_SETUP,
+            arguments = listOf(navArgument("exerciseId") { type = NavType.StringType }),
+        ) { entry ->
+            val exerciseId = entry.arguments?.getString("exerciseId").orEmpty()
+            com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutSetupScreen(
+                exerciseId = exerciseId,
+                onProceed = {
+                    navController.navigate(Routes.workoutSession(exerciseId)) {
+                        popUpTo(Routes.WORKOUT_SETUP) { inclusive = true }
+                    }
+                },
+                onBack = { navController.popBackStack() },
             )
         }
 

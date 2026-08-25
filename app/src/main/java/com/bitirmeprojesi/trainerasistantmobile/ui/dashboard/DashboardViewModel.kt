@@ -15,6 +15,7 @@ import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanItem
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.UserRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.WorkoutRepository
+import com.bitirmeprojesi.trainerasistantmobile.reminder.ReminderCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -80,6 +81,7 @@ class DashboardViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val authRepository: AuthRepository,
     private val planRepository: PlanRepository,
+    private val reminderCoordinator: ReminderCoordinator,
 ) : ViewModel() {
 
     var loading by mutableStateOf(false)
@@ -142,8 +144,27 @@ class DashboardViewModel @Inject constructor(
     var savingPlan by mutableStateOf(false)
         private set
 
+    /** A1 — Ayarlar'daki anahtarin durumu. Varsayilan acik. */
+    var remindersEnabled by mutableStateOf(true)
+        private set
+
     init {
         refresh()
+        viewModelScope.launch {
+            reminderCoordinator.isEnabled().let { remindersEnabled = it }
+        }
+    }
+
+    /** A1 — Ayarlar'daki anahtar degistiginde cagrilir. */
+    fun updateRemindersEnabled(enabled: Boolean) {
+        remindersEnabled = enabled
+        viewModelScope.launch {
+            if (enabled) {
+                todayPlan?.let { reminderCoordinator.enable(it) } ?: reminderCoordinator.enable(PlanDay.empty(LocalDate.now()))
+            } else {
+                reminderCoordinator.disable()
+            }
+        }
     }
 
     fun refresh() {
@@ -186,6 +207,10 @@ class DashboardViewModel @Inject constructor(
                     // calissin diye bos programa duselim.
                     is ApiResult.Failure, is ApiResult.NetworkError -> PlanDay.empty(today)
                 }
+                // A1: uygulama her acildiginda hatirlatmalar guncel programa
+                // gore yeniden kurulur. Basarisiz olursa sessizce yutulur —
+                // bu arka plan bir kolayliktir, ekranin geri kalanini bloklamamali.
+                todayPlan?.let { plan -> reminderCoordinator.reschedule(plan) }
             }
 
             loading = false
@@ -207,6 +232,7 @@ class DashboardViewModel @Inject constructor(
             when (val result = planRepository.save(today, items)) {
                 is ApiResult.Success -> {
                     todayPlan = result.data
+                    reminderCoordinator.reschedule(result.data)
                     onSaved()
                 }
 

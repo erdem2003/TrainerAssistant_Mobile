@@ -29,8 +29,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 import com.bitirmeprojesi.trainerasistant.core.ml.PhaseClass
 import com.bitirmeprojesi.trainerasistant.core.pose.FormError
 import com.bitirmeprojesi.trainerasistant.core.pose.FormSeverity
@@ -211,7 +212,7 @@ private fun PhaseBadge(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
-            .background(FigmaColors.Surface.copy(alpha = 0.85f))
+            .background(NabizColors.Card.copy(alpha = 0.85f))
             .padding(horizontal = 22.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -219,7 +220,7 @@ private fun PhaseBadge(
         Text(
             text = label,
             color = accent,
-            fontFamily = MontserratAlternates,
+            fontFamily = NabizDisplay,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -229,7 +230,7 @@ private fun PhaseBadge(
             Text(
                 text = "%${(it * 100).toInt()}",
                 color = Color.White.copy(alpha = 0.7f),
-                fontFamily = MontserratAlternates,
+                fontFamily = NabizBody,
                 fontSize = 15.sp,
             )
         }
@@ -260,7 +261,7 @@ private fun RestPanel(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(Color.Black.copy(alpha = 0.65f))
+            .background(NabizColors.Card.copy(alpha = 0.92f))
             .padding(horizontal = 32.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -268,7 +269,7 @@ private fun RestPanel(
         Text(
             text = stringResource(R.string.rest_title),
             color = REST_ACCENT,
-            fontFamily = MontserratAlternates,
+            fontFamily = NabizDisplay,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -310,7 +311,7 @@ private fun RestPanel(
                         ceil(remainingSeconds).toInt(),
                     ),
                     color = Color.White,
-                    fontFamily = MontserratAlternates,
+                    fontFamily = NabizDisplay,
                     fontSize = 40.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -318,7 +319,7 @@ private fun RestPanel(
                 Text(
                     text = stringResource(R.string.rest_next_set, nextSetIndex),
                     color = REST_DONE,
-                    fontFamily = MontserratAlternates,
+                    fontFamily = NabizDisplay,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -333,6 +334,7 @@ private fun RestPanel(
                 stringResource(R.string.rest_next_set, nextSetIndex)
             },
             color = Color.White.copy(alpha = 0.75f),
+            fontFamily = NabizBody,
             fontSize = 16.sp,
             textAlign = TextAlign.Center,
         )
@@ -350,12 +352,12 @@ private fun RepCounter(count: Int, modifier: Modifier = Modifier) {
     Text(
         text = count.toString(),
         color = Color.White,
-        fontFamily = MontserratAlternates,
+        fontFamily = NabizDisplay,
         fontSize = 120.sp,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Black,
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black.copy(alpha = 0.55f))
+            .background(NabizColors.Card.copy(alpha = 0.85f))
             .padding(horizontal = 24.dp, vertical = 8.dp)
     )
 }
@@ -369,7 +371,7 @@ private fun CalibrationPanel(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.Black.copy(alpha = 0.75f))
+            .background(NabizColors.Card.copy(alpha = 0.9f))
             .padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -377,18 +379,21 @@ private fun CalibrationPanel(
         Text(
             text = stringResource(R.string.calibration_title),
             color = CALIBRATION_ACCENT,
+            fontFamily = NabizDisplay,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
         )
         Text(
             text = stringResource(R.string.calibration_instruction),
             color = Color.White,
+            fontFamily = NabizBody,
             fontSize = 19.sp,
             textAlign = TextAlign.Center,
         )
         Text(
             text = stringResource(R.string.calibration_progress, completed, target),
             color = Color.White.copy(alpha = 0.75f),
+            fontFamily = NabizBody,
             fontSize = 16.sp,
         )
     }
@@ -403,6 +408,7 @@ private fun RepHint(
     Text(
         text = stringResource(messageRes),
         color = Color.White,
+        fontFamily = NabizBody,
         fontSize = 18.sp,
         fontWeight = FontWeight.Medium,
         modifier = modifier
@@ -441,6 +447,7 @@ private fun messageFor(error: FormError): Int = when (error) {
     FormError.EXCESSIVE_FORWARD_LEAN -> R.string.form_forward_lean
     FormError.HEEL_LIFT -> R.string.form_heel_lift
     FormError.INCOMPLETE_EXTENSION -> R.string.form_incomplete_extension
+    FormError.NECK_PULL -> R.string.form_neck_pull
 }
 
 @StringRes
@@ -452,7 +459,7 @@ private fun hintFor(outcome: RepOutcome): Int = when (outcome) {
     RepOutcome.COUNTED -> R.string.rep_too_fast   // ulasilmaz: cagiran taraf eliyor
 }
 
-private val CALIBRATION_ACCENT = Color(0xFF7EC8FF)
+private val CALIBRATION_ACCENT = NabizColors.Cyan
 
 // Faz renkleri: yesil = tepede, turuncu = dipte, gri = sinav yapmiyor.
 private val PHASE_UP = Color(0xFF5BE07A)
@@ -463,7 +470,7 @@ private val HINT_RED = Color(0xFF8C1D18)
 
 // Dinlenme: mavi = suruyor, yesil = hazir. Yesil, faz rozetindeki "tepede"
 // yesiliyle ayni — ikisi de "iyi durumdasin" demek.
-private val REST_ACCENT = Color(0xFF7EC8FF)
+private val REST_ACCENT = NabizColors.Cyan
 private val REST_DONE = Color(0xFF5BE07A)
 private val REST_RING_SIZE = 148.dp
 private val REST_RING_STROKE = 10.dp

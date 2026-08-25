@@ -3,7 +3,9 @@ package com.bitirmeprojesi.trainerasistantmobile.di
 import android.content.Context
 import com.bitirmeprojesi.trainerasistantmobile.BuildConfig
 import com.bitirmeprojesi.trainerasistantmobile.data.local.TokenStore
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.AnalyticsFeatureApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.AuthApi
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.FeatureProfileApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.HealthApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.PlanApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.StatsApi
@@ -148,4 +150,16 @@ object NetworkModule {
     @Singleton
     fun provideHealthApi(retrofit: Retrofit): HealthApi =
         retrofit.create(HealthApi::class.java)
+
+    /** B1 hata dağılımı + A2 rozetler — `analytics-service`. */
+    @Provides
+    @Singleton
+    fun provideAnalyticsFeatureApi(retrofit: Retrofit): AnalyticsFeatureApi =
+        retrofit.create(AnalyticsFeatureApi::class.java)
+
+    /** B6 vücut ölçüsü + D1 kalibrasyon — `user-service`. */
+    @Provides
+    @Singleton
+    fun provideFeatureProfileApi(retrofit: Retrofit): FeatureProfileApi =
+        retrofit.create(FeatureProfileApi::class.java)
 }

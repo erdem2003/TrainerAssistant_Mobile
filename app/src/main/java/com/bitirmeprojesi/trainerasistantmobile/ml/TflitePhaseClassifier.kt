@@ -162,25 +162,34 @@ enum class ExerciseModel(
     val metaAsset: String,
 ) {
     PUSH_UP(WorkoutRecord.PUSH_UP, "pushup_classifier.tflite", "pushup_classifier_meta.json"),
-    SIT_UP(WorkoutRecord.SIT_UP, "situp_classifier.tflite", "situp_classifier_meta.json"),
 
     /**
-     * Squat.
+     * Sit-up.
      *
-     * ★ BU MODELIN DEGERI OLCULDU VE KANITLANMADI ★
-     * `evaluate.py squat`: ag %100, iki satirlik sabit esik de %100 — fark
-     * +0.0000. Karsilastirma AYIRT EDICI DEGIL cunku test kumesi yalnizca 3
-     * kayit (11 squat videosundan bolundu). Push-up'ta ayni olcum +%20.1
-     * gostermisti ve orada test kumesi 21 klipti.
-     *
-     * Model yine de baglandi cunku kural yoluyla AYNI sonucu veriyor (fark
-     * sifir) ve daha fazla video geldiginde yeniden egitilecek yer hazir olsun.
-     * Video sayisi artinca `evaluate.py squat` tekrar kosulmali; ag hala
-     * esigi yenmiyorsa BU SATIR SILINMELI — roadmap Phase 8 cikis kriteri
-     * bunu acikca soyluyor ve `of()` `null` donunce motor kural yoluna duser.
+     * ★ OLCULDU VE KANITLANDI ★ `evaluate.py situp`: baseline %92.7, ag %96.6,
+     * fark +%3.8, `n_test_sources=7` (esik: ≥5). Kalibrasyon bu yuzden
+     * atlaniyor — model kisiden bagimsiz zaten ogrendi.
      */
-    SQUAT(WorkoutRecord.SQUAT, "squat_classifier.tflite", "squat_classifier_meta.json"),
+    SIT_UP(WorkoutRecord.SIT_UP, "situp_classifier.tflite", "situp_classifier_meta.json"),
+
     ;
+    // ★ SQUAT BURADA YOK — BILINCLI ★
+    // Model EGITILDI (`trainer_ann/model_squat/`, asset'ler hala
+    // `assets/squat_classifier*` altinda duruyor) ama DEGERI OLCULUP
+    // KANITLANAMADI: `evaluate.py squat` agi %100, iki satirlik sabit esigi de
+    // %100 buldu — fark +0.0000, karsilastirma ayirt edici degil cunku test
+    // kumesi yalnizca 3 kayit (11 squat videosundan bolundu; esik ≥5).
+    //
+    // Once "kural yoluyla ayni sonucu veriyor, zarari yok" gerekcesiyle yine de
+    // baglanmisti — ama bunun BEDELI vardi: baglaninca `WorkoutSession`
+    // kalibrasyonu ATLAR (bkz. `WorkoutSession.kt` — model varsa kalibrasyon
+    // hic olmaz) ve squat kullanicisi HICBIR ZAMAN kisisel kalibrasyon
+    // deneyimi gormuyordu. Sinav/mekikte bu atlama olcumle KAZANILMISTI;
+    // squat'ta sadece VARSAYILMISTI. Roadmap Phase 8 cikis kriteri acikti:
+    // "ag esigi yenmiyorsa satir silinmeli" — silindi. Yeniden egitilip
+    // gercekten kanitlanirsa (`evaluate.py squat`, `n_test_sources ≥ 5` ve
+    // pozitif delta) buraya geri eklenebilir; asset dosyalari o gun icin
+    // duruyor.
 
     companion object {
         /**

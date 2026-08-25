@@ -15,7 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.runtime.Composable
@@ -26,8 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 
 /**
  * Antrenman ekraninin ust bari — Figma "Workout · Canli Antrenman".
@@ -66,22 +66,22 @@ fun WorkoutTopBar(
             modifier = Modifier
                 .size(44.dp)
                 .clip(RoundedCornerShape(13.dp))
-                .background(Color.Black.copy(alpha = 0.35f))
+                .background(NabizColors.Card.copy(alpha = 0.4f))
                 .clickable(onClick = onBack),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
+                imageVector = Icons.Filled.Close,
                 contentDescription = "Geri",
-                tint = FigmaColors.OnDark,
-                modifier = Modifier.size(14.dp),
+                tint = Color.White,
+                modifier = Modifier.size(16.dp),
             )
         }
 
         Text(
             text = formatElapsed(elapsedSeconds),
-            color = if (devMode) FigmaColors.Accent else FigmaColors.OnDark,
-            fontFamily = MontserratAlternates,
+            color = if (devMode) NabizColors.Accent else Color.White,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
             fontSize = 17.sp,
             modifier = Modifier
@@ -98,8 +98,8 @@ fun WorkoutTopBar(
                 .size(44.dp)
                 .clip(CircleShape)
                 .background(
-                    if (voiceEnabled) FigmaColors.Surface
-                    else Color.Black.copy(alpha = 0.35f)
+                    if (voiceEnabled) NabizColors.Accent
+                    else NabizColors.Card.copy(alpha = 0.4f)
                 )
                 .clickable(onClick = onToggleVoice),
             contentAlignment = Alignment.Center,
@@ -111,7 +111,7 @@ fun WorkoutTopBar(
                     Icons.AutoMirrored.Filled.VolumeOff
                 },
                 contentDescription = if (voiceEnabled) "Sesi kapat" else "Sesi aç",
-                tint = if (voiceEnabled) FigmaColors.Accent else FigmaColors.Muted,
+                tint = if (voiceEnabled) NabizColors.Background else NabizColors.Muted,
                 modifier = Modifier.size(20.dp),
             )
         }

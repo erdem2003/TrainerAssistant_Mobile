@@ -5,8 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bitirmeprojesi.trainerasistant.core.pose.PersonalCalibration
 import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.ApiResult
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.FeatureRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.UserRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.WorkoutRepository
@@ -32,6 +34,7 @@ class WorkoutUploadViewModel @Inject constructor(
     private val repository: WorkoutRepository,
     private val planRepository: PlanRepository,
     private val userRepository: UserRepository,
+    private val featureRepository: FeatureRepository,
 ) : ViewModel() {
 
     sealed interface UploadState {
@@ -194,6 +197,28 @@ class WorkoutUploadViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    /**
+     * D1 — oturumun kendi ürettiği kalibrasyonu saklamak için gönderir.
+     *
+     * ★ BU FONKSİYON EŞİĞİ DEĞİŞTİRMEZ ★
+     * `PersonalCalibration` zaten `WorkoutSession`'ın kendi rep sayımı için
+     * hesapladığı bir değer — burada yalnızca GÖZLEMLENİYOR ve sunucuya
+     * yazılıyor. Sonucu görmezden gelmek bilinçli: bu arka plan telemetrisi,
+     * antrenman akışını hiçbir şekilde bloklamamalı veya kesintiye
+     * uğratmamalı — sessizce başarısız olması, kullanıcının antrenmanını
+     * göstermemekten daha iyidir.
+     */
+    fun persistCalibration(exerciseId: String, calibration: PersonalCalibration) {
+        viewModelScope.launch {
+            val values = buildMap {
+                put("elbow_angle_top", calibration.elbowAngleTop)
+                put("elbow_angle_bottom", calibration.elbowAngleBottom)
+                calibration.neutralHipOffset?.let { put("neutral_hip_offset", it) }
+            }
+            featureRepository.setCalibration(exerciseId, calibration.repCount, values)
         }
     }
 }

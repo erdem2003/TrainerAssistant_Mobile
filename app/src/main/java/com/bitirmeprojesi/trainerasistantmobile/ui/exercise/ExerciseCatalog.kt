@@ -26,6 +26,13 @@ data class ExerciseOption(
     val descriptionRes: Int,
     /** Kurulum talimati — kullanicinin telefonu nereye koyacagini bilmesi icin. */
     val setupRes: Int,
+    /**
+     * Nabiz redesign — kurulum ekrani ve egzersiz kartinda kullanilan gercek
+     * fotograf. `null` olabilir (ör. squat — CV analizi TAM DESTEKLI, yalnizca
+     * bu fotograf henuz Figma'da tasarlanmadi): tuketen ekranlar bu durumda
+     * placeholder gostermeli.
+     */
+    val photoRes: Int? = null,
 )
 
 val EXERCISE_OPTIONS = listOf(
@@ -34,12 +41,14 @@ val EXERCISE_OPTIONS = listOf(
         titleRes = R.string.exercise_push_up,
         descriptionRes = R.string.exercise_push_up_desc,
         setupRes = R.string.exercise_side_setup,
+        photoRes = R.drawable.exercise_push_up,
     ),
     ExerciseOption(
         id = WorkoutRecord.SIT_UP,
         titleRes = R.string.exercise_sit_up,
         descriptionRes = R.string.exercise_sit_up_desc,
         setupRes = R.string.exercise_side_setup,
+        photoRes = R.drawable.exercise_sit_up,
     ),
     ExerciseOption(
         id = WorkoutRecord.SQUAT,

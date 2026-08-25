@@ -36,20 +36,22 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.WorkoutSummaryDto
 import com.bitirmeprojesi.trainerasistantmobile.ui.components.BackButton
 import com.bitirmeprojesi.trainerasistantmobile.ui.components.PillButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Antrenman gecmisi.
+ * Antrenman gecmisi — Nabız (Figma node 75:91).
  *
- * Her satir bir antrenman: tarih, tekrar/set sayisi ve HATALI TEKRAR SAYISI.
- * Son sutun bilincli — kullanici listeye bakip hangi antrenmanda zorlandigini
- * gorebilmeli, ayrintiya girmeden.
+ * Her satir bir antrenman: tarih, egzersiz, tekrar sayisi + sure. Sure
+ * `endedAt - startedAt`'tan turetiliyor (uc taraf da bitmemis bir antrenmanda
+ * `endedAt == null` olabilir, o zaman "—" gosterilir — uydurulmaz).
  */
 @Composable
 fun WorkoutHistoryScreen(
@@ -60,8 +62,6 @@ fun WorkoutHistoryScreen(
 ) {
     val listState = rememberLazyListState()
 
-    // Liste sonuna yaklasinca sonraki sayfayi iste. Esik 3 satir: kullanici
-    // dibe varmadan yukleme baslasin, bekleme hissedilmesin.
     val shouldLoadMore by remember {
         derivedStateOf {
             val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -75,14 +75,14 @@ fun WorkoutHistoryScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(FigmaColors.Background),
+            .background(NabizColors.Background),
     ) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = FigmaDimens.ScreenPadding,
-                end = FigmaDimens.ScreenPadding,
+                start = NabizDimens.ScreenPadding,
+                end = NabizDimens.ScreenPadding,
                 top = 36.dp,
                 bottom = 32.dp,
             ),
@@ -91,16 +91,16 @@ fun WorkoutHistoryScreen(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BackButton(onClick = onBack)
-                    Text(
-                        text = "Antrenman geçmişi",
-                        color = FigmaColors.OnDark,
-                        fontFamily = MontserratAlternates,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 18.sp,
-                        modifier = Modifier.padding(start = 14.dp),
-                    )
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    text = "Antrenman Geçmişi",
+                    color = NabizColors.OnDark,
+                    fontFamily = NabizDisplay,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 26.sp,
+                )
+                Spacer(Modifier.height(14.dp))
             }
 
             items(viewModel.items, key = { it.id }) { item ->
@@ -114,7 +114,7 @@ fun WorkoutHistoryScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(
-                            color = FigmaColors.OnDark,
+                            color = NabizColors.OnDark,
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(24.dp),
                         )
@@ -132,13 +132,13 @@ fun WorkoutHistoryScreen(
                 Column(
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .padding(horizontal = FigmaDimens.ScreenPadding),
+                        .padding(horizontal = NabizDimens.ScreenPadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = message,
-                        color = FigmaColors.OnDark,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.OnDark,
+                        fontFamily = NabizBody,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
                     )
@@ -155,38 +155,35 @@ private fun WorkoutRow(item: WorkoutSummaryDto, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(FigmaColors.Surface.copy(alpha = 0.45f))
+            .clip(RoundedCornerShape(NabizDimens.CardRadius))
+            .background(NabizColors.Card)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column {
             Text(
                 text = formatDate(item.startedAt),
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.MutedMore,
+                fontFamily = NabizBody,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-            )
-            Text(
-                text = "${item.totalReps} tekrar · ${item.totalSets} set",
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
                 fontSize = 12.sp,
             )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = exerciseLabel(item.exerciseId),
+                color = NabizColors.OnDark,
+                fontFamily = NabizBody,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+            )
         }
-
-        // Hatali tekrar sayisi. Sifirsa VURGU RENGI, varsa uyari rengi —
-        // listeye bakan kullanici hangi gun zorlandigini anlasin.
-        val hasErrors = item.repsWithErrors > 0
         Text(
-            text = if (hasErrors) "${item.repsWithErrors} hatalı" else "temiz",
-            color = if (hasErrors) FigmaColors.Error else FigmaColors.Accent,
-            fontFamily = MontserratAlternates,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
+            text = "${item.totalReps} tekrar · ${formatDuration(item.startedAt, item.endedAt)}",
+            color = NabizColors.MutedMore,
+            fontFamily = NabizBody,
+            fontSize = 12.sp,
         )
     }
 }
@@ -200,22 +197,28 @@ private fun EmptyState(modifier: Modifier = Modifier) {
     ) {
         Text(
             text = "Henüz antrenman yok",
-            color = FigmaColors.OnDark,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.OnDark,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
             fontSize = 17.sp,
         )
         Text(
             text = "İlk antrenmanını tamamladığında burada görünecek.",
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
         )
     }
 }
 
-private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM · HH:mm", Locale("tr"))
+private val dateFormatter = DateTimeFormatter.ofPattern("d MMM", Locale("tr"))
 
 private fun formatDate(epochMs: Long): String =
     dateFormatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+
+private fun formatDuration(startMs: Long, endMs: Long?): String {
+    if (endMs == null) return "—"
+    val minutes = ((endMs - startMs) / 1000).coerceAtLeast(0) / 60
+    return if (minutes == 0L) "<1dk" else "${minutes}dk"
+}

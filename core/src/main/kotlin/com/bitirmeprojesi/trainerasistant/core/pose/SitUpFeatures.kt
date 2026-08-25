@@ -38,6 +38,12 @@ data class SitUpFeatures(
      */
     val ankleY: Float? = null,
 
+    /**
+     * NOSE-omuz-kalca acisi — `NECK_PULL` hatasinin girdisi. `view_dependent`
+     * ve `dusuk guven` (bkz. `neckFlexion` KDoc'u); bu yuzden `warning_only`.
+     */
+    val neckFlexion: Float? = null,
+
     override val side: SideChoice? = null,
 ) : ExerciseFeatures {
 
@@ -87,6 +93,7 @@ class SitUpFeatureExtractor(
             torsoAngleVertical = frame.torsoAngleVertical(basis),
             kneeAngle = side?.let { frame.kneeAngle(it) },
             ankleY = frame.ankleY(basis),
+            neckFlexion = frame.neckFlexion(basis),
             side = side,
         )
         return last

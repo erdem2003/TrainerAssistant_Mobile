@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.bitirmeprojesi.trainerasistantmobile.R
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 
 /**
  * Su ekleme.
@@ -52,37 +52,37 @@ fun WaterDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(26.dp))
-                .background(FigmaColors.Surface)
+                .background(NabizColors.Card)
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = stringResource(R.string.water_title),
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.OnDark,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.Bold,
                 fontSize = 19.sp,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.water_subtitle),
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Muted,
+                fontFamily = NabizDisplay,
                 fontSize = 12.sp,
             )
 
             Spacer(Modifier.height(20.dp))
             Text(
                 text = stringResource(R.string.unit_ml, currentMl),
-                color = FigmaColors.Accent,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Accent,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.Bold,
                 fontSize = 40.sp,
             )
             Text(
                 text = stringResource(R.string.water_today),
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Muted,
+                fontFamily = NabizDisplay,
                 fontSize = 12.sp,
             )
 
@@ -93,15 +93,15 @@ fun WaterDialog(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(18.dp))
-                            .background(FigmaColors.Dark)
+                            .background(NabizColors.NavBackground)
                             .clickable(enabled = !saving) { onAdd(amount) }
                             .padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "+$amount",
-                            color = FigmaColors.OnDark,
-                            fontFamily = MontserratAlternates,
+                            color = NabizColors.OnDark,
+                            fontFamily = NabizDisplay,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
                         )
@@ -114,15 +114,15 @@ fun WaterDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(CircleShape)
-                    .background(FigmaColors.Accent)
+                    .background(NabizColors.Accent)
                     .clickable(onClick = onDismiss)
                     .padding(vertical = 15.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(R.string.water_done),
-                    color = FigmaColors.Background,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Background,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                 )
@@ -131,8 +131,8 @@ fun WaterDialog(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.water_reset),
-                color = FigmaColors.Error,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Error,
+                fontFamily = NabizDisplay,
                 fontSize = 12.sp,
                 modifier = Modifier
                     .clickable(enabled = !saving, onClick = onReset)

@@ -22,21 +22,38 @@ enum class FormError(
      * her tekrarda ayni seyi duymak koclugu gurultuye cevirir.
      */
     val cooldownSeconds: Float,
+    /**
+     * [FormFinding.magnitude] bu degeri asarsa uyari SEVERE sayilir (bkz.
+     * [com.bitirmeprojesi.trainerasistant.core.feedback.CorrectionSeverity]).
+     *
+     * BIRIM HATAYA GORE DEGISIR: `magnitude` esigin asilma miktari, esigin
+     * kendi birimiyle olculur — cogu derece, `TOO_FAST` saniye, kalca/topuk
+     * sapmalari govde-uzunlugu-normalize oran. `tuning_status: initial` —
+     * diger form esikleri gibi henuz gercek kullanici verisiyle dogrulanmadi;
+     * secilen deger genelde ilgili toleransin KENDISI KADAR FAZLADAN asim
+     * ("izin verilenin bir kati daha" = ciddi).
+     */
+    val severeMagnitudeThreshold: Float,
 ) {
-    /** Bel icin risk: kalca cokuyor. */
-    HIP_SAG(FormSeverity.SAFETY, 1, 4.0f),
+    /** Bel icin risk: kalca cokuyor. Tolerans 0.12 (govde birimi); bir kati daha. */
+    HIP_SAG(FormSeverity.SAFETY, 1, 4.0f, 0.12f),
 
-    /** Yeterince asagi inilmedi. */
-    INSUFFICIENT_DEPTH(FormSeverity.FORM, 2, 4.0f),
+    /** Yeterince asagi inilmedi. Derece cinsinden; ~15 derece "cok daha asagi in" sinirini isaretliyor. */
+    INSUFFICIENT_DEPTH(FormSeverity.FORM, 2, 4.0f, 15f),
 
-    /** Kalca yukarida: govde "V" seklinde. */
-    HIP_PIKE(FormSeverity.FORM, 3, 4.0f),
+    /** Kalca yukarida: govde "V" seklinde. Tolerans 0.12 (govde birimi); bir kati daha. */
+    HIP_PIKE(FormSeverity.FORM, 3, 4.0f, 0.12f),
 
-    /** Tepede kollar tam acilmadi. */
-    PARTIAL_LOCKOUT(FormSeverity.FORM, 4, 6.0f),
+    /** Tepede kollar tam acilmadi. Derece cinsinden. */
+    PARTIAL_LOCKOUT(FormSeverity.FORM, 4, 6.0f, 15f),
 
-    /** Inis kontrolsuz hizli. Sinav ve mekik PAYLASIYOR. */
-    TOO_FAST(FormSeverity.FORM, 5, 8.0f),
+    /**
+     * Inis kontrolsuz hizli. Sinav ve mekik PAYLASIYOR.
+     *
+     * Saniye cinsinden: taban tolerans ~0.45-0.5 sn, yarisi kadar fazladan
+     * kisalik (0.25 sn) "cok hizli" sayiliyor.
+     */
+    TOO_FAST(FormSeverity.FORM, 5, 8.0f, 0.25f),
 
     // --- Mekik (situp.md) ---------------------------------------------------
     //
@@ -44,19 +61,20 @@ enum class FormError(
     // "yetersiz govde kalkisi" ayni sey degil ve kullaniciya soylenen cumle de
     // farkli. Ortak enum degeri, iki egzersizin metinlerini birbirine baglardi.
 
-    /** Govde yeterince kalkmadi — kalca acisi yeterince kapanmadi. */
-    INSUFFICIENT_FLEXION(FormSeverity.FORM, 2, 4.0f),
+    /** Govde yeterince kalkmadi — kalca acisi yeterince kapanmadi. Derece cinsinden. */
+    INSUFFICIENT_FLEXION(FormSeverity.FORM, 2, 4.0f, 15f),
 
-    /** Omuzlar yere donmedi; tekrar yarim kaldi. */
-    INCOMPLETE_RETURN(FormSeverity.FORM, 4, 6.0f),
+    /** Omuzlar yere donmedi; tekrar yarim kaldi. Derece cinsinden. */
+    INCOMPLETE_RETURN(FormSeverity.FORM, 4, 6.0f, 15f),
 
     /**
      * Ayaklar yerden kalkti.
      *
      * Momentum gostergesi: karin yerine savrulma kullaniliyor. Yaralanma riski
-     * dogurmadigi icin FORM, ama tekrarin degerini dusuruyor.
+     * dogurmadigi icin FORM, ama tekrarin degerini dusuruyor. Tolerans 0.08
+     * (govde birimi); bir kati daha.
      */
-    FEET_LIFT(FormSeverity.FORM, 3, 6.0f),
+    FEET_LIFT(FormSeverity.FORM, 3, 6.0f, 0.08f),
 
     // --- Squat (squat.md) ---------------------------------------------------
     //
@@ -69,21 +87,35 @@ enum class FormError(
      * Govde asiri one egiliyor.
      *
      * `severity: safety` — bel icin gercek yaralanma riski, verimsizlik degil.
-     * Bu yuzden geri bildirim motorunda cooldown'i bypass edecek.
+     * Bu yuzden geri bildirim motorunda cooldown'i bypass edecek. Taban
+     * tolerans zaten genis (45 derece); severe icin fazladan 20 derece.
      */
-    EXCESSIVE_FORWARD_LEAN(FormSeverity.SAFETY, 1, 4.0f),
+    EXCESSIVE_FORWARD_LEAN(FormSeverity.SAFETY, 1, 4.0f, 20f),
 
     /**
      * Topuklar yerden kalkiyor.
      *
      * DUSUK ONCELIK VE UZUN COOLDOWN: topuk landmark'inin guveni dusuk
      * (`squat.md` bu yuzden genis esik veriyor). Yanlis pozitif olasiligi
-     * yuksek bir uyariyi sik tekrarlamak koclugu gurultuye cevirir.
+     * yuksek bir uyariyi sik tekrarlamak koclugu gurultuye cevirir. Tolerans
+     * 0.06 (govde birimi); bir kati daha.
      */
-    HEEL_LIFT(FormSeverity.FORM, 4, 8.0f),
+    HEEL_LIFT(FormSeverity.FORM, 4, 8.0f, 0.06f),
 
-    /** Tepede tam ayaga kalkilmadi. */
-    INCOMPLETE_EXTENSION(FormSeverity.FORM, 4, 6.0f),
+    /** Tepede tam ayaga kalkilmadi. Derece cinsinden. */
+    INCOMPLETE_EXTENSION(FormSeverity.FORM, 4, 6.0f, 15f),
+
+    /**
+     * Eller ensedeyken basi asagi/one cekmek — boyun icin risk.
+     *
+     * `severity: safety` AMA spec'te ayrica `warning_only: true` (situp.md):
+     * girdisi `neck_flexion` NOSE tabanli ve yan goruste dusuk guvenli —
+     * kisinin nereye baktigina hassas. Dusuk guvenli olcum uyari uretir, tekrari
+     * GECERSIZ KILMAZ; motor zaten form bulgularini sayima hic baglamiyor,
+     * bu ayrim icin ozel kod gerekmedi. Derece cinsinden; deger `tuning_status:
+     * initial`, henuz gercek veriyle olculmedi (diger tum esikler gibi).
+     */
+    NECK_PULL(FormSeverity.SAFETY, 1, 6.0f, 15f),
 }
 
 /**
@@ -146,6 +178,12 @@ val FormError.focusLandmarks: Set<LandmarkType>
 
         FormError.INCOMPLETE_EXTENSION -> setOf(
             LandmarkType.LEFT_KNEE, LandmarkType.RIGHT_KNEE,
+        )
+
+        // Boyun cekme: NOSE-omuz iliskisi olculuyor.
+        FormError.NECK_PULL -> setOf(
+            LandmarkType.NOSE,
+            LandmarkType.LEFT_SHOULDER, LandmarkType.RIGHT_SHOULDER,
         )
     }
 

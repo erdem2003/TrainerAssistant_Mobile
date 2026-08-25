@@ -53,33 +53,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitirmeprojesi.trainerasistantmobile.R
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaText
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.Urbanist
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 
 /**
- * Figma'daki dort kimlik ekraninin ortak parcalari.
+ * Paylasilan kimlik/genel bilesenler — Nabiz tokenlarina tasindi.
  *
- * Dordu de ayni iskeleti paylasiyor: koyu zemin + iki dekoratif isik lekesi,
- * sol ustte geri butonu, 30sp baslik, yuvarlak alanlar, beyaz pill buton,
- * altta vurgulu link. Tekrar yazmak yerine burada toplandi — bir olcu degisince
- * dort ekranda birden degissin diye.
+ * BU DOSYA ARTIK SADECE AUTH EKRANLARINA AIT DEGIL: auth ekranlari kendi
+ * `ui/auth/NabizAuthComponents.kt` bilesenlerini kullaniyor (izole, o gorev
+ * bu dosyaya dokunmadi). Ama workout/stats/settings ekranlarindaki bazi
+ * (`PillButton`, `BackButton` vb.) cagrilar HALA burasi — bu yuzden renk/font
+ * kimligi Nabiz'a cevrildi, boylece o ekranlardaki butonlar da tutarli olsun.
  */
 
-/**
- * Ekran zemini: koyu mor + iki radyal isik lekesi.
- *
- * NEDEN SVG DEGIL, COMPOSE GRADIENT:
- * Tasarimda bunlar iki buyuk elips (`Ellipse 1`, `Ellipse 2`) ve ikisi de duz
- * bir sekil degil, YUMUSAK GECISLI bir isik lekesi. Vektor olarak gomulmesi
- * gereken bir ikonografi degil; radyal gradient ayni gorunumu daha az dosyayla
- * ve olceklenebilir sekilde veriyor.
- *
- * Konumlar tasarimdan: ust leke sol-ust disina tasan 359dp'lik daire
- * (left -98, top -74), alt leke 488x437 (left -76, top 494).
- */
 @Composable
 fun AuthBackground(
     modifier: Modifier = Modifier,
@@ -88,23 +75,21 @@ fun AuthBackground(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(FigmaColors.Background),
+            .background(NabizColors.Background),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Ust-sol leke
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x4D6C5B8A), Color(0x00262135)),
+                    colors = listOf(Color(0x33C6FF3D), Color(0x000E0F14)),
                     center = Offset(x = size.width * 0.13f, y = size.height * 0.06f),
                     radius = size.minDimension * 0.72f,
                 ),
                 radius = size.minDimension * 0.72f,
                 center = Offset(x = size.width * 0.13f, y = size.height * 0.06f),
             )
-            // Alt leke
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x40584a75), Color(0x00262135)),
+                    colors = listOf(Color(0x2A3DE0FF), Color(0x000E0F14)),
                     center = Offset(x = size.width * 0.42f, y = size.height * 0.84f),
                     radius = size.minDimension * 0.85f,
                 ),
@@ -116,45 +101,35 @@ fun AuthBackground(
     }
 }
 
-/** 44x44, r=13, 1dp #D9D9D9 kenarlik — tasarimdan birebir. */
+/** 44x44, r=13, kenarlik — geometri korundu, renk Nabiz'a tasindi. */
 @Composable
 fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .size(FigmaDimens.BackButtonSize)
-            .clip(RoundedCornerShape(FigmaDimens.BackButtonRadius))
-            .border(1.dp, FigmaColors.Stroke, RoundedCornerShape(FigmaDimens.BackButtonRadius))
+            .size(44.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .border(1.dp, NabizColors.Faint, RoundedCornerShape(13.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
             contentDescription = "Geri",
-            tint = FigmaColors.OnDark,
+            tint = NabizColors.OnDark,
             modifier = Modifier.size(14.dp),
         )
     }
 }
 
-/**
- * Daire icinde fitness ikonu — Figma node 3:1338 (Login/Register) ve 3:1285
- * (Welcome).
- *
- * PNG dogrudan tasarimdan indirildi (`icons8-fitness-100 1`), yeniden cizilmedi.
- *
- * IKI FARKLI BOYUTTA KULLANILIYOR: kimlik ekranlarinda 47dp, Welcome'da 64dp.
- * Ic ikon disariyla ORANTILI olcekleniyor (tasarimda 24.4/46.7 ≈ 0.52); iki
- * boyutu ayri ayri yazmak, birini degistirince digerini unutmak demekti.
- */
 @Composable
 fun AppLogo(
     modifier: Modifier = Modifier,
-    size: Dp = FigmaDimens.LogoSize,
+    size: Dp = 47.dp,
 ) {
     Box(
         modifier = modifier
             .size(size)
-            .border(1.dp, FigmaColors.OnDark, CircleShape),
+            .border(1.dp, NabizColors.OnDark, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Image(
@@ -165,41 +140,36 @@ fun AppLogo(
     }
 }
 
-/** 30sp Montserrat Alternates Bold, satir yuksekligi 1.3, harf araligi -0.3. */
+/** 30sp Barlow Condensed Bold — geometri korundu, font/renk Nabiz'a tasindi. */
 @Composable
 fun AuthTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        color = FigmaColors.OnDark,
-        fontFamily = MontserratAlternates,
+        color = NabizColors.OnDark,
+        fontFamily = NabizDisplay,
         fontWeight = FontWeight.Bold,
-        fontSize = FigmaText.TitleSize,
-        lineHeight = FigmaText.TitleLineHeight,
-        letterSpacing = FigmaText.TitleTracking,
+        fontSize = 30.sp,
+        lineHeight = 39.sp,
+        letterSpacing = (-0.3).sp,
         modifier = modifier,
     )
 }
 
-/**
- * Baslik altindaki aciklama metni — 13sp Montserrat Alternates,
- * rgba(255,255,255,0.64), satir yuksekligi 1.5.
- * (OTP ve parola sifirlama ekranlarinda var, giris/kayitta yok.)
- */
 @Composable
 fun AuthBodyText(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        color = FigmaColors.Muted,
-        fontFamily = MontserratAlternates,
+        color = NabizColors.Muted,
+        fontFamily = NabizBody,
         fontWeight = FontWeight.Normal,
-        fontSize = FigmaText.BodySize,
-        lineHeight = FigmaText.BodyLineHeight,
+        fontSize = 13.sp,
+        lineHeight = 19.5.sp,
         modifier = modifier.fillMaxWidth(),
     )
 }
 
 /**
- * Yuvarlak input — h=56, r=27.5, dolgu #494358.
+ * Yuvarlak input — h=56, r=27.5, dolgu Nabiz kart rengi.
  *
  * `BasicTextField` kullaniliyor, Material `TextField` degil: Material'in kendi
  * dolgu, alt cizgi ve etiket davranisi tasarima uymuyor ve hepsini bastirmak,
@@ -221,9 +191,9 @@ fun FigmaTextField(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(FigmaDimens.FieldHeight)
-            .clip(RoundedCornerShape(FigmaDimens.FieldRadius))
-            .background(FigmaColors.Surface),
+            .height(56.dp)
+            .clip(RoundedCornerShape(27.5.dp))
+            .background(NabizColors.Card),
         contentAlignment = Alignment.CenterStart,
     ) {
         BasicTextField(
@@ -232,12 +202,12 @@ fun FigmaTextField(
             enabled = enabled,
             singleLine = true,
             textStyle = LocalTextStyle.current.copy(
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.OnDark,
+                fontFamily = NabizBody,
                 fontWeight = FontWeight.Medium,
-                fontSize = FigmaText.PlaceholderSize,
+                fontSize = 13.sp,
             ),
-            cursorBrush = SolidColor(FigmaColors.OnDark),
+            cursorBrush = SolidColor(NabizColors.OnDark),
             visualTransformation = if (hideText) {
                 PasswordVisualTransformation()
             } else {
@@ -251,10 +221,10 @@ fun FigmaTextField(
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        color = FigmaColors.Placeholder,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.MutedMore,
+                        fontFamily = NabizBody,
                         fontWeight = FontWeight.Medium,
-                        fontSize = FigmaText.PlaceholderSize,
+                        fontSize = 13.sp,
                     )
                 }
                 inner()
@@ -265,7 +235,7 @@ fun FigmaTextField(
             Icon(
                 imageVector = if (revealed) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
                 contentDescription = if (revealed) "Parolayı gizle" else "Parolayı göster",
-                tint = FigmaColors.Placeholder,
+                tint = NabizColors.MutedMore,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .padding(end = 18.dp)
@@ -277,16 +247,14 @@ fun FigmaTextField(
 }
 
 /**
- * Buton bicimleri — ikisi de tasarimda VAR, ucuncusu uydurulmadi.
+ * Buton bicimleri.
  *
- * [Primary]  beyaz zemin, #1E232C kenarlik ve metin. Login/Register/Verify/
- *            Send Code/Reset Password butonlari ve Welcome'daki "Register".
- * [Secondary] #494358 zemin, kenarliksiz, beyaz metin. Yalnizca Welcome
- *            ekranindaki "Login" butonu (node 3:1282).
+ * [Primary]   lime zemin, koyu metin — birincil eylem.
+ * [Secondary] kart zemin, beyaz metin — ikincil eylem.
  */
 enum class PillButtonStyle { Primary, Secondary }
 
-/** Pill buton — h=56, r=27.5, metin 15sp Montserrat Alternates SemiBold. */
+/** Pill buton — h=56, r=27.5, metin 15sp Nabiz Body SemiBold. */
 @Composable
 fun PillButton(
     text: String,
@@ -298,31 +266,18 @@ fun PillButton(
 ) {
     val primary = style == PillButtonStyle.Primary
     val containerColor = when {
-        !primary -> FigmaColors.Surface
-        enabled -> FigmaColors.OnDark
-        else -> FigmaColors.OnDark.copy(alpha = 0.55f)
+        !primary -> NabizColors.Card
+        enabled -> NabizColors.Accent
+        else -> NabizColors.Accent.copy(alpha = 0.55f)
     }
-    val contentColor = if (primary) FigmaColors.Dark else FigmaColors.OnDark
+    val contentColor = if (primary) NabizColors.Background else NabizColors.OnDark
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(FigmaDimens.FieldHeight)
-            .clip(RoundedCornerShape(FigmaDimens.FieldRadius))
+            .height(56.dp)
+            .clip(RoundedCornerShape(27.5.dp))
             .background(containerColor)
-            // Ikincil butonda tasarimda kenarlik YOK; saydam bir kenarlik
-            // cizmek yerine modifier hic eklenmiyor.
-            .then(
-                if (primary) {
-                    Modifier.border(
-                        1.dp,
-                        FigmaColors.Dark,
-                        RoundedCornerShape(FigmaDimens.FieldRadius),
-                    )
-                } else {
-                    Modifier
-                }
-            )
             .clickable(enabled = enabled && !loading, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -336,17 +291,16 @@ fun PillButton(
             Text(
                 text = text,
                 color = contentColor,
-                fontFamily = MontserratAlternates,
+                fontFamily = NabizBody,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = FigmaText.ButtonSize,
+                fontSize = 15.sp,
             )
         }
     }
 }
 
 /**
- * Alt metin: duz kisim beyaz, vurgulu kisim #F5F3BC ve tiklanabilir.
- * ("Don't have an account? Register Now" / "Didn't received code? Resend")
+ * Alt metin: duz kisim beyaz, vurgulu kisim lime ve tiklanabilir.
  */
 @Composable
 fun FooterLink(
@@ -362,17 +316,17 @@ fun FooterLink(
     ) {
         Text(
             text = prefix,
-            color = FigmaColors.OnDark,
-            fontFamily = Urbanist,
+            color = NabizColors.OnDark,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.Medium,
-            fontSize = FigmaText.FooterSize,
+            fontSize = 15.sp,
         )
         Text(
             text = action,
-            color = FigmaColors.Accent,
-            fontFamily = Urbanist,
+            color = NabizColors.Accent,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.Bold,
-            fontSize = FigmaText.FooterSize,
+            fontSize = 15.sp,
             modifier = Modifier.clickable(onClick = onClick),
         )
     }
@@ -383,16 +337,15 @@ fun FooterLink(
  *
  * Tasarimda hata durumu CIZILMEMIS — ama backend kritik yolda (ADR 0009) ve
  * her cagri basarisiz olabilir. Kullaniciya ne oldugunu soylememek, ekranin
- * sessizce tepkisiz kalmasi demek olurdu. Tasarimin diline uyacak sekilde
- * sade tutuldu.
+ * sessizce tepkisiz kalmasi demek olurdu.
  */
 @Composable
 fun ErrorText(message: String?, modifier: Modifier = Modifier) {
     if (message == null) return
     Text(
         text = message,
-        color = FigmaColors.Error,
-        fontFamily = Urbanist,
+        color = NabizColors.Error,
+        fontFamily = NabizBody,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         textAlign = TextAlign.Start,
@@ -401,23 +354,19 @@ fun ErrorText(message: String?, modifier: Modifier = Modifier) {
 }
 
 /**
- * Kod giris satiri — Figma node 3:1407.
+ * Kod giris satiri.
  *
  * ★ TASARIMDAN BILINCLI SAPMA ★
- * Tasarimda DORT kutu var (70dp genislik, 17dp aralik). Sunucu ALTI haneli kod
- * uretiyor (`secrets.randbelow`, auth-service `codes.py`). Dort haneye dusurmek
- * olasilik uzayini 10.000'e indirirdi; alti hane guvenlik tarafinda kaliyor ve
- * degisen yalnizca kutu genisligi oluyor.
- *
- * Satir genisligi tasarimdakiyle AYNI (331dp): 6*46 + 5*10 = 326. Yukseklik,
- * yaricap, dolgu ve kenarlik rengi birebir korundu.
+ * Tasarimda DORT kutu var. Sunucu ALTI haneli kod uretiyor (`secrets.randbelow`,
+ * auth-service `codes.py`). Dort haneye dusurmek olasilik uzayini 10.000'e
+ * indirirdi; alti hane guvenlik tarafinda kaliyor ve degisen yalnizca kutu
+ * genisligi oluyor.
  *
  * TEK GIZLI ALAN, ALTI GORSEL KUTU:
  * Kutu basina ayri `TextField` koymak, odagin elle tasinmasini, geri silmede
  * onceki kutuya donmeyi ve yapistirmanin bolunmesini elle yazmayi gerektirir —
  * hepsi hataya acik. Bunun yerine tek bir seffaf `BasicTextField` satirin
- * uzerini kapliyor; kutular yalnizca o alanin degerini gosteriyor. Yapistirma,
- * silme ve klavye davranisi bedava geliyor.
+ * uzerini kapliyor; kutular yalnizca o alanin degerini gosteriyor.
  */
 @Composable
 fun OtpRow(
@@ -430,15 +379,13 @@ fun OtpRow(
     val focusRequester = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
 
-    // Ekran acilir acilmaz klavye gelsin: kullanicinin ilk isi zaten kodu girmek.
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     Box(modifier = modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(FigmaDimens.OtpGap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             repeat(length) { index ->
                 OtpBox(
                     digit = code.getOrNull(index)?.toString().orEmpty(),
-                    // Imlecin bulundugu kutu, dolu kutular gibi vurgulanir.
                     focused = hasFocus && index == code.length.coerceAtMost(length - 1),
                 )
             }
@@ -450,7 +397,6 @@ fun OtpRow(
             enabled = enabled,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-            // Metin ve imlec saydam: gorunen sey kutulardaki rakamlar.
             textStyle = LocalTextStyle.current.copy(color = Color.Transparent),
             cursorBrush = SolidColor(Color.Transparent),
             modifier = Modifier
@@ -461,22 +407,18 @@ fun OtpRow(
     }
 }
 
-/** OTP kutusu — h=60, r=8, dolgu #494358, dolu/odakli olanlarda beyaz kenarlik. */
+/** OTP kutusu — h=60, r=8, dolgu Nabiz kart rengi, dolu/odakli olanlarda beyaz kenarlik. */
 @Composable
 private fun OtpBox(digit: String, focused: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .width(FigmaDimens.OtpBoxWidth)
-            .height(FigmaDimens.OtpBoxHeight)
-            .clip(RoundedCornerShape(FigmaDimens.OtpBoxRadius))
-            .background(FigmaColors.Surface)
+            .width(46.dp)
+            .height(60.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(NabizColors.Card)
             .then(
                 if (digit.isNotEmpty() || focused) {
-                    Modifier.border(
-                        1.dp,
-                        FigmaColors.OnDark,
-                        RoundedCornerShape(FigmaDimens.OtpBoxRadius),
-                    )
+                    Modifier.border(1.dp, NabizColors.OnDark, RoundedCornerShape(8.dp))
                 } else {
                     Modifier
                 }
@@ -485,10 +427,10 @@ private fun OtpBox(digit: String, focused: Boolean, modifier: Modifier = Modifie
     ) {
         Text(
             text = digit,
-            color = FigmaColors.OnDark,
-            fontFamily = Urbanist,
+            color = NabizColors.OnDark,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.Bold,
-            fontSize = FigmaText.OtpDigitSize,
+            fontSize = 22.sp,
         )
     }
 }

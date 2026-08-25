@@ -1,30 +1,21 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.components
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,25 +23,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.OnboardingColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.OnboardingDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.OnboardingText
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 
 /**
- * Onboarding ekranlarinin ortak parcalari — Figma Step1-3.
+ * Onboarding ekranlarinin ortak parcalari — Nabiz redesign (Figma node
+ * 74:8-74:160, sayfa "07 · Redesign — Nabiz").
  *
- * Uc ekran da ayni iskeleti paylasiyor: ustte ilerleme cubugu, ortada 24sp
- * baslik, altta geri + "Next". Tekrar yazmak yerine burada toplandi.
+ * Bes ekran da ayni iskeleti paylasiyor: ust noktali ilerleme + geri oku,
+ * sabit-konumlu baslik, ekrana ozel govde, altta sabit CTA. Konumlar Figma'dan
+ * BIREBIR (tum ekranlarda ayni y): ilerleme y=55, geri oku y=78-98, baslik
+ * y=130, CTA y=780 yukseklik 56 (852 cerceve - 780 - 56 = 16dp alt bosluk).
  */
 
-/**
- * Ustteki ilerleme gostergesi.
- *
- * Tasarimda UC segment var; akista DORT adim oldugu icin sayi parametre.
- * (Dorduncu adim, Figma'da karsiligi olmayan yas/cinsiyet adimi — tasarim
- * cizildiginde bu alanlar istenmemisti.)
- */
+/** Ust noktali ilerleme — Figma "Dot" node'lari, 28x4 r=2, aralik 8. */
 @Composable
 fun StepProgress(
     currentStep: Int,
@@ -59,220 +46,113 @@ fun StepProgress(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(OnboardingDimens.ProgressGap),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         repeat(totalSteps) { index ->
             Box(
                 modifier = Modifier
-                    .width(OnboardingDimens.ProgressSegmentWidth)
-                    .height(OnboardingDimens.ProgressSegmentHeight)
-                    .clip(RoundedCornerShape(51.dp))
+                    .width(28.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
                     .background(
-                        // Tamamlananlar da koyu kaliyor: yalnizca "su an
-                        // buradasin" degil, "buraya kadar geldin" de gorunsun.
-                        if (index <= currentStep) {
-                            OnboardingColors.Primary
-                        } else {
-                            OnboardingColors.ProgressInactive
-                        }
+                        if (index <= currentStep) NabizColors.Accent else NabizColors.OnDark.copy(alpha = 0.15f)
                     ),
             )
         }
     }
 }
 
-/** 24sp Montserrat Alternates SemiBold, ortalanmis, satir yuksekligi 1.212. */
+/** Ekran iskeleti — zemin + ilerleme + geri oku. Icerik ve CTA'yi ekran kendi konumlandırır. */
+@Composable
+fun OnboardingScaffold(
+    currentStep: Int,
+    totalSteps: Int,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(NabizColors.Background),
+    ) {
+        StepProgress(
+            currentStep = currentStep,
+            totalSteps = totalSteps,
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset(y = 55.dp),
+        )
+
+        if (onBack != null) {
+            Text(
+                text = "‹",
+                color = NabizColors.OnDark.copy(alpha = 0.7f),
+                fontFamily = NabizBody,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                modifier = Modifier
+                    .offset(x = 20.dp, y = 78.dp)
+                    .clickable(onClick = onBack),
+            )
+        }
+
+        content()
+    }
+}
+
+/** 32sp Barlow Condensed Black, sola dayali — Figma tum adimlarda ayni konum/stil. */
 @Composable
 fun OnboardingTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        color = OnboardingColors.Primary,
-        fontFamily = MontserratAlternates,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = OnboardingText.TitleSize,
-        lineHeight = OnboardingText.TitleLineHeight,
-        textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth(),
-    )
-}
-
-/** Baslik altindaki aciklama — Step3'te var (node 3:1599). */
-@Composable
-fun OnboardingSubtitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        color = OnboardingColors.Muted,
-        fontFamily = MontserratAlternates,
-        fontWeight = FontWeight.Medium,
-        fontSize = OnboardingText.BodySize,
-        lineHeight = 20.sp,
-        textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth(),
-    )
-}
-
-/**
- * Iki secenekli pill secici — Figma node 3:1465 (kg/lb, cm/inches).
- *
- * Secili kutu ANIMASYONLA kayiyor. Tasarim statik bir kare ama iki durum
- * arasinda ani sicrama, hangi secenegin secildigini bir an icin belirsiz
- * birakir; kayma hareketin yonunu gosteriyor.
- *
- * Cinsiyet adiminda da AYNI bilesen kullaniliyor (o ekranin tasarimi yok);
- * boylece Figma'da olmayan ekran, olanlarin diliyle konusuyor.
- */
-@Composable
-fun <T> SegmentedToggle(
-    options: List<T>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    label: (T) -> String,
-    modifier: Modifier = Modifier,
-) {
-    val selectedIndex = options.indexOf(selected).coerceAtLeast(0)
-    // Dis kutunun ic genisligi 2dp kenarlik payi dusulerek boluntuluyor.
-    val thumbWidth = (OnboardingDimens.ToggleWidth - 8.dp) / options.size
-    val thumbOffset by animateDpAsState(
-        targetValue = 4.dp + thumbWidth * selectedIndex,
-        label = "toggle-thumb",
-    )
-
-    Box(
+        color = NabizColors.OnDark,
+        fontFamily = NabizDisplay,
+        fontWeight = FontWeight.Black,
+        fontSize = 32.sp,
+        lineHeight = 34.sp,
         modifier = modifier
-            .width(OnboardingDimens.ToggleWidth)
-            .height(OnboardingDimens.ToggleHeight)
-            .clip(RoundedCornerShape(OnboardingDimens.ToggleRadius))
-            .border(
-                1.dp,
-                OnboardingColors.Stroke,
-                RoundedCornerShape(OnboardingDimens.ToggleRadius),
-            ),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffset)
-                .width(thumbWidth)
-                .height(OnboardingDimens.ToggleThumbHeight)
-                .clip(RoundedCornerShape(OnboardingDimens.ToggleRadius))
-                .background(OnboardingColors.Primary),
-        )
-
-        Row(Modifier.fillMaxSize()) {
-            options.forEachIndexed { index, option ->
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .clickable { onSelect(option) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label(option),
-                        color = if (index == selectedIndex) {
-                            OnboardingColors.OnPrimary
-                        } else {
-                            OnboardingColors.Stroke
-                        },
-                        fontFamily = MontserratAlternates,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = OnboardingText.ToggleSize,
-                    )
-                }
-            }
-        }
-    }
+            .offset(x = 24.dp, y = 130.dp)
+            .width(320.dp),
+    )
 }
 
 /**
- * Alt kisim: geri butonu + "Next".
- *
- * Geri butonu ILK ADIMDA GORUNMEZ ama yeri korunur (`Spacer`): aksi hâlde
- * "Next" butonu ilk adimda saga kayar, ikinci adimda yerine oturur ve gecis
- * sicrama gibi gorunur.
+ * Alt sabit CTA — Figma "CTA" node, 345x56 r=14, y=780. Genislik ekran
+ * kenarindan 24dp icerde kaldigi icin cagiran tarafta `align(BottomCenter)` +
+ * `padding(horizontal = 24.dp, vertical = 16.dp)` ile kullanilmali.
  */
 @Composable
-fun OnboardingActions(
-    onNext: () -> Unit,
-    onBack: (() -> Unit)?,
-    nextLabel: String,
+fun OnboardingCta(
+    label: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    nextEnabled: Boolean = true,
+    enabled: Boolean = true,
     loading: Boolean = false,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (enabled) NabizColors.Accent else NabizColors.Accent.copy(alpha = 0.4f))
+            .clickable(enabled = enabled && !loading, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        if (onBack != null) {
-            Box(
-                modifier = Modifier
-                    .size(OnboardingDimens.BackButtonSize)
-                    .clip(RoundedCornerShape(OnboardingDimens.NextButtonRadius))
-                    .border(
-                        1.dp,
-                        OnboardingColors.Stroke,
-                        RoundedCornerShape(OnboardingDimens.NextButtonRadius),
-                    )
-                    .clickable(enabled = !loading, onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
-                    contentDescription = "Geri",
-                    tint = OnboardingColors.Primary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+        if (loading) {
+            CircularProgressIndicator(
+                color = NabizColors.Background,
+                strokeWidth = 2.dp,
+                modifier = Modifier.height(22.dp).width(22.dp),
+            )
         } else {
-            Spacer(Modifier.size(OnboardingDimens.BackButtonSize))
-        }
-
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(OnboardingDimens.ButtonHeight)
-                .clip(RoundedCornerShape(OnboardingDimens.NextButtonRadius))
-                .background(
-                    if (nextEnabled) {
-                        OnboardingColors.Primary
-                    } else {
-                        OnboardingColors.Primary.copy(alpha = 0.4f)
-                    }
-                )
-                .clickable(enabled = nextEnabled && !loading, onClick = onNext),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (loading) {
-                CircularProgressIndicator(
-                    color = OnboardingColors.OnPrimary,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(26.dp),
-                )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = nextLabel,
-                        color = OnboardingColors.OnPrimary,
-                        fontFamily = MontserratAlternates,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = OnboardingText.ButtonSize,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    // Tasarimdaki uc soluklasan ok (node 3:1510).
-                    repeat(3) { index ->
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                            contentDescription = null,
-                            tint = OnboardingColors.OnPrimary.copy(
-                                alpha = 1f - index * 0.3f,
-                            ),
-                            modifier = Modifier.size(11.dp),
-                        )
-                    }
-                }
-            }
+            Text(
+                text = label,
+                color = NabizColors.Background,
+                fontFamily = NabizDisplay,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 16.sp,
+            )
         }
     }
 }
@@ -283,51 +163,13 @@ fun OnboardingError(message: String?, modifier: Modifier = Modifier) {
     if (message == null) return
     Text(
         text = message,
-        color = OnboardingColors.Error,
-        fontFamily = MontserratAlternates,
+        color = NabizColors.Error,
+        fontFamily = NabizBody,
         fontWeight = FontWeight.Medium,
-        fontSize = OnboardingText.BodySize,
+        fontSize = 13.sp,
         textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth(),
-    )
-}
-
-/** Ekran iskeleti: zemin + ilerleme + icerik + alt butonlar. */
-@Composable
-fun OnboardingScaffold(
-    currentStep: Int,
-    totalSteps: Int,
-    onNext: () -> Unit,
-    onBack: (() -> Unit)?,
-    nextLabel: String,
-    modifier: Modifier = Modifier,
-    nextEnabled: Boolean = true,
-    loading: Boolean = false,
-    error: String? = null,
-    content: @Composable () -> Unit,
-) {
-    Column(
         modifier = modifier
-            .fillMaxSize()
-            .background(OnboardingColors.Background)
-            .padding(horizontal = 19.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.height(83.dp))
-        StepProgress(currentStep = currentStep, totalSteps = totalSteps)
-
-        Spacer(Modifier.height(30.dp))
-        content()
-
-        Spacer(Modifier.weight(1f))
-        OnboardingError(error, Modifier.padding(bottom = 12.dp))
-        OnboardingActions(
-            onNext = onNext,
-            onBack = onBack,
-            nextLabel = nextLabel,
-            nextEnabled = nextEnabled,
-            loading = loading,
-        )
-        Spacer(Modifier.height(50.dp))
-    }
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+    )
 }

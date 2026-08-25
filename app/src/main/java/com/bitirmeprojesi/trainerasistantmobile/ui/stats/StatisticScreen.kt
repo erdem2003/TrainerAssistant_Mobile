@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -42,23 +43,22 @@ import com.bitirmeprojesi.trainerasistant.core.progress.PersonalRecords
 import com.bitirmeprojesi.trainerasistant.core.progress.SleepInsight
 import com.bitirmeprojesi.trainerasistantmobile.R
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Istatistik sekmesi — referans tasarim (Figma 1:510).
+ * Istatistik sekmesi — Nabiz redesign (Figma node 48:2).
  *
- * ★ TEMA SCHEDULE'IN TERSI ★
- * Schedule'da ust koyu / alt acik; burada ust ACIK / alt KOYU. Referans
- * tasarimin kendi tercihi ve oldugu gibi uygulaniyor. Renkler [StatColors]
- * altinda yerel tutuluyor — `FigmaColors` uygulamanin koyu paletini tanimliyor
- * ve buraya ait acik tonlari oraya koymak baska ekranlara sizmalarina davetiye
- * olurdu.
+ * ★ TEK KATMANLI KOYU ZEMIN ★
+ * Onceki surumde acik ust / koyu alt iki tonlu bir panel vardi (eski referans
+ * tasarimin kendi tercihiydi). Nabiz'da TUM ekranlar tek bir koyu zeminde
+ * (`NabizColors.Background`) duruyor, bu yuzden o ikili panel kaldirildi.
  *
  * ★ OLCULEN ILE TAHMIN EDILEN AYRI ★
  * Tekrar, set, sure ve temiz tekrar orani DOGRUDAN sayilmis veri. Kalori bir
@@ -69,6 +69,8 @@ import kotlin.math.roundToInt
 fun StatisticScreen(
     modifier: Modifier = Modifier,
     viewModel: StatisticsViewModel = hiltViewModel(),
+    onOpenErrorDistribution: () -> Unit = {},
+    onOpenBadges: () -> Unit = {},
 ) {
     LaunchedEffect(Unit) { viewModel.refresh() }
 
@@ -104,183 +106,174 @@ fun StatisticScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(StatColors.Top)
-            .verticalScroll(rememberScrollState()),
+            .background(NabizColors.Background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = NabizDimens.ScreenPadding),
     ) {
-        // --- Acik ust bolum ---
-        Column(Modifier.padding(horizontal = FigmaDimens.ScreenPadding)) {
-            Spacer(Modifier.height(28.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = formatToday(today),
-                        color = StatColors.MutedOnTop,
-                        fontFamily = MontserratAlternates,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.stat_title_long),
-                        color = StatColors.OnTop,
-                        fontFamily = MontserratAlternates,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 30.sp,
-                        lineHeight = 36.sp,
-                    )
-                }
-                AverageBadge(
-                    label = stringResource(viewModel.period.averageLabelRes()),
-                    calories = viewModel.averageCalories,
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
-            PeriodSelector(
-                selected = viewModel.period,
-                onSelect = viewModel::selectPeriod,
-            )
-            Spacer(Modifier.height(22.dp))
-        }
-
-        // --- Koyu panel ---
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
-                .background(FigmaColors.Background)
-                .padding(horizontal = 18.dp),
+        Spacer(Modifier.height(28.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
         ) {
-            Spacer(Modifier.height(14.dp))
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .width(72.dp)
-                    .height(5.dp)
-                    .clip(CircleShape)
-                    .background(FigmaColors.Surface),
-            )
-
-            Spacer(Modifier.height(18.dp))
-            CalorieChart(
-                buckets = viewModel.buckets,
-                selected = current?.start,
-                onSelect = viewModel::selectBucket,
-                hasWeight = viewModel.averageCalories != null,
-            )
-
-            // ★ ANTRENMAN KARTLARI VE GUNLUK KAYIT KARTLARI AYRI GRUPLAR ★
-            // Ust grup OLCULEN antrenman verisi, alt grup kullanicinin ELLE
-            // girdigi gunluk kayitlar. Ayni izgaraya koymak, beyan edilen bir
-            // sayiyi olculmus gibi gosterirdi.
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetricCard(
-                    title = stringResource(R.string.stat_card_duration),
-                    value = formatDuration(viewModel.totalActiveSeconds),
-                    tone = StatColors.CardMint,
-                    modifier = Modifier.weight(1f),
-                )
-                MetricCard(
-                    title = stringResource(R.string.stat_reps),
-                    value = viewModel.totalReps.toString(),
-                    tone = StatColors.CardGrey,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetricCard(
-                    title = stringResource(R.string.stat_clean_title),
-                    value = "%${(viewModel.cleanRepRatio * 100).roundToInt()}",
-                    tone = StatColors.CardGrey,
-                    modifier = Modifier.weight(1f),
-                )
-                MetricCard(
-                    title = stringResource(R.string.stat_workouts),
-                    value = viewModel.totalWorkouts.toString(),
-                    tone = StatColors.CardGrey,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Spacer(Modifier.height(22.dp))
-            Text(
-                text = stringResource(R.string.stat_daily_log),
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetricCard(
-                    title = stringResource(R.string.stat_card_water),
-                    value = stringResource(R.string.unit_ml, current?.waterMl ?: 0),
-                    tone = StatColors.CardBlue,
-                    onClick = { waterDialog = true },
-                    hint = stringResource(R.string.stat_water_add),
-                    modifier = Modifier.weight(1f),
-                )
-                MetricCard(
-                    title = stringResource(R.string.stat_card_sleep),
-                    // ORTALAMA gosteriliyor, toplam degil — bkz.
-                    // `StatBucket.sleepMinutes`. Kayit yoksa tire.
-                    value = current?.sleepMinutes?.let { formatSleep(it) } ?: "—",
-                    tone = StatColors.CardLilac,
-                    onClick = { sleepDialog = true },
-                    hint = stringResource(
-                        if (viewModel.period == StatPeriod.DAY) R.string.stat_sleep_add
-                        else R.string.stat_sleep_average,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            viewModel.records?.let { records ->
-                Spacer(Modifier.height(26.dp))
-                RecordsSection(records)
-            }
-
-            Spacer(Modifier.height(26.dp))
-            BodyMetricsSection(
-                weightKg = viewModel.weightKg,
-                heightCm = viewModel.heightCm,
-                totalReps = viewModel.totalReps,
-            )
-
-            viewModel.sleepInsight?.let { insight ->
-                Spacer(Modifier.height(26.dp))
-                SleepInsightSection(insight)
-            }
-
-            if (viewModel.formTrend.isNotEmpty()) {
-                Spacer(Modifier.height(26.dp))
-                FormTrendSection(items = viewModel.formTrend)
-            }
-
-            current?.takeIf { it.workouts > 0 }?.let { bucket ->
-                Spacer(Modifier.height(26.dp))
-                SelectedBucketDetail(bucket = bucket)
-            }
-
-            viewModel.error?.let {
-                Spacer(Modifier.height(16.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
-                    text = it,
-                    color = FigmaColors.Error,
-                    fontFamily = MontserratAlternates,
-                    fontSize = 13.sp,
-                    modifier = Modifier.clickable { viewModel.dismissError() },
+                    text = formatToday(today),
+                    color = NabizColors.Muted,
+                    fontFamily = NabizBody,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.stat_title_long),
+                    color = NabizColors.OnDark,
+                    fontFamily = NabizDisplay,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp,
                 )
             }
-
-            Spacer(Modifier.height(28.dp))
+            AverageBadge(
+                label = stringResource(viewModel.period.averageLabelRes()),
+                calories = viewModel.averageCalories,
+            )
         }
+
+        Spacer(Modifier.height(20.dp))
+        PeriodSelector(
+            selected = viewModel.period,
+            onSelect = viewModel::selectPeriod,
+        )
+
+        Spacer(Modifier.height(18.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            QuickLinkChip(
+                label = "Neyi düzeltmeliyim?",
+                background = NabizColors.Error,
+                onClick = onOpenErrorDistribution,
+                modifier = Modifier.weight(1f),
+            )
+            QuickLinkChip(
+                label = "Başarımlar",
+                background = NabizColors.Accent,
+                onClick = onOpenBadges,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        CalorieChart(
+            buckets = viewModel.buckets,
+            selected = current?.start,
+            onSelect = viewModel::selectBucket,
+            hasWeight = viewModel.averageCalories != null,
+        )
+
+        // ★ ANTRENMAN KARTLARI VE GUNLUK KAYIT KARTLARI AYRI GRUPLAR ★
+        // Ust grup OLCULEN antrenman verisi, alt grup kullanicinin ELLE
+        // girdigi gunluk kayitlar. Ayni izgaraya koymak, beyan edilen bir
+        // sayiyi olculmus gibi gosterirdi.
+        Spacer(Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MetricCard(
+                title = stringResource(R.string.stat_card_duration),
+                value = formatDuration(viewModel.totalActiveSeconds),
+                modifier = Modifier.weight(1f),
+            )
+            MetricCard(
+                title = stringResource(R.string.stat_reps),
+                value = viewModel.totalReps.toString(),
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MetricCard(
+                title = stringResource(R.string.stat_clean_title),
+                value = "%${(viewModel.cleanRepRatio * 100).roundToInt()}",
+                modifier = Modifier.weight(1f),
+            )
+            MetricCard(
+                title = stringResource(R.string.stat_workouts),
+                value = viewModel.totalWorkouts.toString(),
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Spacer(Modifier.height(22.dp))
+        Text(
+            text = stringResource(R.string.stat_daily_log),
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp,
+            letterSpacing = 1.5.sp,
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MetricCard(
+                title = stringResource(R.string.stat_card_water),
+                value = stringResource(R.string.unit_ml, current?.waterMl ?: 0),
+                onClick = { waterDialog = true },
+                hint = stringResource(R.string.stat_water_add),
+                modifier = Modifier.weight(1f),
+            )
+            MetricCard(
+                title = stringResource(R.string.stat_card_sleep),
+                // ORTALAMA gosteriliyor, toplam degil — bkz.
+                // `StatBucket.sleepMinutes`. Kayit yoksa tire.
+                value = current?.sleepMinutes?.let { formatSleep(it) } ?: "—",
+                onClick = { sleepDialog = true },
+                hint = stringResource(
+                    if (viewModel.period == StatPeriod.DAY) R.string.stat_sleep_add
+                    else R.string.stat_sleep_average,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        viewModel.records?.let { records ->
+            Spacer(Modifier.height(26.dp))
+            RecordsSection(records)
+        }
+
+        Spacer(Modifier.height(26.dp))
+        BodyMetricsSection(
+            weightKg = viewModel.weightKg,
+            heightCm = viewModel.heightCm,
+            totalReps = viewModel.totalReps,
+        )
+
+        viewModel.sleepInsight?.let { insight ->
+            Spacer(Modifier.height(26.dp))
+            SleepInsightSection(insight)
+        }
+
+        if (viewModel.formTrend.isNotEmpty()) {
+            Spacer(Modifier.height(26.dp))
+            FormTrendSection(items = viewModel.formTrend)
+        }
+
+        current?.takeIf { it.workouts > 0 }?.let { bucket ->
+            Spacer(Modifier.height(26.dp))
+            SelectedBucketDetail(bucket = bucket)
+        }
+
+        viewModel.error?.let {
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = it,
+                color = NabizColors.Error,
+                fontFamily = NabizBody,
+                fontSize = 13.sp,
+                modifier = Modifier.clickable { viewModel.dismissError() },
+            )
+        }
+
+        Spacer(Modifier.height(28.dp))
     }
 }
 
@@ -291,17 +284,17 @@ private fun AverageBadge(label: String, calories: Float?) {
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = label,
-                color = StatColors.MutedOnTop,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Muted,
+                fontFamily = NabizBody,
                 fontSize = 10.sp,
             )
             Text(
                 // Kilo girilmemisse kalori HESAPLANAMAZ ve tire gosteriliyor.
                 // Varsayilan bir kilo atamak hayali bir sayi uretirdi.
                 text = calories?.let { "~${it.roundToInt()} KCAL" } ?: "—",
-                color = StatColors.OnTop,
-                fontFamily = MontserratAlternates,
-                fontWeight = FontWeight.Bold,
+                color = NabizColors.OnDark,
+                fontFamily = NabizDisplay,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = 17.sp,
             )
         }
@@ -310,7 +303,7 @@ private fun AverageBadge(label: String, calories: Float?) {
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(StatColors.BadgeCircle),
+                .background(NabizColors.IconActive),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.size(16.dp)) {
@@ -318,15 +311,15 @@ private fun AverageBadge(label: String, calories: Float?) {
                 val stroke = w * 0.16f
                 // Sag yukari ok.
                 drawLine(
-                    StatColors.OnTop, Offset(w * 0.15f, w * 0.85f),
+                    NabizColors.Accent, Offset(w * 0.15f, w * 0.85f),
                     Offset(w * 0.85f, w * 0.15f), stroke, StrokeCap.Round,
                 )
                 drawLine(
-                    StatColors.OnTop, Offset(w * 0.40f, w * 0.15f),
+                    NabizColors.Accent, Offset(w * 0.40f, w * 0.15f),
                     Offset(w * 0.85f, w * 0.15f), stroke, StrokeCap.Round,
                 )
                 drawLine(
-                    StatColors.OnTop, Offset(w * 0.85f, w * 0.15f),
+                    NabizColors.Accent, Offset(w * 0.85f, w * 0.15f),
                     Offset(w * 0.85f, w * 0.60f), stroke, StrokeCap.Round,
                 )
             }
@@ -334,14 +327,14 @@ private fun AverageBadge(label: String, calories: Float?) {
     }
 }
 
-/** Gun / Hafta / Ay secici — referanstaki uc bolmeli hap. */
+/** Gun / Hafta / Ay secici. */
 @Composable
 private fun PeriodSelector(selected: StatPeriod, onSelect: (StatPeriod) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(30.dp))
-            .background(StatColors.SelectorTrack)
+            .background(NabizColors.Card)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -351,15 +344,15 @@ private fun PeriodSelector(selected: StatPeriod, onSelect: (StatPeriod) -> Unit)
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(26.dp))
-                    .background(if (active) FigmaColors.Background else Color.Transparent)
+                    .background(if (active) NabizColors.Accent else Color.Transparent)
                     .clickable { onSelect(entry) }
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(entry.labelRes()),
-                    color = if (active) FigmaColors.OnDark else StatColors.MutedOnTop,
-                    fontFamily = MontserratAlternates,
+                    color = if (active) NabizColors.Background else NabizColors.Muted,
+                    fontFamily = NabizBody,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 14.sp,
                 )
@@ -369,16 +362,15 @@ private fun PeriodSelector(selected: StatPeriod, onSelect: (StatPeriod) -> Unit)
 }
 
 /**
- * Kalori grafigi — referanstaki ince dikey cubuklar.
+ * Kalori grafigi — Nabiz kart-icinde ince dikey cubuklar (Figma 48:2 "BU
+ * HAFTA · TEKRAR" karti).
  *
- * ★ SECILI CUBUK KALIN VE KOYU ★
- * Referansta secili gun genis bir hap ve ustunde bir isaret var. Renkle degil
- * KALINLIKLA ayrisiyor cunku kart zaten sari; ikinci bir renk okunmazdi.
+ * ★ SECILI CUBUK LIME ★
+ * Diger cubuklar beyaz@%12, secili/mevcut gun `NabizColors.Accent`.
  *
  * ★ KILO YOKSA TEKRAR SAYISI CIZILIYOR ★
  * Kalori hesaplanamiyorsa grafigi bos birakmak yerine olculen bir sey
- * gosteriliyor ve baslik da ona gore degisiyor. Bos grafik "veri yok" der,
- * oysa veri var — yalnizca kalori tahmini icin kilo eksik.
+ * gosteriliyor ve baslik da ona gore degisiyor.
  */
 @Composable
 private fun CalorieChart(
@@ -395,17 +387,17 @@ private fun CalorieChart(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(StatColors.ChartCard)
+            .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
+            .background(NabizColors.Card)
             .padding(20.dp),
     ) {
         Text(
             text = stringResource(
                 if (hasWeight) R.string.stat_chart_calories else R.string.stat_chart_reps,
             ),
-            color = StatColors.OnTop,
-            fontFamily = MontserratAlternates,
-            fontWeight = FontWeight.Bold,
+            color = NabizColors.OnDark,
+            fontFamily = NabizDisplay,
+            fontWeight = FontWeight.Black,
             fontSize = 20.sp,
         )
         Text(
@@ -414,8 +406,8 @@ private fun CalorieChart(
             } else {
                 stringResource(R.string.stat_chart_reps_value, currentValue?.roundToInt() ?: 0)
             },
-            color = StatColors.MutedOnCard,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontSize = 13.sp,
         )
 
@@ -448,14 +440,14 @@ private fun CalorieChart(
                             .width(if (isSelected) 22.dp else 6.dp)
                             .clip(CircleShape)
                             .background(
-                                if (isSelected) StatColors.BarSelected else StatColors.Bar,
+                                if (isSelected) NabizColors.Accent else Color.White.copy(alpha = 0.12f),
                             ),
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = bucket.label,
-                        color = if (isSelected) StatColors.OnTop else StatColors.MutedOnCard,
-                        fontFamily = MontserratAlternates,
+                        color = if (isSelected) NabizColors.OnDark else NabizColors.Muted,
+                        fontFamily = NabizBody,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                         fontSize = 10.sp,
                     )
@@ -469,38 +461,37 @@ private fun CalorieChart(
 private fun MetricCard(
     title: String,
     value: String,
-    tone: Color,
     modifier: Modifier = Modifier,
     hint: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
-            .background(tone)
+            .clip(RoundedCornerShape(NabizDimens.CardRadius))
+            .background(NabizColors.Card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
     ) {
         Text(
             text = title,
-            color = StatColors.MutedOnCard,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontSize = 11.sp,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = value,
-            color = StatColors.OnTop,
-            fontFamily = MontserratAlternates,
-            fontWeight = FontWeight.Bold,
+            color = NabizColors.OnDark,
+            fontFamily = NabizDisplay,
+            fontWeight = FontWeight.ExtraBold,
             fontSize = 20.sp,
         )
         hint?.let {
             Spacer(Modifier.height(4.dp))
             Text(
                 text = it,
-                color = StatColors.MutedOnCard,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Accent,
+                fontFamily = NabizBody,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 10.sp,
             )
@@ -525,16 +516,17 @@ private fun RecordsSection(records: PersonalRecords) {
     Column {
         Text(
             text = stringResource(R.string.progress_records),
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
+            letterSpacing = 1.5.sp,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.stat_records_note),
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.MutedMore,
+            fontFamily = NabizBody,
             fontSize = 10.sp,
         )
 
@@ -542,8 +534,8 @@ private fun RecordsSection(records: PersonalRecords) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(FigmaColors.Surface)
+                .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
+                .background(NabizColors.Card)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -591,17 +583,18 @@ private fun BodyMetricsSection(weightKg: Float?, heightCm: Float?, totalReps: In
     Column {
         Text(
             text = stringResource(R.string.stat_body_section),
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
+            letterSpacing = 1.5.sp,
         )
         Spacer(Modifier.height(12.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(FigmaColors.Surface)
+                .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
+                .background(NabizColors.Card)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -625,8 +618,8 @@ private fun BodyMetricsSection(weightKg: Float?, heightCm: Float?, totalReps: In
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.profile_metrics_hint),
-                color = FigmaColors.Muted,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.MutedMore,
+                fontFamily = NabizBody,
                 fontSize = 10.sp,
                 lineHeight = 15.sp,
             )
@@ -644,24 +637,24 @@ private fun BodyMetricRow(title: String, value: String, note: String) {
         ) {
             Text(
                 text = title,
-                color = FigmaColors.OnDark,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.OnDark,
+                fontFamily = NabizBody,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
             )
             Text(
                 text = value,
-                color = FigmaColors.Accent,
-                fontFamily = MontserratAlternates,
-                fontWeight = FontWeight.Bold,
+                color = NabizColors.Accent,
+                fontFamily = NabizDisplay,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = 15.sp,
             )
         }
         Spacer(Modifier.height(4.dp))
         Text(
             text = note,
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.MutedMore,
+            fontFamily = NabizBody,
             fontSize = 10.sp,
             lineHeight = 15.sp,
         )
@@ -686,18 +679,19 @@ private fun SleepInsightSection(insight: SleepInsight) {
     Column {
         Text(
             text = stringResource(R.string.sleep_insight_title),
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
+            letterSpacing = 1.5.sp,
         )
         Spacer(Modifier.height(12.dp))
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(FigmaColors.Surface)
+                .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
+                .background(NabizColors.Card)
                 .padding(16.dp),
         ) {
             when (insight) {
@@ -708,8 +702,8 @@ private fun SleepInsightSection(insight: SleepInsight) {
                             else R.string.sleep_insight_better,
                             insight.gapPoints.roundToInt(),
                         ),
-                        color = FigmaColors.OnDark,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.OnDark,
+                        fontFamily = NabizBody,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
@@ -741,8 +735,8 @@ private fun SleepInsightSection(insight: SleepInsight) {
                             R.string.sleep_insight_caveat,
                             formatSleep(insight.medianMinutes),
                         ),
-                        color = FigmaColors.Muted,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.MutedMore,
+                        fontFamily = NabizBody,
                         fontSize = 10.sp,
                         lineHeight = 15.sp,
                     )
@@ -754,16 +748,16 @@ private fun SleepInsightSection(insight: SleepInsight) {
                         insight.daysWithBoth,
                         insight.daysRequired,
                     ),
-                    color = FigmaColors.Muted,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Muted,
+                    fontFamily = NabizBody,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
                 )
 
                 SleepInsight.NotDistinguishable -> Text(
                     text = stringResource(R.string.sleep_insight_too_similar),
-                    color = FigmaColors.Muted,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Muted,
+                    fontFamily = NabizBody,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
                 )
@@ -784,20 +778,20 @@ private fun SleepGroupTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(FigmaColors.Dark)
+            .clip(RoundedCornerShape(NabizDimens.CardRadius))
+            .background(NabizColors.NavBackground)
             .padding(14.dp),
     ) {
         Text(
             text = label,
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontSize = 10.sp,
         )
         Text(
             text = sleep,
-            color = FigmaColors.OnDark,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.OnDark,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp,
         )
@@ -806,15 +800,15 @@ private fun SleepGroupTile(
             // Kotu olan taraf HATA rengiyle: iki sayiyi yan yana koyup
             // hangisinin kotu oldugunu kullaniciya hesaplatmak gereksiz.
             text = "%${(errorRate * 100).roundToInt()}",
-            color = if (highlight) FigmaColors.Error else FigmaColors.Accent,
-            fontFamily = MontserratAlternates,
-            fontWeight = FontWeight.Bold,
+            color = if (highlight) NabizColors.Error else NabizColors.Accent,
+            fontFamily = NabizDisplay,
+            fontWeight = FontWeight.ExtraBold,
             fontSize = 22.sp,
         )
         Text(
             text = stringResource(R.string.sleep_group_error_rate, days),
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontSize = 10.sp,
         )
     }
@@ -832,16 +826,17 @@ private fun FormTrendSection(items: List<FormTrendItem>) {
     Column {
         Text(
             text = stringResource(R.string.stat_form_trend),
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
+            letterSpacing = 1.5.sp,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.stat_form_trend_note),
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.MutedMore,
+            fontFamily = NabizBody,
             fontSize = 11.sp,
         )
 
@@ -849,8 +844,8 @@ private fun FormTrendSection(items: List<FormTrendItem>) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(FigmaColors.Surface)
+                .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
+                .background(NabizColors.Card)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -862,8 +857,8 @@ private fun FormTrendSection(items: List<FormTrendItem>) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = formErrorLabel(item.error),
-                            color = FigmaColors.OnDark,
-                            fontFamily = MontserratAlternates,
+                            color = NabizColors.OnDark,
+                            fontFamily = NabizBody,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                         )
@@ -873,8 +868,8 @@ private fun FormTrendSection(items: List<FormTrendItem>) {
                                 (item.earlierRate * 100).roundToInt(),
                                 (item.recentRate * 100).roundToInt(),
                             ),
-                            color = FigmaColors.Muted,
-                            fontFamily = MontserratAlternates,
+                            color = NabizColors.Muted,
+                            fontFamily = NabizBody,
                             fontSize = 11.sp,
                         )
                     }
@@ -890,9 +885,9 @@ private fun FormTrendSection(items: List<FormTrendItem>) {
                                 ((item.recentRate - item.earlierRate) * 100).roundToInt(),
                             )
                         },
-                        color = if (item.improved) FigmaColors.Accent else FigmaColors.Error,
-                        fontFamily = MontserratAlternates,
-                        fontWeight = FontWeight.Bold,
+                        color = if (item.improved) NabizColors.Accent else NabizColors.Error,
+                        fontFamily = NabizDisplay,
+                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp,
                     )
                 }
@@ -907,17 +902,18 @@ private fun SelectedBucketDetail(bucket: StatBucket) {
     Column {
         Text(
             text = stringResource(R.string.stat_bucket_detail),
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
+            letterSpacing = 1.5.sp,
         )
         Spacer(Modifier.height(12.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(FigmaColors.Surface)
+                .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
+                .background(NabizColors.Card)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -941,9 +937,36 @@ private fun SelectedBucketDetail(bucket: StatBucket) {
         Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.metric_calories_caveat),
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.MutedMore,
+            fontFamily = NabizBody,
             fontSize = 10.sp,
+        )
+    }
+}
+
+/** B1 / A2 giriş noktaları — üst kısımdaki iki çip. */
+@Composable
+private fun QuickLinkChip(
+    label: String,
+    background: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(background)
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp, horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = NabizColors.Background,
+            fontFamily = NabizBody,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -956,14 +979,14 @@ private fun DetailRow(label: String, value: String) {
     ) {
         Text(
             text = label,
-            color = FigmaColors.Muted,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Muted,
+            fontFamily = NabizBody,
             fontSize = 13.sp,
         )
         Text(
             text = value,
-            color = FigmaColors.OnDark,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.OnDark,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
         )
@@ -1007,36 +1030,11 @@ private fun formErrorLabel(raw: String): String = when (raw) {
     "EXCESSIVE_FORWARD_LEAN" -> stringResource(R.string.set_error_forward_lean_short)
     "HEEL_LIFT" -> stringResource(R.string.set_error_heel_lift_short)
     "INCOMPLETE_EXTENSION" -> stringResource(R.string.set_error_extension_short)
+    "NECK_PULL" -> stringResource(R.string.set_error_neck_pull_short)
     else -> raw
 }
 
 private fun formatToday(today: LocalDate): String {
     val month = today.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
     return "${today.dayOfMonth} $month ${today.year}".uppercase(Locale.getDefault())
-}
-
-/**
- * Acik ust bolumun ve kartlarin renkleri.
- *
- * `FigmaColors`'a EKLENMEDI: o nesne uygulamanin KOYU paletini tanimliyor.
- * Buradaki acik tonlar tek bir ekrana ait ve oraya konsalardi baska ekranlarda
- * yanlislikla kullanilirlardi.
- */
-private object StatColors {
-    val Top = Color(0xFFFBFAFA)
-    val OnTop = Color(0xFF262135)
-    val MutedOnTop = Color(0xFF8A8397)
-    val SelectorTrack = Color(0xFFE4E2E8)
-    val BadgeCircle = Color(0xFFF9C8DE)
-
-    /** Grafik karti — referanstaki soluk sari. */
-    val ChartCard = Color(0xFFEDEBB0)
-    val MutedOnCard = Color(0xFF6B6579)
-    val Bar = Color(0xFFB9B584)
-    val BarSelected = Color(0xFF262135)
-
-    val CardMint = Color(0xFFCFE9E4)
-    val CardBlue = Color(0xFFCBDDF2)
-    val CardLilac = Color(0xFFDDD3F0)
-    val CardGrey = Color(0xFFE4E2E8)
 }

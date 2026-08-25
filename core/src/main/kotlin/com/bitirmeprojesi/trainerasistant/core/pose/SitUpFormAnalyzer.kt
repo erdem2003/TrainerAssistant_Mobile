@@ -39,6 +39,23 @@ class SitUpFormAnalyzer(
     /** Baslangic pozisyonunda olculen ayak bilegi konumu — notr referansi. */
     private var restAnkleY: Float? = null
 
+    /** Tekrar icindeki EN KUCUK (en cok cekilmis) boyun acisi. */
+    private var worstNeckFlexion: Float? = null
+
+    /** Baslangic pozisyonunda (sirtustu yatis) olculen boyun acisi — notr referansi. */
+    private var restNeckFlexion: Float? = null
+
+    /**
+     * Kisinin kendi notr boyun acisinin YUVARLANAN referansi.
+     *
+     * `RollingReference`'in KENDISI KULLANILMADI: o sinif [RollingReference.addRep]
+     * ile `topAngle`/`bottomAngle`/`neutralHip` UCLUSUNU birlikte guncelliyor ve
+     * `SitUpFormAnalyzer` zaten o ucluyu `hip_angle` icin kullaniyor — dorduncu bir
+     * olcumu ayni nesneye eklemek, sinifin "iki deger + bir notr" seklini bozardi.
+     * Boyun acisi ayrica olculuyor, ayrica saklanmasi da dogru.
+     */
+    private val neckReference = RollingReference()
+
     private var sawFrames = false
 
     val hasReference: Boolean get() = reference.hasReference
@@ -57,6 +74,16 @@ class SitUpFormAnalyzer(
 
         minHipAngle = min(minHipAngle, hipAngle)
         maxHipAngle = max(maxHipAngle, hipAngle)
+
+        features.neckFlexion?.let { neck ->
+            if (repState == RepState.TOP) {
+                restNeckFlexion = neck
+            } else {
+                // EN KUCUK deger saklanir: baş cekildikce aci KUCULUYOR
+                // (bkz. `neckFlexion` KDoc'u), yani "en kotu" = minimum.
+                worstNeckFlexion = min(worstNeckFlexion ?: Float.MAX_VALUE, neck)
+            }
+        }
 
         val ankleY = features.ankleY ?: return
 
@@ -81,13 +108,11 @@ class SitUpFormAnalyzer(
     /**
      * Tekrar bitti: referansi guncelle ve hatalari dondur.
      *
-     * ★ `NECK_PULL` UYGULANMADI ★
-     * `situp.md` besinci bir hata tanimliyor (eller ensede boynu cekme) ama
-     * girdisi olan `wrist_ear_distance` ML Kit'te OLCULEMIYOR: mekikte eller
-     * ensede ve bilek govdenin arkasinda kaliyor, `inFrameLikelihood` neredeyse
-     * her karede 0.5'in altinda. Projenin kurali geregi (CLAUDE.md §2) o feature
-     * `null` donerdi ve kural hicbir zaman tetiklenmezdi. Hicbir zaman
-     * calismayacak bir kuralı yazmak, calisiyormus izlenimi verirdi.
+     * `NECK_PULL` (bkz. [evaluateNeck]) — spec'in ONCEKI surumunde bu hatanin
+     * girdisi `wrist_ear_distance` idi ve mekikte eller ensede/bilek govdenin
+     * arkasinda kaldigi icin OLCULEMIYORDU; o yuzden uzun sure uygulanmadi.
+     * `situp.md` NOSE tabanli `neck_flexion`'a gecti (bilek hic kullanilmiyor),
+     * eski itiraz gecersiz oldu.
      */
     fun onRepEnd(summary: RepSummary): List<FormFinding> {
         if (!sawFrames) {
@@ -110,6 +135,11 @@ class SitUpFormAnalyzer(
             )
         }
 
+        // NECK_PULL kendi AYRI referansina bagli ([neckReference]), ana
+        // `hasReference`'a degil — bu yuzden `if (hasReference)` blogunun
+        // DISINDA, `evaluateFeet` ile ayni "kendi notruyle calisir" desende.
+        evaluateNeck(findings)
+
         if (hasReference) {
             evaluateFlexion(findings)
             evaluateReturn(findings)
@@ -123,6 +153,9 @@ class SitUpFormAnalyzer(
             bottomAngle = minHipAngle,
             neutralHip = restAnkleY,
         )
+        // topAngle/bottomAngle burada KULLANILMIYOR — bu ornek yalnizca
+        // `neutralHipOffset` (yani notr boyun acisi) icin var, bkz. [neckReference].
+        neckReference.addRep(topAngle = 0f, bottomAngle = 0f, neutralHip = restNeckFlexion)
 
         resetRep()
         return findings.sortedBy { it.error.priority }
@@ -130,6 +163,7 @@ class SitUpFormAnalyzer(
 
     fun reset() {
         reference.reset()
+        neckReference.reset()
         resetRep()
     }
 
@@ -179,11 +213,36 @@ class SitUpFormAnalyzer(
         }
     }
 
+    /**
+     * Eller ensedeyken bas cekildi mi.
+     *
+     * `neck_flexion` KUCULDUKCE kotu (bkz. `neckFlexion` KDoc'u), bu yuzden
+     * esik `notr * 0.75` — tekrar icinde olculen EN KUCUK deger bunun ALTINA
+     * duserse hata. Notr referansi yoksa (ilk tekrar, henuz olculmedi ya da
+     * NOSE hicbir karede yeterince guvenilir degildi) kural CALISMAZ —
+     * projenin genel kurali: yanlis olcmektense olcmemek.
+     */
+    private fun evaluateNeck(findings: MutableList<FormFinding>) {
+        val neutral = neckReference.neutralHipOffset ?: return
+        val worst = worstNeckFlexion ?: return
+        val limit = neutral * NECK_FLEXION_FACTOR
+        if (worst < limit) {
+            findings += FormFinding(FormError.NECK_PULL, limit - worst)
+        }
+    }
+
     private fun resetRep() {
         minHipAngle = Float.MAX_VALUE
         maxHipAngle = -Float.MAX_VALUE
         worstFeetLift = null
         restAnkleY = null
+        worstNeckFlexion = null
+        restNeckFlexion = null
         sawFrames = false
+    }
+
+    private companion object {
+        /** `situp.md`: `neck_flexion < neutral_neck_flexion * 0.75`. */
+        const val NECK_FLEXION_FACTOR = 0.75f
     }
 }

@@ -12,21 +12,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.AuthBackground
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.AuthBodyText
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.AuthTitle
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.BackButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.ErrorText
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.FigmaTextField
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.PillButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaDimens
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
 
 /**
- * Parola sifirlama — 2. adim, Figma node 3:1389.
- *
- * TASARIMDAKI DIKEY KONUMLAR:
- *   geri 36 · baslik 134 · aciklama 224 · yeni parola 291 · tekrar 366
- *   Reset Password 476
+ * Parola sifirlama — 2. adim, Figma "Nabız · 12 — Yeni Şifre" (node 72:29).
  *
  * [email] ve [code] gezinme argumani olarak geliyor; ekran ikisini de
  * gostermiyor, yalnizca sunucuya gonderiyor.
@@ -41,53 +30,63 @@ fun ResetPasswordScreen(
     viewModel: ResetPasswordViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(viewModel.completed) {
-        if (viewModel.completed) onCompleted()
+        if (viewModel.completed) {
+            viewModel.consumeCompleted()
+            onCompleted()
+        }
     }
     LaunchedEffect(viewModel.codeRejected) {
         // Kod olmus; kullaniciyi parola girmeye devam ettirmenin anlami yok,
         // bastan kod istemesi gerekiyor.
-        if (viewModel.codeRejected) onCodeRejected()
+        if (viewModel.codeRejected) {
+            viewModel.consumeCodeRejected()
+            onCodeRejected()
+        }
     }
 
-    AuthBackground {
+    NabizAuthBackground {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = FigmaDimens.ScreenPadding),
+                .padding(horizontal = NabizDimens.ScreenPadding),
         ) {
-            Spacer(Modifier.height(36.dp))
-            BackButton(onClick = onBack)
+            Spacer(Modifier.height(55.dp))
+            NabizBackButton(onClick = onBack)
 
-            Spacer(Modifier.height(54.dp))   // 134 - (36 + 44)
-            AuthTitle("Create new password")
+            Spacer(Modifier.height(21.dp))
+            NabizAuthTitle("Yeni şifre\nbelirle.")
 
-            Spacer(Modifier.height(12.dp))   // 224 - 212
-            AuthBodyText("Your new password must be unique from those previously used.")
+            Spacer(Modifier.height(22.dp))
+            NabizBodyText("Hesabına giriş için yeni bir şifre oluştur.")
 
-            Spacer(Modifier.height(27.dp))   // 291 - 264
-            FigmaTextField(
+            Spacer(Modifier.height(20.dp))
+            NabizFieldLabel("YENİ ŞİFRE")
+            Spacer(Modifier.height(6.dp))
+            NabizTextField(
                 value = viewModel.newPassword,
                 onValueChange = viewModel::onNewPasswordChange,
-                placeholder = "New Password",
+                placeholder = "En az 8 karakter",
                 isPassword = true,
                 enabled = !viewModel.loading,
             )
 
-            Spacer(Modifier.height(19.dp))   // 366 - (291 + 56)
-            FigmaTextField(
+            Spacer(Modifier.height(14.dp))
+            NabizFieldLabel("ŞİFREYİ TEKRARLA")
+            Spacer(Modifier.height(6.dp))
+            NabizTextField(
                 value = viewModel.confirmPassword,
                 onValueChange = viewModel::onConfirmChange,
-                placeholder = "Confirm Password",
+                placeholder = "••••••••",
                 isPassword = true,
                 enabled = !viewModel.loading,
             )
 
-            ErrorText(viewModel.error, modifier = Modifier.padding(top = 12.dp))
+            NabizErrorText(viewModel.error, modifier = Modifier.padding(top = 12.dp))
 
-            Spacer(Modifier.height(42.dp))   // 476 - (366 + 56) eksi hata satiri payi
-            PillButton(
-                text = "Reset Password",
+            Spacer(Modifier.height(24.dp))
+            NabizPillButton(
+                text = "ŞİFREYİ GÜNCELLE",
                 onClick = { viewModel.submit(email, code) },
                 loading = viewModel.loading,
             )

@@ -19,8 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 
 /**
  * Antrenman kaydinin akibetini gosteren serit.
@@ -49,14 +49,14 @@ fun UploadStatusBanner(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(
-                    color = FigmaColors.OnDark,
+                    color = NabizColors.OnDark,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
                     text = "Antrenman kaydediliyor…",
-                    color = FigmaColors.OnDark,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.OnDark,
+                    fontFamily = NabizDisplay,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(start = 10.dp),
                 )
@@ -64,27 +64,27 @@ fun UploadStatusBanner(
         }
 
         is WorkoutUploadViewModel.UploadState.Saved -> Banner(
-            background = FigmaColors.Accent.copy(alpha = 0.22f),
+            background = NabizColors.Accent.copy(alpha = 0.22f),
             modifier = modifier,
         ) {
             Text(
                 text = "Kaydedildi · ${state.totalSets} set, ${state.totalReps} tekrar",
-                color = FigmaColors.Accent,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Accent,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp,
             )
         }
 
         is WorkoutUploadViewModel.UploadState.Failed -> Banner(
-            background = FigmaColors.Error.copy(alpha = 0.22f),
+            background = NabizColors.Error.copy(alpha = 0.22f),
             modifier = modifier,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = state.message,
-                    color = FigmaColors.Error,
-                    fontFamily = MontserratAlternates,
+                    color = NabizColors.Error,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
                 )
@@ -92,8 +92,8 @@ fun UploadStatusBanner(
                     if (state.canRetry) {
                         Text(
                             text = "Tekrar dene",
-                            color = FigmaColors.OnDark,
-                            fontFamily = MontserratAlternates,
+                            color = NabizColors.OnDark,
+                            fontFamily = NabizDisplay,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             modifier = Modifier.clickable(onClick = onRetry),
@@ -101,8 +101,8 @@ fun UploadStatusBanner(
                     }
                     Text(
                         text = "Kapat",
-                        color = FigmaColors.Muted,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.Muted,
+                        fontFamily = NabizDisplay,
                         fontSize = 13.sp,
                         modifier = Modifier.clickable(onClick = onDismiss),
                     )

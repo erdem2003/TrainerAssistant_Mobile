@@ -9,6 +9,26 @@ Paket: `com.bitirmeprojesi.trainerasistantmobile`
 
 ---
 
+## Ekranlar
+
+Alt barda beş sekme. Görüntüler gerçek cihazdan (Samsung, Android 14) alındı.
+
+| Anasayfa | Takvim | Antremanlar |
+|---|---|---|
+| <img src="screenshots/01-anasayfa.png" width="230"> | <img src="screenshots/02-takvim.png" width="230"> | <img src="screenshots/03-antremanlar.png" width="230"> |
+| Haftalık grafik, günün programı ve günlük hedef. İlerleme çubukları **sunucudan türetiliyor** — "tamamlandı" hiçbir yerde saklanmıyor. | Gün şeridi + o günün programı. Tamamlanan kalem ✓ ile işaretli. | Egzersiz seçimi. Her kart hangi kas grubunu çalıştırdığını ve **gerekli kamera açısını** söylüyor. |
+
+| İstatistik | Ayarlar |
+|---|---|
+| <img src="screenshots/04-istatistik.png" width="230"> | <img src="screenshots/05-ayarlar.png" width="230"> |
+| Gün / hafta / ay kırılımı: kalori, süre, tekrar, temiz tekrar oranı. Kalori MET tabanlı tahmin. | Hesap, günlük hedef ve vücut bilgileri. *Kişisel değerler görüntüde sansürlendi.* |
+
+> **Kamera ekranı burada yok.** Canlı oturum (iskelet çizimi, tekrar sayacı, faz
+> rozeti, form uyarısı) ancak kamera bir insanı görürken anlamlı; boş bir odanın
+> görüntüsü hiçbir şey anlatmaz.
+
+---
+
 ## Modül ayrımı
 
 ```
@@ -148,8 +168,9 @@ ham kare (ML Kit)
 - **`z` kullanılmaz** — ML Kit'in `z` değeri metrik derinlik değil
 - **`inFrameLikelihood < 0.5` → feature `null`** — tahmin edilmez, varsayılan atanmaz
 - **Rep sayma asla ML değil** — model yalnızca *faz* söyler, sayımı FSM yapar
-- **Feature matematiği Kotlin ve Python'da birebir aynı** — tek doğruluk kaynağı
-  `../TrainerAsistant/.claude/skills/pose-math/`
+- **Feature matematiği Kotlin ve Python'da birebir aynı** — formüllerin ve test
+  vektörlerinin tek doğruluk kaynağı ayrı bir belgede tutuluyor (bu depoda değil).
+  Değişiklik iki tarafta birden yapılır; parity testi bunun otomatik kanıtı.
 
 ---
 

@@ -38,8 +38,9 @@ import com.bitirmeprojesi.trainerasistant.core.pose.focusLandmarks
 import com.bitirmeprojesi.trainerasistant.core.session.RepClip
 import com.bitirmeprojesi.trainerasistantmobile.R
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseOverlay
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 import kotlin.math.roundToInt
 
 /**
@@ -73,7 +74,7 @@ fun RepReplayDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
-                .background(SHEET_BG)
+                .background(NabizColors.Card)
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -81,7 +82,7 @@ fun RepReplayDialog(
             Text(
                 text = stringResource(R.string.replay_title, clip.repIndex),
                 color = Color.White,
-                fontFamily = MontserratAlternates,
+                fontFamily = NabizDisplay,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
             )
@@ -103,8 +104,8 @@ fun RepReplayDialog(
             clip.errors.forEach { error ->
                 Text(
                     text = stringResource(replayLabelFor(error)),
-                    color = FigmaColors.Error,
-                    fontFamily = MontserratAlternates,
+                    color = ERROR_RED,
+                    fontFamily = NabizBody,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center,
@@ -113,8 +114,8 @@ fun RepReplayDialog(
 
             Text(
                 text = stringResource(R.string.replay_close),
-                color = FigmaColors.Accent,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Accent,
+                fontFamily = NabizBody,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -135,8 +136,9 @@ fun RepReplayDialog(
  * ilerleme SUREYE bagli: hangi cihazda olursa olsun klip ayni surede oynuyor,
  * yalnizca atlanan kare sayisi degisiyor.
  */
+/** `internal`: [ComparisonDialog] (D2) aynı oynatma mantığını iki panelde kullanıyor. */
 @Composable
-private fun ReplayCanvas(clip: RepClip, mirrorX: Boolean) {
+internal fun ReplayCanvas(clip: RepClip, mirrorX: Boolean) {
     val frameCount = clip.frames.size
     // Gercek sure bilinmiyorsa (tek kare) sabit bir sureye dusuluyor.
     val playbackMillis = remember(clip) {
@@ -202,7 +204,7 @@ private fun ReplayCanvas(clip: RepClip, mirrorX: Boolean) {
         Box(
             modifier = Modifier
                 .fillMaxWidth(within)
-                .background(FigmaColors.Accent)
+                .background(NabizColors.Accent)
                 .padding(vertical = 2.dp),
         )
     }
@@ -211,8 +213,8 @@ private fun ReplayCanvas(clip: RepClip, mirrorX: Boolean) {
 private fun replayLabelFor(error: com.bitirmeprojesi.trainerasistant.core.pose.FormError): Int =
     formErrorLabel(error)
 
-/** Tasarimdaki kart zemini — [SetSummaryCard] ile ayni. */
-private val SHEET_BG = Color(0xFF352F47)
+/** Hata rengi — [SetSummaryCard] ile ayni konvansiyon. */
+private val ERROR_RED = Color(0xFFFF8A80)
 
 /**
  * Oynatma yavaslatma carpani.

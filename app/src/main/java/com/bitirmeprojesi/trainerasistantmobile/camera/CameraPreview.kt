@@ -50,7 +50,9 @@ import com.bitirmeprojesi.trainerasistant.core.session.RepClip
 import com.bitirmeprojesi.trainerasistant.core.workout.CompletedSet
 import java.util.UUID
 import kotlinx.coroutines.launch
+import com.bitirmeprojesi.trainerasistant.core.feedback.FeedbackConfig
 import com.bitirmeprojesi.trainerasistant.core.feedback.FeedbackEngine
+import com.bitirmeprojesi.trainerasistantmobile.voice.VoiceSettingsStore
 import com.bitirmeprojesi.trainerasistant.core.pose.elbowConfidence
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseAnalyzer
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseOverlay
@@ -182,7 +184,13 @@ fun CameraPreview(
 
     // Sesli kocluk: :core NE soylenecegine karar veriyor, VoiceCoach sese ceviriyor.
     // Kullanici sinav cekerken yere bakiyor — ekrandaki uyariyi goremez.
-    val feedbackEngine = remember { FeedbackEngine() }
+    //
+    // YOGUNLUK (FeedbackIntensity) Ayarlar'dan okunuyor: bu oturumun BASINDA bir
+    // kez, `VoiceCoach`'un kendi ayarlarini okudugu yerle AYNI kaynaktan
+    // (bkz. VoiceSettingsStore) — degisiklik bir sonraki oturumda uygulanir.
+    val feedbackEngine = remember {
+        FeedbackEngine(FeedbackConfig(intensity = VoiceSettingsStore(context).intensity))
+    }
     val voiceCoach = remember(profile) {
         VoiceCoach(context, profile.setupConfig.inPositionFeature, profile.exerciseId)
     }
@@ -196,12 +204,18 @@ fun CameraPreview(
     // Kapanan set BIR KARE boyunca dolu geliyor; ekranda birkac saniye kalmasi
     // icin ayri bir state'te tutuluyor.
     var lastSet by remember { mutableStateOf<CompletedSet?>(null) }
+    // D1: bu oturumda kalibrasyon SUNUCUYA yazildi mi. Kalibrasyon her oturumda
+    // bir kez tamamlanir (SessionPhase COUNTING'e gectikten sonra bir daha
+    // olusmaz); bayrak olmasa her kare ayni degeri tekrar POST ederdi.
+    var calibrationPersisted by remember { mutableStateOf(false) }
 
     // ★ KLIPLER SETLE BIRLIKTE DONDURULUYOR ★
     // `session.startNewSet()` klipleri temizliyor (yeni sette tekrar numaralari
     // 1'den basliyor ve carpisirdi). Ozet karti ise kapanan seti gosteriyor,
     // yani temizlikten SONRA. Bu yuzden klipler kartla ayni anda kopyalaniyor.
     var lastSetClips by remember { mutableStateOf<List<RepClip>>(emptyList()) }
+    var lastSetCleanClip by remember { mutableStateOf<RepClip?>(null) }
+    var compareClip by remember { mutableStateOf<RepClip?>(null) }
 
     /** Acik oynatma penceresi; `null` ise pencere kapali. */
     var replayClip by remember { mutableStateOf<RepClip?>(null) }
@@ -242,6 +256,24 @@ fun CameraPreview(
                 sessionState.completedSet?.let {
                     lastSet = it
                     lastSetClips = sessionState.repClips
+                    lastSetCleanClip = sessionState.cleanClip
+                    // OTOMATIK kapanis burada yakalaniyor (elle kapanis dugme
+                    // callback'lerinde kendi cagrisini yapiyor, bkz. asagida).
+                    // Onceden hic cagrilmiyordu: `lastRepCount`/`lastCueRep`
+                    // setler arasi sifirlanmadigi icin sesli sayim yeni sette
+                    // yanlis tetiklenebiliyordu.
+                    feedbackEngine.startNewSet()
+                }
+
+                // D1 — kalibrasyon SADECE gözlemleniyor, FSM'e dokunulmuyor.
+                // `WorkoutSession` bu değeri zaten her oturumda kendi rep sayımı
+                // için hesaplıyor; burada yalnızca sonucu kaydediyoruz (saklama,
+                // canlı eşiğe bağlama değil — bkz. `calibration` skill'i).
+                if (!calibrationPersisted) {
+                    sessionState.calibration?.let { cal ->
+                        calibrationPersisted = true
+                        uploadViewModel.persistCalibration(exerciseId, cal)
+                    }
                 }
 
                 // Iskelet SMOOTHED pozdan ciziliyor: kullanicinin gordugu iskelet,
@@ -434,6 +466,8 @@ fun CameraPreview(
                 onReplayRep = { index ->
                     replayClip = lastSetClips.firstOrNull { it.repIndex == index }
                 },
+                canCompare = lastSetClips.isNotEmpty() && lastSetCleanClip != null,
+                onCompare = { compareClip = lastSetClips.firstOrNull() },
                 // Tasarimda alttan acilan bir kart: ortada durmasi kamerayi
                 // kapatiyordu, kullanici kendini goremiyordu.
                 // Alt bolge katmanli: dugmeler 56dp'de, ipuclari 168dp'de,
@@ -448,8 +482,8 @@ fun CameraPreview(
             // ve kapanan kart ikinci bir tekrari secmeyi imkansiz kilardi.
             // `replayClip` anahtara girdigi icin pencere acilinca sayac iptal
             // oluyor, kapaninca bastan basliyor.
-            LaunchedEffect(set, replayClip) {
-                if (replayClip != null) return@LaunchedEffect
+            LaunchedEffect(set, replayClip, compareClip) {
+                if (replayClip != null || compareClip != null) return@LaunchedEffect
                 delay(SET_SUMMARY_MS)
                 lastSet = null
             }
@@ -463,6 +497,17 @@ fun CameraPreview(
                 mirrorX = USE_FRONT_CAMERA,
                 onDismiss = { replayClip = null },
             )
+        }
+
+        compareClip?.let { errorClip ->
+            lastSetCleanClip?.let { cleanClip ->
+                ComparisonDialog(
+                    errorClip = errorClip,
+                    cleanClip = cleanClip,
+                    mirrorX = USE_FRONT_CAMERA,
+                    onDismiss = { compareClip = null },
+                )
+            }
         }
 
         // Antrenman ozeti — set kartinin aksine KENDILIGINDEN KAPANMIYOR.
@@ -499,17 +544,23 @@ fun CameraPreview(
                 // Klipler ONCE okunuyor: `startNewSet()` onlari temizliyor ve
                 // sonra okunsa ozet kartinda hicbir tekrar oynatilabilir gorunmezdi.
                 val clips = readout.session.repClips
+                val cleanClip = readout.session.cleanClip
                 session.startNewSet()?.let {
                     lastSet = it
                     lastSetClips = clips
+                    lastSetCleanClip = cleanClip
                 }
+                feedbackEngine.startNewSet()
             },
             onNewSet = {
                 val clips = readout.session.repClips
+                val cleanClip = readout.session.cleanClip
                 session.startNewSet()?.let {
                     lastSet = it
                     lastSetClips = clips
+                    lastSetCleanClip = cleanClip
                 }
+                feedbackEngine.startNewSet()
             },
             onFinish = {
                 val record = session.finishWorkout(UUID.randomUUID().toString())
@@ -520,6 +571,7 @@ fun CameraPreview(
                     // izliyor ve basarisiz olursa elinde tutuyor.
                     uploadViewModel.upload(record)
                     session.reset()
+                    feedbackEngine.reset()
                     sessionStartMillis = null
                     elapsedSeconds = 0L
                 }
@@ -554,6 +606,8 @@ fun CameraPreview(
         errorMessage?.let { message ->
             Text(
                 text = message,
+                color = androidx.compose.ui.graphics.Color.White,
+                fontFamily = com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody,
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(24.dp)

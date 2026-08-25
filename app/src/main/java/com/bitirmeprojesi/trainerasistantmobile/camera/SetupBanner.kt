@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -20,6 +19,8 @@ import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupResult
 import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.R
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 
 /**
  * Kurulum koclugu bandi.
@@ -42,12 +43,13 @@ fun SetupBanner(
     if (issue == null) {
         Text(
             text = stringResource(R.string.setup_ready),
-            color = Color.White,
+            color = NabizColors.Background,
+            fontFamily = NabizBody,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             modifier = modifier
                 .clip(RoundedCornerShape(20.dp))
-                .background(READY_GREEN)
+                .background(NabizColors.Accent)
                 .padding(horizontal = 20.dp, vertical = 8.dp)
         )
         return
@@ -55,13 +57,14 @@ fun SetupBanner(
 
     Text(
         text = stringResource(messageFor(issue, result, config, exerciseId)),
-        color = Color.White,
+        color = NabizColors.Accent,
+        fontFamily = NabizBody,
         fontSize = 20.sp,
         fontWeight = FontWeight.Medium,
         textAlign = TextAlign.Center,
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.Black.copy(alpha = 0.75f))
+            .background(NabizColors.Accent.copy(alpha = 0.16f))
             .padding(horizontal = 18.dp, vertical = 12.dp)
     )
 }
@@ -104,5 +107,3 @@ private fun messageFor(
     }
     SetupCheck.CAMERA_STABLE -> R.string.setup_camera_stable
 }
-
-private val READY_GREEN = Color(0xFF1B8A4B)

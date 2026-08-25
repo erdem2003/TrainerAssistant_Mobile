@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitirmeprojesi.trainerasistantmobile.R
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 
 /**
  * Set kaydi kontrolu — GELISTIRME ARACI, kalici bir urun ekrani degil.
@@ -48,7 +49,7 @@ fun RecordingControl(
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color.Black.copy(alpha = 0.6f))
+                    .background(NabizColors.Card.copy(alpha = 0.8f))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
@@ -56,7 +57,7 @@ fun RecordingControl(
         Button(
             onClick = onToggle,
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isRecording) RECORDING_RED else Color.Black.copy(alpha = 0.55f),
+                containerColor = if (isRecording) RECORDING_RED else NabizColors.Card.copy(alpha = 0.7f),
                 contentColor = Color.White,
             ),
         ) {

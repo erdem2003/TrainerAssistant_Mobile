@@ -89,6 +89,17 @@ class WorkoutSession(
      */
     private var clips: List<RepClip> = emptyList()
 
+    /**
+     * Bu setin İLK hatasız tekrarının klibi (D2 — yan yana karşılaştırma).
+     *
+     * NEDEN AYRI ALAN, `clips` DEĞİL: [retainClip] yalnızca HATALI tekrarları
+     * saklıyor ("temiz tekrarı izlemek bilgi taşımıyor" — bkz. `runCounting`).
+     * O karar hâlâ doğru; karşılaştırma ekranı ayrı bir ihtiyaç ve tek bir
+     * referans klip yeterli — setin HER temiz tekrarını tutmanın burada
+     * hiçbir tüketicisi yok.
+     */
+    private var cleanClip: RepClip? = null
+
     private var phase = SessionPhase.SETUP
     private var calibration: PersonalCalibration? = null
     private var lastRep: RepSummary? = null
@@ -138,6 +149,14 @@ class WorkoutSession(
      * @param fps Olculen kamera FPS'i — isik kontrolu icin.
      */
     fun update(rawFrame: PoseFrame, fps: Double): SessionState {
+        // ★ "YALNIZCA BIR KARE" GARANTISI BURADA ★
+        // Alan her karenin BASINDA temizleniyor; dolduran tek yer
+        // [handleSetClosure]. Once boyle degildi ve erken donus dallari alani hic
+        // ellemiyordu: set kapandiktan hemen sonra kullanici dogrulup kadraji
+        // bozarsa (tipik davranis) ayni "set bitti" olayi her karede yeniden
+        // yayinlaniyordu.
+        justCompletedSet = null
+
         // Sira baglayici (ADR 0004): smoothing -> normalizasyon -> feature.
         val pose = smoother.smooth(rawFrame)
         lastSmoothedPose = pose
@@ -164,8 +183,16 @@ class WorkoutSession(
                 null
             }
             summary?.let { lastRep = it }
-            // Kurulum bozulsa da dinlenme SURUYOR. Guncellemezsek sayac donar ve
-            // kullanici kameraya geri girdiginde zamanda geriye gitmis gorunur.
+
+            // ★ ZAMAN BURADA DA AKIYOR ★
+            // Once yalnizca `restState` guncelleniyordu; `tick` cagrilmiyordu.
+            // Sonuc: kadraj disinda gecen sure "hic yasanmamis" gibi birikiyor,
+            // kullanici geri girdigi anda `runCounting` o birikmis sureyi bir
+            // kerede goruyor ve seti TAM KULLANICI BASLARKEN kapatiyordu —
+            // ustelik dinlenme sayaci coktan dolmus oldugu icin geri sayim hic
+            // gorunmuyordu. Kurulum bozukken kullanici zaten calismiyor; sureyi
+            // zamaninda islemek dogru olan.
+            handleSetClosure(setTracker.tick(pose.timestampNanos))
             restState = setTracker.restState(pose.timestampNanos)
             return state(setup, features, phaseSignal = null)
         }
@@ -228,6 +255,7 @@ class WorkoutSession(
         // bellegi set sayisiyla buyuturdu hem de tekrar numaralari carpisirdi:
         // her sette 1'den basliyorlar.
         clips = emptyList()
+        cleanClip = null
         frameBuffer.clear()
         // Yeni SET, ayni kisi: form referansi KORUNUR. Kisinin hareket araligi
         // setler arasinda degismez; sifirlamak her sette ilk tekrari kor birakirdi.
@@ -264,6 +292,7 @@ class WorkoutSession(
         justCompletedSet = null
         restState = null
         clips = emptyList()
+        cleanClip = null
         frameBuffer.clear()
         setTracker.reset()
         awaitingTop = false
@@ -335,14 +364,52 @@ class WorkoutSession(
             // zaten bir form yorumu yok; temiz tekrari izlemek de bilgi tasimiyor.
             if (summary.isCounted && lastFindings.isNotEmpty()) {
                 retainClip(summary, pose.timestampNanos)
+            } else if (summary.isCounted && lastFindings.isEmpty() && cleanClip == null) {
+                // D2: setin ILK temiz tekrari referans olarak saklanir.
+                frameBuffer.slice(pose.timestampNanos, summary.durationSeconds)?.let { clip ->
+                    cleanClip = clip.copy(repIndex = setTracker.currentRepCount, errors = emptyList())
+                        .also { it.isTruncated = clip.isTruncated }
+                }
             }
         }
 
         // Dinlenme suresi dolduysa set kapanir.
-        justCompletedSet = setTracker.tick(pose.timestampNanos)
+        handleSetClosure(setTracker.tick(pose.timestampNanos))
         restState = setTracker.restState(pose.timestampNanos)
 
         return state(setup, features, phaseSignal)
+    }
+
+    /**
+     * Otomatik kapanan seti yayinlar ve set-yerel durumu sifirlar.
+     *
+     * ★ NEDEN SIFIRLAMA BURADA DA GEREKLI ★
+     * Sifirlama yalnizca [startNewSet]'te vardi; `tick` ile kapanan sette
+     * yapilmiyordu. Uc gorunur sonucu vardi:
+     *  1. `repFsm.repCount` devam ediyordu — yeni setin ilk tekrari 1 yerine
+     *     13 gosteriyordu (`SessionState.repCount` "yalnizca bu seti sayar" diyor).
+     *  2. `WorkoutControls` `currentSetReps > 0` ile "set surüyor" saniyordu;
+     *     "Set bitir"e basildiginda `finishSet()` bos set icin `null` donuyor ve
+     *     hicbir sey olmuyordu.
+     *  3. `clips` temizlenmedigi icin yeni setin 1'den baslayan `repIndex`leri
+     *     eski kliplerle carpisiyordu (bkz. [startNewSet]'teki ayni gerekce).
+     *
+     * `smoother` ve `setupValidator` BILEREK sifirlanmiyor: ikisi de kameraya
+     * ait, sete degil. Kalibrasyon da korunuyor — ayni kisi devam ediyor.
+     */
+    private fun handleSetClosure(closed: CompletedSet?) {
+        justCompletedSet = closed
+        if (closed == null) return
+
+        repFsm.reset()
+        analyzer.reset()
+        lastRep = null
+        lastFindings = emptyList()
+        clips = emptyList()
+        cleanClip = null
+        frameBuffer.clear()
+        // Kullanici sete tepeden baslamayabilir; ayni gerekce [startNewSet]'te.
+        awaitingTop = true
     }
 
     /**
@@ -391,6 +458,7 @@ class WorkoutSession(
         sessionReps = setTracker.totalReps,
         rest = restState,
         repClips = clips,
+        cleanClip = cleanClip,
     )
 }
 
@@ -456,6 +524,11 @@ data class SessionState(
      * Yeni sette temizleniyor.
      */
     val repClips: List<RepClip> = emptyList(),
+    /**
+     * Bu setin İLK hatasız tekrarının klibi (D2 — yan yana karşılaştırma).
+     * `null` = bu sette henüz hatasız sayılan tekrar yok.
+     */
+    val cleanClip: RepClip? = null,
 ) {
     /** Verilen tekrarin klibi; yoksa `null` (temiz tekrar ya da tampon kacirdi). */
     fun clipFor(repIndex: Int): RepClip? = repClips.firstOrNull { it.repIndex == repIndex }

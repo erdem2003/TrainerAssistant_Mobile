@@ -24,8 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bitirmeprojesi.trainerasistantmobile.R
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 
 /**
  * Antrenman kontrolleri — Figma "Workout · Canli Antrenman (birlesik)".
@@ -75,11 +75,11 @@ fun WorkoutControls(
             Text(
                 text = stringResource(R.string.workout_session_reps, sessionReps),
                 color = Color.White.copy(alpha = 0.75f),
-                fontFamily = MontserratAlternates,
+                fontFamily = NabizBody,
                 fontSize = 12.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(NabizColors.Card.copy(alpha = 0.6f))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
@@ -130,14 +130,14 @@ private fun RowScope.ControlButton(
             .height(62.dp)
             .clip(RoundedCornerShape(31.dp))
             .background(
-                if (primary) FigmaColors.OnDark.copy(alpha = alpha)
-                else Color.Black.copy(alpha = 0.35f * alpha)
+                if (primary) NabizColors.Accent.copy(alpha = alpha)
+                else NabizColors.Card.copy(alpha = 0.6f * alpha)
             )
             .then(
                 if (primary) Modifier
                 else Modifier.border(
                     1.dp,
-                    FigmaColors.OnDark.copy(alpha = 0.75f * alpha),
+                    Color.White.copy(alpha = 0.35f * alpha),
                     RoundedCornerShape(31.dp),
                 )
             )
@@ -147,11 +147,11 @@ private fun RowScope.ControlButton(
         Text(
             text = text,
             color = if (primary) {
-                FigmaColors.Dark.copy(alpha = alpha)
+                NabizColors.Background.copy(alpha = alpha)
             } else {
-                FigmaColors.OnDark.copy(alpha = alpha)
+                Color.White.copy(alpha = alpha)
             },
-            fontFamily = MontserratAlternates,
+            fontFamily = NabizBody,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
         )

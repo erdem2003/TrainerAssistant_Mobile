@@ -9,6 +9,12 @@
          sunucuya baglanmadan calismaz. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- A1: hatirlatma bildirimi (Android 13+ calisma zamani izni gerekir). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A1: cihaz yeniden baslayinca AlarmManager alarmlari silinir; bu izin
+         olmadan BootReceiver hic tetiklenmez ve ozellik sessizce oluyor. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!--Kamerası olmayanlar play storede görmesin zaten temel olarak uygulamadaki işlevleri yapazmaz-->
     <uses-feature
         android:name="android.hardware.camera.any"
@@ -48,6 +54,33 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- A1: alarm dustugunde bildirimi kurar. Gateway/internet gerektirmez. -->
+        <receiver
+            android:name=".reminder.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- A1: cihaz yeniden baslayinca onbellekten yeniden planlar. -->
+        <receiver
+            android:name=".reminder.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- A4: paylaşılabilir antrenman kartı için. Kart cihazda çiziliyor
+             (yalnızca sayı, görüntü YOK — ADR 0002); paylaşım hedefine bir
+             dosya URI'si vermek için FileProvider gerekiyor. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

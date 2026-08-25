@@ -20,7 +20,7 @@ import com.bitirmeprojesi.trainerasistantmobile.ui.plan.PlanEditorDialog
 import com.bitirmeprojesi.trainerasistantmobile.ui.schedule.ScheduleScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.settings.SettingsScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.stats.StatisticScreen
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutsScreen
 
 /**
@@ -52,6 +52,11 @@ fun MainShell(
     onLoggedOut: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel(),
+    onOpenErrorDistribution: () -> Unit = {},
+    onOpenBadges: () -> Unit = {},
+    onOpenCalibration: () -> Unit = {},
+    onOpenMeasurements: () -> Unit = {},
+    onOpenTemplates: () -> Unit = {},
 ) {
     var tab by remember { mutableStateOf(AppTab.HOME) }
     var goalDialog by remember { mutableStateOf(false) }
@@ -71,7 +76,7 @@ fun MainShell(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(FigmaColors.Background),
+            .background(NabizColors.Background),
     ) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
@@ -93,17 +98,23 @@ fun MainShell(
                         onStart = onStartWorkout,
                         onOpenHistory = onOpenHistory,
                         viewModel = viewModel,
+                        onOpenTemplates = onOpenTemplates,
                     )
 
                     // KENDI ViewModel'i var: donem secimi (Gun/Hafta/Ay) ve 6
                     // aya kadar veri cekiyor. Kabuk ViewModel'ine koymak,
                     // Anasayfa'ya her donuste 6 aylik sorgu atmak demekti.
-                    AppTab.STATISTIC -> StatisticScreen()
+                    AppTab.STATISTIC -> StatisticScreen(
+                        onOpenErrorDistribution = onOpenErrorDistribution,
+                        onOpenBadges = onOpenBadges,
+                    )
 
                     AppTab.SETTINGS -> SettingsScreen(
                         onEditGoal = { goalDialog = true },
                         onLoggedOut = onLoggedOut,
                         viewModel = viewModel,
+                        onOpenCalibration = onOpenCalibration,
+                        onOpenMeasurements = onOpenMeasurements,
                     )
                 }
             }

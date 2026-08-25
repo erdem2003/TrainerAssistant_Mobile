@@ -44,9 +44,9 @@ import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanDayMark
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanItem
 import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.DashboardViewModel
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -57,7 +57,7 @@ import java.util.Locale
  * Schedule sekmesi — gun gun program ve gerceklesen.
  *
  * ★ TEK ACIK TEMALI EKRAN ★
- * Uygulamanin geri kalani koyu ([FigmaColors.Background] = #262135) ama referans
+ * Uygulamanin geri kalani koyu ([NabizColors.Background] = #262135) ama referans
  * tasarim burada bilincli bir kirilma yapiyor: ustte koyu baslik + gun seridi,
  * altta beyaz yuvarlak panel. Kullanici bu gorunumu sectigi icin oldugu gibi
  * uygulaniyor. Panelin renkleri [ScheduleColors] altinda YEREL tutuluyor —
@@ -84,10 +84,10 @@ fun ScheduleScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(FigmaColors.Background),
+            .background(NabizColors.Background),
     ) {
         // --- Koyu baslik ---
-        Column(Modifier.padding(horizontal = FigmaDimens.ScreenPadding)) {
+        Column(Modifier.padding(horizontal = NabizDimens.ScreenPadding)) {
             Spacer(Modifier.height(26.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -106,16 +106,16 @@ fun ScheduleScreen(
                                 .getDisplayName(TextStyle.FULL, Locale.getDefault())
                                 .uppercase(Locale.getDefault())
                         },
-                        color = FigmaColors.Muted,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.Muted,
+                        fontFamily = NabizDisplay,
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = formatLongDate(viewModel.selected),
-                        color = FigmaColors.OnDark,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.OnDark,
+                        fontFamily = NabizDisplay,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
                     )
@@ -170,7 +170,7 @@ fun ScheduleScreen(
             Text(
                 text = stringResource(R.string.schedule_your_plan),
                 color = ScheduleColors.OnSheet,
-                fontFamily = MontserratAlternates,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -210,8 +210,8 @@ private fun DayStrip(
                     Text(
                         text = start.plusDays(index.toLong()).dayOfWeek
                             .getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                        color = FigmaColors.Muted,
-                        fontFamily = MontserratAlternates,
+                        color = NabizColors.Muted,
+                        fontFamily = NabizDisplay,
                         fontSize = 11.sp,
                     )
                 }
@@ -272,9 +272,9 @@ private fun DayCircle(
             .then(
                 when {
                     isSelected -> Modifier
-                    isToday -> Modifier.border(1.dp, FigmaColors.OnDark, CircleShape)
+                    isToday -> Modifier.border(1.dp, NabizColors.OnDark, CircleShape)
                     // Programi olan ama tamamlanmayan gun: yalnizca kenarlik.
-                    hasPlan -> Modifier.border(1.dp, FigmaColors.Muted, CircleShape)
+                    hasPlan -> Modifier.border(1.dp, NabizColors.Muted, CircleShape)
                     else -> Modifier.border(1.dp, ScheduleColors.EmptyDayBorder, CircleShape)
                 },
             )
@@ -284,10 +284,10 @@ private fun DayCircle(
         Text(
             text = date.dayOfMonth.toString(),
             color = when {
-                isSelected || planCompleted -> FigmaColors.Background
-                else -> FigmaColors.Muted
+                isSelected || planCompleted -> NabizColors.Background
+                else -> NabizColors.Muted
             },
-            fontFamily = MontserratAlternates,
+            fontFamily = NabizDisplay,
             fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
             fontSize = 12.sp,
         )
@@ -319,7 +319,7 @@ private fun PlanTimeline(
                     else R.string.schedule_no_plan,
                 ),
                 color = ScheduleColors.MutedOnSheet,
-                fontFamily = MontserratAlternates,
+                fontFamily = NabizDisplay,
                 fontSize = 13.sp,
             )
             // Plansiz da olsa yapilan is gorunur kalmali: aksi halde kullanici
@@ -329,7 +329,7 @@ private fun PlanTimeline(
                 Text(
                     text = stringResource(R.string.schedule_done_without_plan, repsThatDay),
                     color = ScheduleColors.OnSheet,
-                    fontFamily = MontserratAlternates,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                 )
@@ -374,7 +374,7 @@ private fun RailNode(completed: Boolean, drawTail: Boolean) {
                 Text(
                     text = "✓",
                     color = ScheduleColors.OnSheet,
-                    fontFamily = MontserratAlternates,
+                    fontFamily = NabizDisplay,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                 )
@@ -414,7 +414,7 @@ private fun PlanCard(item: PlanItem, tone: Int) {
             Text(
                 text = formatTime(time),
                 color = ScheduleColors.OnSheet,
-                fontFamily = MontserratAlternates,
+                fontFamily = NabizDisplay,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
             )
@@ -423,7 +423,7 @@ private fun PlanCard(item: PlanItem, tone: Int) {
         Text(
             text = exerciseLabel(item.exerciseId),
             color = ScheduleColors.OnSheet,
-            fontFamily = MontserratAlternates,
+            fontFamily = NabizDisplay,
             fontWeight = FontWeight.SemiBold,
             fontSize = 17.sp,
         )
@@ -431,7 +431,7 @@ private fun PlanCard(item: PlanItem, tone: Int) {
         Text(
             text = stringResource(R.string.schedule_reps_of, item.doneReps, item.targetReps),
             color = ScheduleColors.OnSheetSoft,
-            fontFamily = MontserratAlternates,
+            fontFamily = NabizDisplay,
             fontSize = 13.sp,
         )
     }
@@ -458,11 +458,11 @@ private fun WeekArrow(
             val tipX = if (pointsLeft) w * 0.25f else w * 0.75f
             val backX = if (pointsLeft) w * 0.7f else w * 0.3f
             drawLine(
-                FigmaColors.OnDark, Offset(backX, 0f), Offset(tipX, h / 2f),
+                NabizColors.OnDark, Offset(backX, 0f), Offset(tipX, h / 2f),
                 stroke, StrokeCap.Round,
             )
             drawLine(
-                FigmaColors.OnDark, Offset(tipX, h / 2f), Offset(backX, h),
+                NabizColors.OnDark, Offset(tipX, h / 2f), Offset(backX, h),
                 stroke, StrokeCap.Round,
             )
         }

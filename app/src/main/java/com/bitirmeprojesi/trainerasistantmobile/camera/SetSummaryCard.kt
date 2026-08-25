@@ -17,8 +17,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.MontserratAlternates
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.FigmaColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
@@ -66,12 +67,15 @@ fun SetSummaryCard(
      */
     replayableReps: Set<Int> = emptySet(),
     onReplayRep: (Int) -> Unit = {},
+    /** D2 — bu sette hem hatalı hem temiz bir referans tekrar varsa `true`. */
+    canCompare: Boolean = false,
+    onCompare: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(34.dp))
-            .background(SHEET_BG)
+            .background(NabizColors.Card)
             .padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -79,7 +83,7 @@ fun SetSummaryCard(
         Text(
             text = stringResource(R.string.set_summary_title, set.index),
             color = Color.White,
-            fontFamily = MontserratAlternates,
+            fontFamily = NabizDisplay,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -110,8 +114,8 @@ fun SetSummaryCard(
         if (errors.isEmpty()) {
             Text(
                 text = stringResource(R.string.set_summary_clean),
-                color = FigmaColors.Accent,
-                fontFamily = MontserratAlternates,
+                color = NabizColors.Accent,
+                fontFamily = NabizBody,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
             )
@@ -123,6 +127,19 @@ fun SetSummaryCard(
                 errors.entries.sortedBy { it.key.priority }.forEach { (error, count) ->
                     ErrorRow(labelRes = formErrorLabel(error), count = count)
                 }
+            }
+            if (canCompare) {
+                Text(
+                    text = "Temiz tekrarla karşılaştır",
+                    color = NabizColors.Accent,
+                    fontFamily = NabizBody,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onCompare)
+                        .padding(vertical = 4.dp),
+                )
             }
         }
     }
@@ -188,15 +205,15 @@ private fun MiniStat(value: String, caption: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            color = FigmaColors.Accent,
-            fontFamily = MontserratAlternates,
+            color = NabizColors.Accent,
+            fontFamily = NabizDisplay,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
         )
         Text(
             text = caption,
             color = Color.White.copy(alpha = 0.6f),
-            fontFamily = MontserratAlternates,
+            fontFamily = NabizBody,
             fontSize = 11.sp,
         )
     }
@@ -211,14 +228,14 @@ private fun SummaryStat(value: String, caption: String, modifier: Modifier = Mod
         Text(
             text = value,
             color = Color.White,
-            fontFamily = MontserratAlternates,
+            fontFamily = NabizDisplay,
             fontSize = 38.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Black,
         )
         Text(
             text = caption,
             color = Color.White.copy(alpha = 0.6f),
-            fontFamily = MontserratAlternates,
+            fontFamily = NabizBody,
             fontSize = 13.sp,
         )
     }
@@ -253,14 +270,14 @@ private fun RepDots(
             Text(
                 text = stringResource(R.string.set_summary_form),
                 color = Color.White,
-                fontFamily = MontserratAlternates,
+                fontFamily = NabizBody,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 text = "$clean / ${set.repCount}",
                 color = Color.White.copy(alpha = 0.6f),
-                fontFamily = MontserratAlternates,
+                fontFamily = NabizBody,
                 fontSize = 13.sp,
             )
         }
@@ -281,8 +298,8 @@ private fun RepDots(
                         .size(if (replayable) 20.dp else 14.dp)
                         .clip(CircleShape)
                         .background(
-                            if (rep.formErrors.isEmpty()) FigmaColors.Accent
-                            else FigmaColors.Error
+                            if (rep.formErrors.isEmpty()) NabizColors.Accent
+                            else ERROR_RED
                         )
                         .then(
                             if (replayable) {
@@ -312,7 +329,7 @@ private fun RepDots(
             Text(
                 text = stringResource(R.string.replay_hint),
                 color = Color.White.copy(alpha = 0.55f),
-                fontFamily = MontserratAlternates,
+                fontFamily = NabizBody,
                 fontSize = 11.sp,
             )
         }
@@ -325,14 +342,14 @@ private fun ErrorRow(labelRes: Int, count: Int) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(FigmaColors.Error.copy(alpha = 0.12f))
+            .background(ERROR_RED.copy(alpha = 0.12f))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
             text = stringResource(labelRes, count),
-            color = FigmaColors.Error,
-            fontFamily = MontserratAlternates,
+            color = ERROR_RED,
+            fontFamily = NabizBody,
             fontSize = 13.sp,
         )
     }
@@ -354,7 +371,8 @@ internal fun formErrorLabel(error: FormError): Int = when (error) {
     FormError.EXCESSIVE_FORWARD_LEAN -> R.string.set_error_forward_lean
     FormError.HEEL_LIFT -> R.string.set_error_heel_lift
     FormError.INCOMPLETE_EXTENSION -> R.string.set_error_extension
+    FormError.NECK_PULL -> R.string.set_error_neck_pull
 }
 
-/** Alttan acilan kart zemini — tasarimdaki #35304 7. */
-private val SHEET_BG = Color(0xFF352F47)
+/** Hata rengi — B1/D2'de kurulan #FF8A80 konvansiyonuyla tutarli. */
+private val ERROR_RED = Color(0xFFFF8A80)
