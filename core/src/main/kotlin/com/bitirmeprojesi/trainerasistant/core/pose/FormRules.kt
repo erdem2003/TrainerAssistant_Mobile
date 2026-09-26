@@ -294,6 +294,19 @@ data class FormConfig(
          * icin de ayni yontemle (bilincli iyi/bozuk form kaydi) olculecek.
          */
         val SQUAT = FormConfig()
+
+        /** Bench press esikleri. Push-up'la AYNI (gerekce `BenchPressAnalyzer` KDoc'unda). */
+        val BENCH_PRESS = FormConfig()
+
+        /**
+         * Deadlift esikleri.
+         *
+         * v1 KAPSAMI KUCUK, BILINCLI: yalnizca `TOO_FAST` degerlendiriliyor —
+         * gerekce `DeadliftFeatureExtractor` KDoc'unda. `minEccentricSeconds` squat
+         * gibi 0.6 (push-up'in 0.5'inden yuksek): agir bir kaldirma, hizli inis
+         * push-up'takinden daha net bir kontrolsuzluk isareti (`deadlift.md`).
+         */
+        val DEADLIFT = FormConfig(minEccentricSeconds = 0.6f)
     }
 }
 

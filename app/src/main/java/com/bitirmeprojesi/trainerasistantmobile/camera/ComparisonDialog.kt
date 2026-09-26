@@ -126,6 +126,7 @@ private fun ComparisonPane(label: String, tagColor: Color, clip: RepClip, mirror
             )
         }
         Spacer(Modifier.height(6.dp))
+
         Text(
             label,
             color = Color.White,

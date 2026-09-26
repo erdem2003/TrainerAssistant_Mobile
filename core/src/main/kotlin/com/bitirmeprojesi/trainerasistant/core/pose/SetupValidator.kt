@@ -239,6 +239,34 @@ data class SetupConfig(
                 LEFT_ANKLE to RIGHT_ANKLE,
             ),
         )
+
+        /**
+         * `benchpress.md` setup bolumunun karsiligi.
+         *
+         * Push-up'la BIREBIR ayni kapi: yatay govde geometrisi ozdes (sirt bench'te,
+         * govde yataya yakin). `tuning_status: initial` — push-up'in olculmus
+         * degerlerinden devralindi, ayrica olculmedi.
+         */
+        val BENCH_PRESS = SetupConfig(requiredView = ViewType.SIDE)
+
+        /**
+         * `deadlift.md` setup bolumunun karsiligi.
+         *
+         * IN_POSITION kapisi diz acisi: squat'in aksine deadlift boyunca bacaklar
+         * nispeten duz kalir. `tuning_status: initial` — genis tutuldu (dar kapinin
+         * bedeli sayilmayan tekrar, squat'in ilk versiyonunun dustugu tuzak).
+         */
+        val DEADLIFT = SetupConfig(
+            requiredView = ViewType.SIDE,
+            inPositionFeature = PositionFeature.KNEE_ANGLE,
+            inPositionRange = 120f..180f,
+            requiredJoints = listOf(
+                LEFT_SHOULDER to RIGHT_SHOULDER,
+                LEFT_HIP to RIGHT_HIP,
+                LEFT_KNEE to RIGHT_KNEE,
+                LEFT_ANKLE to RIGHT_ANKLE,
+            ),
+        )
     }
 }
 

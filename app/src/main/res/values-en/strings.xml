@@ -204,6 +204,12 @@ Record a set from the Camera tab and tap \"Finish workout\".</string>
     <string name="exercise_side_setup">Side view required</string>
     <string name="setup_in_position_situp">Lie on your back, bend your knees and plant your feet.</string>
     <string name="setup_in_position_squat">Stand up, place the phone to your side.</string>
+    <string name="exercise_bench_press">Bench Press</string>
+    <string name="exercise_bench_press_desc">Chest, shoulders and triceps. Equipment required (barbell/dumbbell + bench). Rep counting + form coaching.</string>
+    <string name="exercise_deadlift">Deadlift</string>
+    <string name="exercise_deadlift_desc">Back, glutes and hamstrings. Equipment required (barbell). Rep counting — form coaching limited (v1).</string>
+    <string name="setup_in_position_deadlift">Stand up, hold the bar.</string>
+    <string name="setup_in_position_benchpress">Lie on the bench, hold the bar.</string>
 
     <!-- ==================== Bottom navigation and tab screens ==================== -->
 

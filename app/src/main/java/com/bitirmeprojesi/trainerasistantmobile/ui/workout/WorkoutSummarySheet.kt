@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,8 +32,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.bitirmeprojesi.trainerasistant.core.health.ExerciseEnergy
 import com.bitirmeprojesi.trainerasistant.core.health.HealthMetrics
+import com.bitirmeprojesi.trainerasistant.core.session.RepClip
 import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.R
+import com.bitirmeprojesi.trainerasistantmobile.ui.social.ShareToFeedWithClipDialog
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
 import kotlin.math.roundToInt
@@ -60,6 +63,15 @@ fun WorkoutSummarySheet(
     /** Profil kilosu. `null` ise kalori yerine sebebi yaziliyor. */
     weightKg: Float?,
     onDismiss: () -> Unit,
+    /** ADR 0014 Faz S4 + ADR 0015 Faz S11 — `CameraPreview`'ın bu antrenmanın
+     * SON setinden gelen hatalı tekrar klipleri. Yalnızca bu ekranda anlamlı:
+     * geçmiş antrenmanlarda klip verisi zaten bellekte kalmıyor. */
+    errorClips: List<RepClip> = emptyList(),
+    sharingToFeed: Boolean = false,
+    sharedToFeed: Boolean = false,
+    shareToFeedError: String? = null,
+    onShareToFeed: (note: String, clip: RepClip?) -> Unit = { _, _ -> },
+    onDismissShareToFeedError: () -> Unit = {},
 ) {
     val activeSeconds = record.sets.fold(0f) { acc, set -> acc + set.durationSeconds }
     val kcal = HealthMetrics.estimatedCalories(
@@ -69,6 +81,7 @@ fun WorkoutSummarySheet(
     )
     val repsWithErrors = record.sets.sumOf { it.repsWithErrors }
     var showShareCard by remember { mutableStateOf(false) }
+    var showShareToFeed by remember { mutableStateOf(false) }
 
     if (showShareCard) {
         ShareCardDialog(
@@ -77,6 +90,21 @@ fun WorkoutSummarySheet(
             isPersonalRecord = false,
             onDismiss = { showShareCard = false },
         )
+    }
+
+    if (showShareToFeed) {
+        ShareToFeedWithClipDialog(
+            sharing = sharingToFeed,
+            availableClips = errorClips,
+            onConfirm = { note, clip -> onShareToFeed(note, clip) },
+            onDismiss = { showShareToFeed = false },
+        )
+    }
+
+    // Paylaşım başarılı olunca diyalog kendiliğinden kapanır — kullanıcının
+    // "paylaşıldı" halini görüp elle kapatması gerekmez.
+    LaunchedEffect(sharedToFeed) {
+        if (sharedToFeed) showShareToFeed = false
     }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -219,6 +247,37 @@ fun WorkoutSummarySheet(
                     fontFamily = NabizDisplay,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
+                )
+            }
+
+            // ADR 0014 (Faz S4) — `ShareCardDialog`'un ÜSTÜNDEKİ butondan farklı:
+            // o cihazda bir PNG üretiyor, bu buton `social-service`'e gerçek
+            // bir gönderi açıyor. Zaten paylaşıldıysa buton devre dışı kalır.
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+                    .background(if (sharedToFeed) NabizColors.Card.copy(alpha = 0.4f) else NabizColors.Card)
+                    .clickable(enabled = !sharedToFeed, onClick = { showShareToFeed = true })
+                    .padding(vertical = 13.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (sharedToFeed) "Sosyal feed'e paylaşıldı" else "Arkadaşlarla paylaş (Sosyal)",
+                    color = if (sharedToFeed) NabizColors.Muted else NabizColors.OnDark,
+                    fontFamily = NabizDisplay,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                )
+            }
+            if (shareToFeedError != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = shareToFeedError,
+                    color = NabizColors.Error,
+                    fontFamily = NabizDisplay,
+                    fontSize = 11.sp,
                 )
             }
 

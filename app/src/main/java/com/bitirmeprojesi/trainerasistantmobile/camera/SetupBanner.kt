@@ -103,6 +103,8 @@ private fun messageFor(
     SetupCheck.IN_POSITION -> when (exerciseId) {
         WorkoutRecord.SIT_UP -> R.string.setup_in_position_situp
         WorkoutRecord.SQUAT -> R.string.setup_in_position_squat
+        WorkoutRecord.DEADLIFT -> R.string.setup_in_position_deadlift
+        WorkoutRecord.BENCH_PRESS -> R.string.setup_in_position_benchpress
         else -> R.string.setup_in_position
     }
     SetupCheck.CAMERA_STABLE -> R.string.setup_camera_stable

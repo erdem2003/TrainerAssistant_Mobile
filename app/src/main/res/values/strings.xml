@@ -263,6 +263,12 @@ Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
     <string name="exercise_side_setup">Yandan çekim gerekir</string>
     <string name="setup_in_position_situp">Sırt üstü uzan, dizlerini bük ve ayaklarını yere bas.</string>
     <string name="setup_in_position_squat">Ayakta dur, telefonu yan tarafına koy.</string>
+    <string name="exercise_bench_press">Bench Press</string>
+    <string name="exercise_bench_press_desc">Göğüs, omuz ve triceps. Ekipman gerekir (barbell/dumbbell + bench). Tekrar sayımı + form koçluğu.</string>
+    <string name="exercise_deadlift">Deadlift</string>
+    <string name="exercise_deadlift_desc">Sırt, kalça ve bacak arkası. Ekipman gerekir (barbell). Tekrar sayımı — form koçluğu sınırlı (v1).</string>
+    <string name="setup_in_position_deadlift">Ayakta dur, barı tut.</string>
+    <string name="setup_in_position_benchpress">Bench\'e sırt üstü uzan, barı tut.</string>
 
     <!-- ==================== Alt gezinme ve sekme ekranlari ==================== -->
 

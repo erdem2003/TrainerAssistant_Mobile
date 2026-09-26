@@ -1,5 +1,7 @@
 package com.bitirmeprojesi.trainerasistant.core.session
 
+import com.bitirmeprojesi.trainerasistant.core.pose.BenchPressAnalyzer
+import com.bitirmeprojesi.trainerasistant.core.pose.DeadliftFeatureExtractor
 import com.bitirmeprojesi.trainerasistant.core.pose.ExerciseAnalyzer
 import com.bitirmeprojesi.trainerasistant.core.pose.PushUpAnalyzer
 import com.bitirmeprojesi.trainerasistant.core.pose.RepFsmConfig
@@ -73,8 +75,25 @@ class ExerciseProfile(
             analyzer = { SquatFeatureExtractor() },
         )
 
+        /** Bench press. FORM YORUMU: `BenchPressAnalyzer` KDoc'unda gerekce. */
+        val BENCH_PRESS = ExerciseProfile(
+            exerciseId = WorkoutRecord.BENCH_PRESS,
+            setupConfig = SetupConfig.BENCH_PRESS,
+            fsmConfig = RepFsmConfig.BENCH_PRESS,
+            analyzer = { BenchPressAnalyzer() },
+        )
+
+        /** Deadlift. FORM YORUMU: `DeadliftFeatureExtractor` KDoc'unda gerekce. */
+        val DEADLIFT = ExerciseProfile(
+            exerciseId = WorkoutRecord.DEADLIFT,
+            setupConfig = SetupConfig.DEADLIFT,
+            fsmConfig = RepFsmConfig.DEADLIFT,
+            analyzer = { DeadliftFeatureExtractor() },
+        )
+
         /** Kimlikten profil. Bilinmeyen kimlikte `null` — cagiran taraf karar verir. */
         fun of(exerciseId: String): ExerciseProfile? =
-            listOf(PUSH_UP, SIT_UP, SQUAT).firstOrNull { it.exerciseId == exerciseId }
+            listOf(PUSH_UP, SIT_UP, SQUAT, BENCH_PRESS, DEADLIFT)
+                .firstOrNull { it.exerciseId == exerciseId }
     }
 }

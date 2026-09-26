@@ -8,6 +8,8 @@ import com.bitirmeprojesi.trainerasistantmobile.data.remote.AuthApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.FeatureProfileApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.HealthApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.PlanApi
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.ChatApi
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.SocialApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.StatsApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.UserApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.WorkoutApi
@@ -162,4 +164,37 @@ object NetworkModule {
     @Singleton
     fun provideFeatureProfileApi(retrofit: Retrofit): FeatureProfileApi =
         retrofit.create(FeatureProfileApi::class.java)
+
+    /** ADR 0014 — arkadaşlık, gönderi, skor tablosu, `social-service`. */
+    @Provides
+    @Singleton
+    fun provideSocialApi(retrofit: Retrofit): SocialApi = retrofit.create(SocialApi::class.java)
+
+    /** ADR 0014, Faz S6 — konuşma/mesaj HTTP tarafı, `chat-service`. */
+    @Provides
+    @Singleton
+    fun provideChatApi(retrofit: Retrofit): ChatApi = retrofit.create(ChatApi::class.java)
+
+    /**
+     * WebSocket için AYRI istemci (ADR 0014, "Soket ömrü ve token süresi").
+     *
+     * `Authenticator` YOK — bilerek. Soket el sıkışmasında 401 alınırsa bu,
+     * `RealtimeClient`'in kendi yeniden-bağlanma durum makinesine GÖRÜNÜR
+     * kalmalı: token'ı tazeleyip bilinçli olarak yeniden bağlanacak. Otomatik
+     * bir `Authenticator` bu 401'i sessizce yutar ve `RealtimeClient` hiçbir
+     * zaman "token bitti" durumuna geçemezdi.
+     *
+     * `pingInterval`: sunucu tarafındaki `proxy_read_timeout 75s` ile aynı
+     * gerekçe — 30 saniyede bir ping, iki kaçırılmış ping olu bağlantıyı
+     * belirlemeden önce toparlanma şansı bırakıyor.
+     */
+    @Provides
+    @Singleton
+    @Named("ws")
+    fun provideWsClient(logging: HttpLoggingInterceptor): OkHttpClient =
+        OkHttpClient.Builder()
+            .addInterceptor(logging)
+            .pingInterval(30, TimeUnit.SECONDS)
+            .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .build()
 }

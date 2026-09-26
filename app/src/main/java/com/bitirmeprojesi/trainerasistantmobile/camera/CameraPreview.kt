@@ -100,7 +100,13 @@ fun CameraPreview(
     onBack: () -> Unit = {},
     /** Bu antrenmanla gunun programi tamamlandi — kutlama ekranina gecilir. */
     onPlanCompleted: (totalReps: Int) -> Unit = {},
+    /** ADR 0014, Faz S7 — canlı ortak antrenman. `WorkoutScreen`'den geliyor,
+     * ikisi de doluysa arkadaşın canlı sayacı gösterilir ve kendi sayı
+     * değişimi (rep tamamlandıkça, KARE BAŞINA DEĞİL) yayınlanır. */
+    liveSessionId: String? = null,
+    livePeerUserId: String? = null,
     uploadViewModel: WorkoutUploadViewModel = hiltViewModel(),
+    coWorkoutViewModel: com.bitirmeprojesi.trainerasistantmobile.ui.coworkout.CoWorkoutViewModel = hiltViewModel(),
 ) {
     // Programin antrenman ONCESI durumu okunuyor. Kutlamanin "az once
     // tamamlandi" anlamina gelmesi icin gerekli — gerekcesi ViewModel'de.
@@ -397,6 +403,31 @@ fun CameraPreview(
             }
         }
 
+        // ADR 0014, Faz S7 — ekrana girildiğinde oturuma katılındığı bildirilir
+        // ve ayrılırken sonlandırılır. `onDispose` KULLANILIYOR (LaunchedEffect
+        // içindeki DisposableEffect değil): geri tuşu ya da antrenmanı bitirme
+        // gibi her çıkış yolunda tetiklenmesi gerekiyor, yalnızca normal
+        // navigasyonda değil.
+        DisposableEffect(liveSessionId, livePeerUserId) {
+            if (liveSessionId != null && livePeerUserId != null) {
+                coWorkoutViewModel.join(liveSessionId, livePeerUserId)
+            }
+            onDispose {
+                if (liveSessionId != null && livePeerUserId != null) {
+                    coWorkoutViewModel.end(liveSessionId, livePeerUserId)
+                }
+            }
+        }
+
+        // Tekrar sayısı TEKRAR TAMAMLANDIKÇA değişiyor (kare başına değil) —
+        // bu yüzden ek bir hız sınırlaması gerekmeden plan dosyasının "saniyede
+        // en fazla 1" hedefini doğal olarak karşılıyor.
+        LaunchedEffect(readout.session.repCount, liveSessionId, livePeerUserId) {
+            val sid = liveSessionId ?: return@LaunchedEffect
+            val peer = livePeerUserId ?: return@LaunchedEffect
+            coWorkoutViewModel.sendProgress(sid, peer, readout.session.repCount)
+        }
+
         // Iskelet: preview'in UZERINDE ayri, seffaf bir katman.
         // Kamera goruntusune dokunulmuyor.
         PoseOverlay(
@@ -518,6 +549,15 @@ fun CameraPreview(
                 record = record,
                 weightKg = uploadViewModel.weightKg,
                 onDismiss = { finishedRecord = null },
+                // Yalnızca HATALI tekrarlar saklanıyor (RepClip'in kendi
+                // gerekçesi) — bu doğal olarak "paylaşmaya değer" olanları
+                // filtreliyor, ayrı bir seçim mantığına gerek yok.
+                errorClips = lastSetClips,
+                sharingToFeed = uploadViewModel.sharingToFeed,
+                sharedToFeed = uploadViewModel.sharedToFeed,
+                shareToFeedError = uploadViewModel.shareToFeedError,
+                onShareToFeed = { note, clip -> uploadViewModel.shareToFeed(record.id, note, clip) },
+                onDismissShareToFeedError = uploadViewModel::dismissShareToFeedError,
             )
         }
 
@@ -530,6 +570,19 @@ fun CameraPreview(
                 .padding(horizontal = 22.dp)
                 .padding(bottom = 240.dp),
         )
+
+        // ADR 0014, Faz S7 çıkış kriteri: "iki telefon aynı anda çekiyor,
+        // ikisi de diğerinin sayacının canlı arttığını görüyor" — bu rozet o
+        // kriterin karşılığı. Yalnızca canlı oturumdayken görünür.
+        if (liveSessionId != null) {
+            com.bitirmeprojesi.trainerasistantmobile.ui.coworkout.PeerRepBadge(
+                peerReps = coWorkoutViewModel.peerReps,
+                peerJoined = coWorkoutViewModel.peerJoined,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 60.dp, end = 20.dp),
+            )
+        }
 
         WorkoutControls(
             sessionReps = readout.session.sessionReps,

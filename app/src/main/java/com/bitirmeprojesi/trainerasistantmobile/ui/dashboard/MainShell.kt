@@ -5,20 +5,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.bitirmeprojesi.trainerasistantmobile.ui.components.AppBottomNav
 import com.bitirmeprojesi.trainerasistantmobile.ui.components.AppTab
+import com.bitirmeprojesi.trainerasistantmobile.ui.coworkout.CoWorkoutInviteBanner
+import com.bitirmeprojesi.trainerasistantmobile.ui.coworkout.CoWorkoutInviteViewModel
 import com.bitirmeprojesi.trainerasistantmobile.ui.home.HomeScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.social.NotificationBadgeViewModel
 import com.bitirmeprojesi.trainerasistantmobile.ui.plan.PlanEditorDialog
 import com.bitirmeprojesi.trainerasistantmobile.ui.schedule.ScheduleScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.settings.SettingsScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.social.SocialScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.stats.StatisticScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutsScreen
@@ -57,6 +63,12 @@ fun MainShell(
     onOpenCalibration: () -> Unit = {},
     onOpenMeasurements: () -> Unit = {},
     onOpenTemplates: () -> Unit = {},
+    onOpenChatList: () -> Unit = {},
+    onOpenChat: (conversationId: String, peerUserId: String, peerDisplayName: String) -> Unit = { _, _, _ -> },
+    /** ADR 0014, Faz S7 — davet kabul edilince canlı antrenman ekranına gider. */
+    onOpenLiveWorkout: (sessionId: String, peerUserId: String, exerciseId: String) -> Unit = { _, _, _ -> },
+    coWorkoutInviteViewModel: CoWorkoutInviteViewModel = hiltViewModel(),
+    notificationBadgeViewModel: NotificationBadgeViewModel = hiltViewModel(),
 ) {
     var tab by remember { mutableStateOf(AppTab.HOME) }
     var goalDialog by remember { mutableStateOf(false) }
@@ -109,6 +121,22 @@ fun MainShell(
                         onOpenBadges = onOpenBadges,
                     )
 
+                    // KENDI ViewModel'i var (ADR 0014): sosyal graf tamamen ayrı
+                    // bir servisten (`social-service`) geliyor, kabuğun
+                    // antrenman/plan odaklı `viewModel`'iyle hiçbir ortak
+                    // sorgusu yok — `ScheduleViewModel` ile aynı gerekçe.
+                    AppTab.SOCIAL -> SocialScreen(
+                        onOpenChatList = onOpenChatList,
+                        onOpenChat = onOpenChat,
+                        onOpenLiveWorkout = onOpenLiveWorkout,
+                        onNotificationsOpened = notificationBadgeViewModel::markSeen,
+                        // Feed'in "Antrenmanını paylaş" girişi buraya gider — paylaşım
+                        // yalnızca bitmiş bir antrenmandan (özet/geçmiş) mümkün, Sosyal
+                        // sekmesinde serbest metinle gönderi oluşturma YOK (ADR 0012:
+                        // gönderi bir workout_id'ye bağlı, uydurma içerik VISIBLE olmaz).
+                        onGoToWorkouts = { tab = AppTab.WORKOUTS },
+                    )
+
                     AppTab.SETTINGS -> SettingsScreen(
                         onEditGoal = { goalDialog = true },
                         onLoggedOut = onLoggedOut,
@@ -123,8 +151,23 @@ fun MainShell(
                 selected = tab,
                 onSelect = { tab = it },
                 modifier = Modifier.navigationBarsPadding(),
+                socialHasUnread = notificationBadgeViewModel.hasUnread,
             )
         }
+
+        // Sekmeden BAĞIMSIZ: kabuğun üzerine hiçbir şey çizilmez kuralının
+        // (bkz. dosya başı KDoc) bilinçli istisnası — davet oturuma ait,
+        // sekmeye değil (ADR 0014, Faz S7).
+        CoWorkoutInviteBanner(
+            invite = coWorkoutInviteViewModel.pendingInvite,
+            onAccept = {
+                coWorkoutInviteViewModel.consumeForAccept()?.let { invite ->
+                    onOpenLiveWorkout(invite.sessionId, invite.fromUserId, invite.exerciseId)
+                }
+            },
+            onDismiss = coWorkoutInviteViewModel::dismiss,
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding(),
+        )
 
         // Diyaloglar kabuk seviyesinde: hedef diyalogunu hem Anasayfa hem Ayarlar
         // aciyor ve ikisi de ayni ViewModel'e yaziyor. Ekranlarin icine koysaydik

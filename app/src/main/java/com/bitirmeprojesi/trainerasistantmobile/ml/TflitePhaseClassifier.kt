@@ -190,6 +190,39 @@ enum class ExerciseModel(
     // gercekten kanitlanirsa (`evaluate.py squat`, `n_test_sources ≥ 5` ve
     // pozitif delta) buraya geri eklenebilir; asset dosyalari o gun icin
     // duruyor.
+    //
+    // ★ BENCH_PRESS BURADA YOK — BILINCLI ★
+    // Model EGITILDI (`trainer_ann/model_bench_press/`, asset'ler
+    // `assets/benchpress_classifier*` altinda duruyor) ama `evaluate.py
+    // bench_press` iki ayri kanittan REDDETTI:
+    //  1. `n_test_sources=5` (esik: ≥5, TAM sinirda) — delta +%6.5, harfi
+    //     harfine "kanitlandi" sayilirdi.
+    //  2. AMA tekrar sayimi (etiketten BAGIMSIZ olcum) yalnizca %20 dogru
+    //     (5 klipten 1'i) — iki NEGATIF klipte bile 2 tekrar "saydi". Permutation
+    //     importance de agin faz sinyalini (`elbow_angle`) NEREDEYSE HIC
+    //     kullanmadigini gosteriyor (+0.14 knee_angle'a karsi -0.01 elbow_angle) —
+    //     ag gercek hareketi degil, kucuk/gurultulu veri setindeki tesaduefi bir
+    //     iliskiyi ogrenmis. Sinif dogrulugu deltasi TEK BASINA yaniltici oldugunda
+    //     `evaluate.py`'nin ikinci olcumunun (tekrar sayimi) tam bunun icin
+    //     var oldugu — squat'in dustugu tuzagin BASKA bir varyanti.
+    //
+    // ★ DEADLIFT BURADA YOK — BILINCLI ★
+    // Model EGITILDI (`trainer_ann/model_deadlift/`, asset'ler
+    // `assets/deadlift_classifier*` altinda duruyor). Sinif dogrulugu GUCLU
+    // (`n_test_sources=12`, delta +%37.5, permutation importance faz sinyalini
+    // — `hip_angle` — gercekten kullaniyor) ama tekrar sayimi yine de yalnizca
+    // %50 dogru (12 klipten 6'si). Sinif bazinda dogru olmak kare kare dogru
+    // olmak demek degil — ardisik karelerdeki kucuk kayma bile crude sayacin
+    // (evaluate.py'nin RepFsm TAKLIDI, histerezissiz) sayimini bozuyor. Cihazdaki
+    // gercek `RepFsm` histerezis/sure kapilariyla daha iyi davranabilir ama bu
+    // OLCULMEDI — varsayimla baglanmiyor.
+    //
+    // IKISI DE kural tabanli yolda (kalibrasyon + `hip_angle`/`elbow_angle` faz
+    // sinyali) calisiyor — dogru, calisan bir yol; sadece kisiden bagimsiz
+    // ogrenilmis DEGIL. Daha buyuk/temiz bir veri setiyle (ozellikle bench
+    // press'in takip basarisiz olan %71'i — 119 kayittan yalnizca 35'i
+    // kabul edildi, cogu "takip yetersiz") yeniden egitilip gercekten
+    // kanitlanirsa buraya eklenebilir.
 
     companion object {
         /**

@@ -80,6 +80,25 @@ object Routes {
     const val MEASUREMENTS = "settings/measurements"
     const val PROGRAM_TEMPLATES = "workout/templates"
 
+    /** ADR 0014, Faz S6 — sohbet listesi ve tekil sohbet. */
+    const val CHAT_LIST = "chat/list"
+
+    private const val CHAT_BASE = "chat/conversation"
+    const val CHAT = "$CHAT_BASE/{conversationId}/{peerUserId}/{peerDisplayName}"
+
+    fun chat(conversationId: String, peerUserId: String, peerDisplayName: String) =
+        "$CHAT_BASE/${Uri.encode(conversationId)}/${Uri.encode(peerUserId)}/${Uri.encode(peerDisplayName)}"
+
+    /** ADR 0014, Faz S7 — canlı ortak antrenman. Normal `WORKOUT_SESSION`'ın
+     * üç ek argümanlı hali; ayrı tutulmasının sebebi normal antrenmanın bu
+     * argümanları hiç bilmemesi gerekmesi (opsiyonel parametre yerine ayrı rota,
+     * `WorkoutScreen`'in imzasını tek egzersiz kimliğiyle sade tutuyor). */
+    private const val LIVE_WORKOUT_BASE = "workout/live-session"
+    const val LIVE_WORKOUT_SESSION = "$LIVE_WORKOUT_BASE/{exerciseId}/{sessionId}/{peerUserId}"
+
+    fun liveWorkoutSession(exerciseId: String, sessionId: String, peerUserId: String) =
+        "$LIVE_WORKOUT_BASE/${Uri.encode(exerciseId)}/${Uri.encode(sessionId)}/${Uri.encode(peerUserId)}"
+
     private const val WORKOUT_SETUP_BASE = "workout/setup"
     const val WORKOUT_SETUP = "$WORKOUT_SETUP_BASE/{exerciseId}"
 
@@ -330,6 +349,59 @@ fun AppNavigation(
                 onOpenCalibration = { navController.navigate(Routes.CALIBRATION) },
                 onOpenMeasurements = { navController.navigate(Routes.MEASUREMENTS) },
                 onOpenTemplates = { navController.navigate(Routes.PROGRAM_TEMPLATES) },
+                onOpenChatList = { navController.navigate(Routes.CHAT_LIST) },
+                onOpenChat = { conversationId, peerUserId, peerDisplayName ->
+                    navController.navigate(Routes.chat(conversationId, peerUserId, peerDisplayName))
+                },
+                onOpenLiveWorkout = { sessionId, peerUserId, exerciseId ->
+                    navController.navigate(Routes.liveWorkoutSession(exerciseId, sessionId, peerUserId))
+                },
+            )
+        }
+
+        composable(
+            route = Routes.LIVE_WORKOUT_SESSION,
+            arguments = listOf(
+                navArgument("exerciseId") { type = NavType.StringType },
+                navArgument("sessionId") { type = NavType.StringType },
+                navArgument("peerUserId") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            WorkoutScreen(
+                exerciseId = Uri.decode(entry.arguments?.getString("exerciseId").orEmpty()),
+                onBack = { navController.popBackStack() },
+                onPlanCompleted = { reps ->
+                    navController.navigate(Routes.success(reps)) {
+                        popUpTo(Routes.LIVE_WORKOUT_SESSION) { inclusive = true }
+                    }
+                },
+                liveSessionId = Uri.decode(entry.arguments?.getString("sessionId").orEmpty()),
+                livePeerUserId = Uri.decode(entry.arguments?.getString("peerUserId").orEmpty()),
+            )
+        }
+
+        composable(Routes.CHAT_LIST) {
+            com.bitirmeprojesi.trainerasistantmobile.ui.chat.ConversationListScreen(
+                onOpenConversation = { conversationId, peerUserId, peerDisplayName, _ ->
+                    navController.navigate(Routes.chat(conversationId, peerUserId, peerDisplayName))
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Routes.CHAT,
+            arguments = listOf(
+                navArgument("conversationId") { type = NavType.StringType },
+                navArgument("peerUserId") { type = NavType.StringType },
+                navArgument("peerDisplayName") { type = NavType.StringType },
+            ),
+        ) { entry ->
+            com.bitirmeprojesi.trainerasistantmobile.ui.chat.ChatScreen(
+                conversationId = Uri.decode(entry.arguments?.getString("conversationId").orEmpty()),
+                peerUserId = Uri.decode(entry.arguments?.getString("peerUserId").orEmpty()),
+                peerDisplayName = Uri.decode(entry.arguments?.getString("peerDisplayName").orEmpty()),
+                onBack = { navController.popBackStack() },
             )
         }
 

@@ -25,6 +25,12 @@ fun WorkoutScreen(
     /** Gunun programi bu antrenmanla tamamlandi. */
     onPlanCompleted: (totalReps: Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** ADR 0014, Faz S7 — canlı ortak antrenman. İkisi de doluysa (Sosyal
+     * sekmesinden "Antrenman" ile ya da davet kabul edilerek girildiyse)
+     * `CameraPreview` arkadaşın canlı sayacını gösterir ve kendi sayısını
+     * yayınlar. Normal antrenmanda ikisi de `null`. */
+    liveSessionId: String? = null,
+    livePeerUserId: String? = null,
 ) {
     // VERI SETI EKRANI ARTIK BURADA DEGIL.
     //
@@ -38,6 +44,8 @@ fun WorkoutScreen(
                 exerciseId = exerciseId,
                 onBack = onBack,
                 onPlanCompleted = onPlanCompleted,
+                liveSessionId = liveSessionId,
+                livePeerUserId = livePeerUserId,
             )
         }
     }

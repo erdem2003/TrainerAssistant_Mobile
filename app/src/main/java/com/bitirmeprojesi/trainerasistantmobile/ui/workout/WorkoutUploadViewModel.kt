@@ -6,15 +6,18 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bitirmeprojesi.trainerasistant.core.pose.PersonalCalibration
+import com.bitirmeprojesi.trainerasistant.core.session.RepClip
 import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.ApiResult
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.FeatureRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanRepository
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.SocialRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.UserRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.WorkoutRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -35,7 +38,58 @@ class WorkoutUploadViewModel @Inject constructor(
     private val planRepository: PlanRepository,
     private val userRepository: UserRepository,
     private val featureRepository: FeatureRepository,
+    private val socialRepository: SocialRepository,
 ) : ViewModel() {
+
+    // --- Sosyal paylaşım (ADR 0014 Faz S4, ADR 0015 Faz S11) --------------------
+    //
+    // `WorkoutSummarySheet`'in AYNI antrenman özetinde sunduğu ikinci "paylaş" —
+    // `ShareCardDialog`'un (cihazda PNG) yaptığı şeyden FARKLI: bu, `social-
+    // service`'e gerçek bir gönderi açıyor. `lastSetClips` yalnızca canlı
+    // oturumdayken (bu ViewModel'in ömrü boyunca) bellekte olduğu için klip
+    // seçeneği SADECE bu ekrandan sunulabiliyor — geçmiş antrenmanlarda
+    // (`WorkoutDetailScreen`) klip verisi zaten yok (bkz. o ekranın KDoc'u).
+
+    var sharingToFeed by mutableStateOf(false)
+        private set
+    var sharedToFeed by mutableStateOf(false)
+        private set
+    var shareToFeedError by mutableStateOf<String?>(null)
+        private set
+
+    fun shareToFeed(workoutId: String, note: String, clip: RepClip?) {
+        if (sharingToFeed || sharedToFeed) return
+        sharingToFeed = true
+        shareToFeedError = null
+
+        viewModelScope.launch {
+            val postId = UUID.randomUUID().toString()
+            when (val postResult = socialRepository.createPost(postId, workoutId, note)) {
+                is ApiResult.Success -> {
+                    if (clip != null) {
+                        // Klip yüklemesi BAŞARISIZ olsa bile gönderi zaten
+                        // paylaşıldı — kullanıcının antrenman kartını
+                        // paylaşma isteği klip olmadan da yerine gelmiş sayılır.
+                        socialRepository.uploadClip(postId, clip)
+                    }
+                    sharedToFeed = true
+                }
+                is ApiResult.Failure ->
+                    shareToFeedError = if (postResult.code == "UNPROCESSABLE") {
+                        "Paylaşmak için önce Sosyal sekmesinden kullanıcı adı almalısın."
+                    } else {
+                        "Paylaşılamadı, tekrar dene."
+                    }
+                is ApiResult.NetworkError ->
+                    shareToFeedError = "Sunucuya ulaşılamıyor. İnternet bağlantını kontrol et."
+            }
+            sharingToFeed = false
+        }
+    }
+
+    fun dismissShareToFeedError() {
+        shareToFeedError = null
+    }
 
     sealed interface UploadState {
         data object Idle : UploadState

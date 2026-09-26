@@ -1,0 +1,1 @@
+{"features": ["hip_angle", "knee_angle", "torso_angle_vertical", "shoulder_width_ratio"], "labels": ["START", "PEAK", "OTHER"], "scaler": {"mean": [127.29059600830078, 145.1636962890625, 37.697654724121094, 0.4530446231365204], "std": [50.30718994140625, 35.39885330200195, 31.49110984802246, 0.41808897256851196]}}

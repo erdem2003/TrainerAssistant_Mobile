@@ -17,8 +17,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,11 +32,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.RepDetailDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.SetDetailDto
 import com.bitirmeprojesi.trainerasistantmobile.ui.components.BackButton
 import com.bitirmeprojesi.trainerasistantmobile.ui.components.PillButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.components.PillButtonStyle
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
@@ -62,6 +70,7 @@ fun WorkoutDetailScreen(
     LaunchedEffect(workoutId) { viewModel.load(workoutId) }
 
     val workout = viewModel.workout
+    var shareDialogOpen by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -135,6 +144,31 @@ fun WorkoutDetailScreen(
                     )
                 }
 
+                item {
+                    // Faz S4 (ADR 0014): paylaşıldıktan sonra buton "Paylaşıldı"
+                    // metnine döner ve devre dışı kalır — aynı workout_id ikinci
+                    // kez paylaşılamıyor (backend'in doğal anahtarı zaten bunu
+                    // reddediyor, ama tekrar tekrar denemeye izin vermek yerine
+                    // burada da kapatmak daha net).
+                    PillButton(
+                        text = if (viewModel.shared) "Paylaşıldı" else "Arkadaşlarla paylaş",
+                        onClick = { shareDialogOpen = true },
+                        enabled = !viewModel.shared,
+                        loading = viewModel.sharing,
+                        style = PillButtonStyle.Secondary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (viewModel.shareError != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = viewModel.shareError.orEmpty(),
+                            color = NabizColors.Error,
+                            fontFamily = NabizBody,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+
                 val errorCounts = countErrorsByType(workout.sets)
                 if (errorCounts.isNotEmpty()) {
                     item {
@@ -156,6 +190,79 @@ fun WorkoutDetailScreen(
                     SetBlock(set)
                 }
             }
+        }
+
+        if (shareDialogOpen) {
+            ShareToFeedDialog(
+                sharing = viewModel.sharing,
+                onConfirm = { note ->
+                    viewModel.share(note)
+                },
+                onDismiss = { shareDialogOpen = false },
+            )
+        }
+    }
+
+    // Paylaşım başarılı olunca diyalog KENDİLİĞİNDEN kapanır — kullanıcının
+    // "Paylaşıldı" halini görüp elle kapatması gerekmez.
+    LaunchedEffect(viewModel.shared) {
+        if (viewModel.shared) shareDialogOpen = false
+    }
+}
+
+@Composable
+private fun ShareToFeedDialog(
+    sharing: Boolean,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var note by remember { mutableStateOf("") }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(NabizColors.Card)
+                .padding(22.dp),
+        ) {
+            Text(
+                text = "Arkadaşlarla paylaş",
+                color = NabizColors.OnDark,
+                fontFamily = NabizDisplay,
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Bu antrenman kartı Sosyal sekmesindeki feed'de arkadaşlarına görünür.",
+                color = NabizColors.Muted,
+                fontFamily = NabizBody,
+                fontSize = 12.sp,
+            )
+            Spacer(Modifier.height(16.dp))
+            TextField(
+                value = note,
+                onValueChange = { note = it },
+                placeholder = { Text("Bir not ekle (opsiyonel)") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = NabizColors.Background,
+                    unfocusedContainerColor = NabizColors.Background,
+                    focusedTextColor = NabizColors.OnDark,
+                    unfocusedTextColor = NabizColors.OnDark,
+                    cursorColor = NabizColors.Accent,
+                    focusedIndicatorColor = NabizColors.Accent,
+                    unfocusedIndicatorColor = NabizColors.IconInactive,
+                ),
+            )
+            Spacer(Modifier.height(18.dp))
+            PillButton(
+                text = "Paylaş",
+                onClick = { onConfirm(note) },
+                loading = sharing,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

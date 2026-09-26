@@ -156,6 +156,30 @@ data class RepFsmConfig(
             maxDurationSeconds = 12.0f,
             minRom = 0.50f,
         )
+
+        /**
+         * Bench press.
+         *
+         * Push-up'la AYNI histerezis (ayni faz sinyali, elbow_angle). Yalnizca
+         * `minDurationSeconds` push-up'tan (0.4) yuksek (0.5): barbell direncli bir
+         * hareket, savurarak yapmak zaten fiziksel olarak zor ama kontrollu bir
+         * tekrarin push-up kadar kisa surmesi beklenmiyor. `tuning_status: initial`.
+         */
+        val BENCH_PRESS = RepFsmConfig(minDurationSeconds = 0.5f)
+
+        /**
+         * Deadlift.
+         *
+         * `minDurationSeconds` squat gibi 0.6: agir bir kaldirma, hizli tamamlanmasi
+         * kontrolsuzluk isareti. `minRom` biraz dusuk (0.45): deadlift'te hip_angle
+         * araligi kisilere gore (bacak/govde oranina bagli) squat'inkinden daha dar
+         * olabilir; dar tutmak gecerli tekrarlari elerdi. `tuning_status: initial`.
+         */
+        val DEADLIFT = RepFsmConfig(
+            minDurationSeconds = 0.6f,
+            maxDurationSeconds = 12.0f,
+            minRom = 0.45f,
+        )
     }
 }
 

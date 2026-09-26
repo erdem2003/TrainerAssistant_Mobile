@@ -25,13 +25,18 @@ android {
         // yonlendirici PC'ye yeni bir IP verirse bu deger elle guncellenmeli;
         // adres burada tek yerde duruyor, `BuildConfig.API_BASE_URL` ile okunuyor.
         //
-        // Alternatif `adb reverse tcp:8080 tcp:8080` + 127.0.0.1'dir; USB'ye
+        // Alternatif `adb reverse tcp:18080 tcp:18080` + 127.0.0.1'dir; USB'ye
         // bagli calisir ama agdan bagimsizdir.
         //
         // Duz HTTP kullaniliyor: Android 9+ varsayilan olarak engeller, bu yuzden
         // `res/xml/network_security_config.xml` yalnizca bu adres icin istisna
         // taniyor. TLS, servisler dagitildiginda eklenecek.
-        buildConfigField("String", "API_BASE_URL", "\"http://192.168.1.22:8080/\"")
+        buildConfigField("String", "API_BASE_URL", "\"http://192.168.1.22:18080/\"")
+
+        // Gercek zamanli baglanti (ADR 0014). AYNI gateway, AYNI IP — yalnizca
+        // sema `ws://`. `network_security_config.xml`'de ayrica bir istisna
+        // GEREKMIYOR: cleartext izni domain bazli, protokolden bagimsiz.
+        buildConfigField("String", "WS_BASE_URL", "\"ws://192.168.1.22:18080/ws\"")
     }
 
     buildTypes {

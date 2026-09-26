@@ -39,6 +39,20 @@ enum class DatasetSpec(
         positiveFolders = setOf("squat_correct", "squat_wrong"),
         negativeFolders = setOf("not_squat"),
         config = LabelingConfig.SQUAT,
+    ),
+
+    BENCH_PRESS(
+        key = "bench_press",
+        positiveFolders = setOf("bench_press_correct", "bench_press_wrong"),
+        negativeFolders = setOf("not_bench_press"),
+        config = LabelingConfig.BENCH_PRESS,
+    ),
+
+    DEADLIFT(
+        key = "deadlift",
+        positiveFolders = setOf("deadlift_correct", "deadlift_wrong"),
+        negativeFolders = setOf("not_deadlift"),
+        config = LabelingConfig.DEADLIFT,
     );
 
     /**

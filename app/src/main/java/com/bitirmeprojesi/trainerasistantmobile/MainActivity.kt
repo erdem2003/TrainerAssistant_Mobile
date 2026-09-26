@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.RealtimeClient
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.AuthRepository
 import com.bitirmeprojesi.trainerasistantmobile.dataset.DatasetAutoRunner
 import com.bitirmeprojesi.trainerasistantmobile.ui.navigation.AppNavigation
@@ -40,6 +41,16 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: RootViewModel by viewModels()
 
+    /**
+     * Gerçek zamanlı bağlantı (ADR 0014, Faz S1) — Activity yaşam döngüsüne
+     * BAĞLI, `ProcessLifecycleOwner`'a DEĞİL. İkincisi `androidx.lifecycle:
+     * lifecycle-process` bağımlılığı ister; `.claude/CLAUDE.md` §5 yeni
+     * dependency'yi önce sormayı şart koşuyor. `onStart`/`onStop` tek
+     * Activity'li bu uygulamada aynı işi görüyor.
+     */
+    @Inject
+    lateinit var realtimeClient: RealtimeClient
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -59,6 +70,16 @@ class MainActivity : ComponentActivity() {
                 AppRoot(startDestination = viewModel.startDestination)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        realtimeClient.connect()
+    }
+
+    override fun onStop() {
+        realtimeClient.disconnect()
+        super.onStop()
     }
 }
 

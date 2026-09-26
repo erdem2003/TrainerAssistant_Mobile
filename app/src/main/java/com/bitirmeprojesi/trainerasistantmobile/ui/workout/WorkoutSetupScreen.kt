@@ -64,6 +64,8 @@ fun WorkoutSetupScreen(
     val photoCredit = when (exerciseId) {
         WorkoutRecord.PUSH_UP -> "Abdulrhman Alkady"
         WorkoutRecord.SIT_UP -> "Jonathan Borba"
+        WorkoutRecord.DEADLIFT -> "Miguel González"
+        WorkoutRecord.BENCH_PRESS -> "Zennis Se"
         else -> null
     }
 

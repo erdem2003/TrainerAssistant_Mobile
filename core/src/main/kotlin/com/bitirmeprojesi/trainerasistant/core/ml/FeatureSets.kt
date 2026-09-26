@@ -76,4 +76,26 @@ object FeatureSets {
         "torso_angle_vertical",   // govdenin one egilmesi
         "shoulder_width_ratio",   // yan mi on mu gorus
     )
+
+    /**
+     * Bench press.
+     *
+     * Push-up'la AYNI 7 sutun, ayni gerekce: geometri neredeyse ozdes (sirt ustu
+     * yatay govde, dirsek-govde iliskisi faz sinyali). Yeni feature GEREKMEDI.
+     */
+    val BENCH_PRESS = PUSH_UP
+
+    /**
+     * Deadlift.
+     *
+     * Kol feature'lari YOK: kollar sadece bari tutuyor, hareketi tasimiyor.
+     * `knee_angle` hem AYIRT EDICI (mekik/squat'in aksine deadlift boyunca
+     * bacaklar nispeten duz kalir) hem de kurulum kapisinin girdisi.
+     */
+    val DEADLIFT = listOf(
+        "hip_angle",              // faz sinyali — ayakta ~170, egilmede ~70-90
+        "knee_angle",             // bacaklar nispeten duz — kurulum kapisi
+        "torso_angle_vertical",   // govdenin one egilme derecesi
+        "shoulder_width_ratio",   // yan mi on mu gorus
+    )
 }

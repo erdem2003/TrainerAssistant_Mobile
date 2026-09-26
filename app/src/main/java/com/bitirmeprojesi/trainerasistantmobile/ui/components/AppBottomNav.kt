@@ -4,16 +4,19 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -36,7 +39,7 @@ import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizText
  * antrenman her seansta, takvim/istatistik ara ara, ayarlar nadiren. Ayarlar en
  * sagda cunku en az dokunulan sekme parmagin en zor uzandigi yerde olmali.
  */
-enum class AppTab { HOME, SCHEDULE, WORKOUTS, STATISTIC, SETTINGS }
+enum class AppTab { HOME, SCHEDULE, WORKOUTS, STATISTIC, SOCIAL, SETTINGS }
 
 /**
  * Alt gezinme — Nabız redesign.
@@ -57,6 +60,8 @@ fun AppBottomNav(
     selected: AppTab,
     onSelect: (AppTab) -> Unit,
     modifier: Modifier = Modifier,
+    /** ADR 0014, Faz S8 — SOCIAL sekmesinde okunmamış bildirim var mı. */
+    socialHasUnread: Boolean = false,
 ) {
     Row(
         modifier = modifier
@@ -71,6 +76,7 @@ fun AppBottomNav(
                 tab = tab,
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
+                showBadge = tab == AppTab.SOCIAL && socialHasUnread,
                 modifier = Modifier.fillMaxHeight().weight(1f),
             )
         }
@@ -82,6 +88,7 @@ private fun NavItem(
     tab: AppTab,
     selected: Boolean,
     onClick: () -> Unit,
+    showBadge: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val labelColor = if (selected) NabizColors.Accent else NabizColors.MutedMore
@@ -92,13 +99,25 @@ private fun NavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Canvas(Modifier.size(NabizDimens.NavIconSize)) {
-            when (tab) {
-                AppTab.HOME -> drawHome(iconColor)
-                AppTab.SCHEDULE -> drawCalendar(iconColor)
-                AppTab.WORKOUTS -> drawDumbbell(iconColor)
-                AppTab.STATISTIC -> drawBars(iconColor)
-                AppTab.SETTINGS -> drawSliders(iconColor)
+        Box {
+            Canvas(Modifier.size(NabizDimens.NavIconSize)) {
+                when (tab) {
+                    AppTab.HOME -> drawHome(iconColor)
+                    AppTab.SCHEDULE -> drawCalendar(iconColor)
+                    AppTab.WORKOUTS -> drawDumbbell(iconColor)
+                    AppTab.STATISTIC -> drawBars(iconColor)
+                    AppTab.SOCIAL -> drawPeople(iconColor)
+                    AppTab.SETTINGS -> drawSliders(iconColor)
+                }
+            }
+            if (showBadge) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(NabizColors.Accent),
+                )
             }
         }
         Text(
@@ -116,6 +135,7 @@ private fun tabLabel(tab: AppTab): String = when (tab) {
     AppTab.SCHEDULE -> "Program"
     AppTab.WORKOUTS -> "Antrenman"
     AppTab.STATISTIC -> "İstatistik"
+    AppTab.SOCIAL -> "Sosyal"
     AppTab.SETTINGS -> "Ayarlar"
 }
 
@@ -204,6 +224,37 @@ private fun DrawScope.drawBars(color: Color) {
             cornerRadius = CornerRadius(barW * 0.4f),
         )
     }
+}
+
+/** İki kişi silueti — "Sosyal" sekmesi (ADR 0014). */
+private fun DrawScope.drawPeople(color: Color) {
+    val w = size.width
+    val h = size.height
+    val stroke = w * 0.11f
+
+    // Arka figür: küçük, sağa kaymış — arkadaşlığı ima eden ikili siluet.
+    drawCircle(color = color, radius = w * 0.14f, center = Offset(w * 0.68f, h * 0.28f))
+    drawArc(
+        color = color,
+        startAngle = 180f,
+        sweepAngle = 180f,
+        useCenter = false,
+        topLeft = Offset(w * 0.46f, h * 0.44f),
+        size = Size(w * 0.44f, h * 0.5f),
+        style = Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+    )
+
+    // Ön figür: büyük, sola — birincil.
+    drawCircle(color = color, radius = w * 0.17f, center = Offset(w * 0.34f, h * 0.24f))
+    drawArc(
+        color = color,
+        startAngle = 180f,
+        sweepAngle = 180f,
+        useCenter = false,
+        topLeft = Offset(w * 0.06f, h * 0.42f),
+        size = Size(w * 0.56f, h * 0.58f),
+        style = Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+    )
 }
 
 private fun DrawScope.drawSliders(color: Color) {

@@ -181,6 +181,42 @@ data class LabelingConfig(
             positionGate = 65f..90f,
             sideChain = SideChain.KNEE,
         )
+
+        /**
+         * Bench press.
+         *
+         * Push-up'la BIREBIR ayni ayarlar: yatay govde, dirsek acisi faz sinyali,
+         * gerekce push-up'takiyle ozdes (bkz. `LabelingConfig.PUSH_UP`).
+         * `tuning_status: initial` — henuz gercek kayitla olculmedi, push-up'in
+         * olculmus degerinden devralindi (geometri neredeyse ozdes oldugu icin).
+         */
+        val BENCH_PRESS = LabelingConfig(
+            featureNames = FeatureSets.BENCH_PRESS,
+            phaseSignalName = "elbow_angle",
+            minRangeDegrees = 40f,
+            positionGateName = "torso_inclination",
+            positionGate = 0f..45f,
+            sideChain = SideChain.ELBOW,
+        )
+
+        /**
+         * Deadlift.
+         *
+         * POZISYON KAPISI DIZ ACISI: squat/mekigin AKSINE deadlift boyunca
+         * bacaklar nispeten duz kalir (konvansiyonel deadlift'te hafif bukulu,
+         * ama squat'in ~30 derecesine hic yaklasmiyor). `tuning_status: initial` —
+         * gercek kayitla olculmedi, ilk tahmin genis tutuldu (dar kapi gecerli
+         * kareleri elerdi — squat'in `SquatGateMeasureTest`'ten once yasadigi
+         * hata ayni).
+         */
+        val DEADLIFT = LabelingConfig(
+            featureNames = FeatureSets.DEADLIFT,
+            phaseSignalName = "hip_angle",
+            minRangeDegrees = 50f,
+            positionGateName = "knee_angle",
+            positionGate = 130f..180f,
+            sideChain = SideChain.KNEE,
+        )
     }
 }
 

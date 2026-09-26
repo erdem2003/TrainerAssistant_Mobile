@@ -56,6 +56,21 @@ val EXERCISE_OPTIONS = listOf(
         descriptionRes = R.string.exercise_squat_desc,
         setupRes = R.string.exercise_side_setup,
     ),
+    /** İLK EKİPMANLI EGZERSİZLER — barbell/bench gerekir, `benchpress.md`/`deadlift.md`. */
+    ExerciseOption(
+        id = WorkoutRecord.BENCH_PRESS,
+        titleRes = R.string.exercise_bench_press,
+        descriptionRes = R.string.exercise_bench_press_desc,
+        setupRes = R.string.exercise_side_setup,
+        photoRes = R.drawable.exercise_bench_press,
+    ),
+    ExerciseOption(
+        id = WorkoutRecord.DEADLIFT,
+        titleRes = R.string.exercise_deadlift,
+        descriptionRes = R.string.exercise_deadlift_desc,
+        setupRes = R.string.exercise_side_setup,
+        photoRes = R.drawable.exercise_deadlift,
+    ),
 )
 
 /**

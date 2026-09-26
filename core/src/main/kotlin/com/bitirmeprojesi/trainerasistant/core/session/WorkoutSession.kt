@@ -145,6 +145,48 @@ class WorkoutSession(
     private var lastSmoothedPose = PoseFrame.EMPTY
 
     /**
+     * Kurulumun GERCEKTEN hazir gorulduğu son an — [effectivelyReady]'nin toleransi.
+     *
+     * NEDEN GEREKLI:
+     * Push-up/squat/mekigin bugunku kurulum kapisi (`torso_inclination`, `knee_angle`)
+     * tekrar BOYUNCA sabit — bir kare bile duşmesi gercekten kadraj dişina cikmak
+     * demektir. Ama motor genel: gelecekte kurulum kapisi feature'i REP BOYUNCA
+     * sabit OLMAYAN bir egzersiz eklenirse (ornegin bar'a asili durmanin ANLIK
+     * bir olcutle ayirt edilip tekrarin tepesinde dogal olarak zayiflamasi),
+     * katı `!setup.isReady` kontrolu bu farki bilmez: her tekrarin en zorlandigi
+     * noktasinda kalibrasyon/sayim kesilir, ilerleme sifirlanir. Bu tam olarak
+     * boyle bir denemede (Faz 16, sonradan geri alindi) gercek cihazda 0/0
+     * donguyu olarak yakalandi.
+     *
+     * COZUM EGZERSIZE OZEL DEGIL, GENEL: [READY_GRACE_NANOS] kadar kisa bir
+     * toleransla "az once hazirdik" durumunu koruyoruz. Squat/mekik/sinavda
+     * kapi zaten hic dusmedigi icin bu tolerans PRATIKTE HIC DEVREYE GIRMEZ —
+     * davranışları degismiyor. Ayni sinir deger `CalibrationCollector.MAX_GAP_MS`
+     * ile TUTARLI tutuldu (iki farkli "ne kadar kesinti tolere edilir" sabiti
+     * tutmanin gerekcesi yok).
+     */
+    private var lastReadyNanos: Long = 0L
+
+    /**
+     * `setup.isReady` yerine kullanilir: anlik bir kare kaybini (bkz. [lastReadyNanos]
+     * KDoc'u) gercek kurulum bozulmasindan ayirir.
+     *
+     * GUVENLIK SINIRI KORUNUYOR: tolerans yalnizca "az once hazirdik" durumuna
+     * uygulanir — kullanici GERCEKTEN kadraj disina cikarsa (>500ms) tolerans
+     * biter ve normal davranışa (ilerleme durur) donülür. `CalibrationCollector`
+     * kendi `signal_gap_ms` mantigiyla zaten yarim kalan tekrari ayrica atiyor —
+     * bu iki katmanli koruma bilerek: biri "kapi ne zaman kapanir" karar veriyor,
+     * digeri "kapi acikken toplanan veri gecerli mi" karar veriyor.
+     */
+    private fun effectivelyReady(setup: SetupResult, timestampNanos: Long): Boolean {
+        if (setup.isReady) {
+            lastReadyNanos = timestampNanos
+            return true
+        }
+        return lastReadyNanos != 0L && timestampNanos - lastReadyNanos <= READY_GRACE_NANOS
+    }
+
+    /**
      * @param rawFrame ML Kit adapter'inin urettigi HAM frame (smoothing burada yapilir).
      * @param fps Olculen kamera FPS'i — isik kontrolu icin.
      */
@@ -176,7 +218,11 @@ class WorkoutSession(
         // hatayi kalici hale getirir; bozuk kurulumda saymak yanlis sayar.
         // Rep FSM'e `null` gidiyor, yani HOLD'a geciyor: devam eden tekrar korunur
         // ama ilerlemez.
-        if (!setup.isReady) {
+        //
+        // `setup.isReady` DEGIL `effectivelyReady`: anlik bir kare kaybina KISA
+        // tolerans taniniyor (bkz. [lastReadyNanos] KDoc'u). Push-up/squat/mekikte
+        // kapi hic dusmedigi icin bu satir onlarin davranışını degistirmiyor.
+        if (!effectivelyReady(setup, pose.timestampNanos)) {
             val summary = if (phase == SessionPhase.COUNTING) {
                 repFsm.update(null, pose.timestampNanos)
             } else {
@@ -257,6 +303,7 @@ class WorkoutSession(
         clips = emptyList()
         cleanClip = null
         frameBuffer.clear()
+        lastReadyNanos = 0L
         // Yeni SET, ayni kisi: form referansi KORUNUR. Kisinin hareket araligi
         // setler arasinda degismez; sifirlamak her sette ilk tekrari kor birakirdi.
         // Model varsa kalibrasyon hic olmadi, yine de dogrudan sayima donuluyor.
@@ -297,6 +344,7 @@ class WorkoutSession(
         setTracker.reset()
         awaitingTop = false
         lastSmoothedPose = PoseFrame.EMPTY
+        lastReadyNanos = 0L
         phase = SessionPhase.SETUP
     }
 
@@ -560,3 +608,13 @@ data class SessionState(
  * 8 × ~4 saniye × 15 FPS ≈ 480 kare, tampon boyutuyla ayni buyukluk sinifinda.
  */
 private const val DEFAULT_RETAINED_CLIPS = 8
+
+/**
+ * [WorkoutSession.effectivelyReady] toleransi, nanosaniye.
+ *
+ * `CalibrationCollector.MAX_GAP_MS` (500ms) ile AYNI deger — iki farkli "ne kadar
+ * kesinti tolere edilir" sabiti tutmanin gerekcesi yok, ikisi de ayni soruyu
+ * cevapliyor: "bu kisa kesinti gercek mi, olcum gurultusu mu".
+ */
+private const val READY_GRACE_MS = 500L
+private const val READY_GRACE_NANOS = READY_GRACE_MS * 1_000_000L

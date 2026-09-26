@@ -9,9 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.ApiResult
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.WorkoutDetailDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.WorkoutSummaryDto
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.SocialRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.WorkoutRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -86,6 +88,7 @@ class WorkoutHistoryViewModel @Inject constructor(
 @HiltViewModel
 class WorkoutDetailViewModel @Inject constructor(
     private val repository: WorkoutRepository,
+    private val socialRepository: SocialRepository,
 ) : ViewModel() {
 
     var workout by mutableStateOf<WorkoutDetailDto?>(null)
@@ -93,6 +96,16 @@ class WorkoutDetailViewModel @Inject constructor(
     var loading by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
+        private set
+
+    /** `null` = henüz paylaşılmadı, `true` = paylaşıldı (buton tekrar
+     * gösterilmez — aynı workout_id ikinci kez paylaşılamaz, bkz.
+     * social-service `posts_author_workout_idx`). */
+    var sharing by mutableStateOf(false)
+        private set
+    var shared by mutableStateOf(false)
+        private set
+    var shareError by mutableStateOf<String?>(null)
         private set
 
     private var loadedId: String? = null
@@ -129,5 +142,32 @@ class WorkoutDetailViewModel @Inject constructor(
         val id = loadedId ?: return
         loadedId = null
         load(id)
+    }
+
+    /** Faz S4 (ADR 0014) — antrenmanı arkadaş feed'inde paylaşır. */
+    fun share(note: String) {
+        val workoutId = loadedId ?: return
+        if (sharing || shared) return
+        sharing = true
+        shareError = null
+
+        viewModelScope.launch {
+            when (val result = socialRepository.createPost(UUID.randomUUID().toString(), workoutId, note)) {
+                is ApiResult.Success -> shared = true
+                is ApiResult.NetworkError ->
+                    shareError = "Sunucuya ulaşılamıyor. İnternet bağlantını kontrol et."
+                is ApiResult.Failure ->
+                    shareError = if (result.code == "UNPROCESSABLE") {
+                        "Paylaşmak için önce Sosyal sekmesinden kullanıcı adı almalısın."
+                    } else {
+                        "Paylaşılamadı, tekrar dene."
+                    }
+            }
+            sharing = false
+        }
+    }
+
+    fun dismissShareError() {
+        shareError = null
     }
 }
