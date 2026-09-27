@@ -1,5 +1,7 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.auth
 
+import com.bitirmeprojesi.trainerasistantmobile.R
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
@@ -65,7 +67,7 @@ fun LoginContent(
         bottom = {
             HacimButton("Giriş yap", onSubmit, Modifier.fillMaxWidth(), loading = loading)
             // Google hesabı yoksa ilk girişte oluşturulur; ayrı "Google ile kayıt" yok.
-            if (onGoogle != null) HacimButton("Google ile devam et", onGoogle, Modifier.fillMaxWidth(), style = HacimButtonStyle.Secondary, enabled = !loading)
+            if (onGoogle != null) HacimButton("Google ile devam et", onGoogle, Modifier.fillMaxWidth(), style = HacimButtonStyle.Secondary, enabled = !loading, leadingImage = painterResource(R.drawable.ic_google_g))
             HacimFooterLink("Hesabın yok mu?", "Kayıt ol", onRegister)
         },
     ) {

@@ -1,5 +1,7 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.hacim
 
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.foundation.Image
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
 import android.widget.ImageView
@@ -63,6 +65,8 @@ fun HacimButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     loading: Boolean = false,
+    /** Etiketin SOLUNDA, BOYANMADAN çizilen görsel — marka logoları (Google "G") için. */
+    leadingImage: Painter? = null,
 ) {
     val c = HacimTheme.colors
     val interaction = remember { MutableInteractionSource() }
@@ -91,6 +95,7 @@ fun HacimButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = fg, strokeWidth = 2.5.dp)
+        else if (leadingImage != null) Image(leadingImage, null, Modifier.size(20.dp))
         Text(
             label,
             style = if (size == HacimButtonSize.L) HacimType.buttonL else HacimType.bodyMStrong,
