@@ -56,11 +56,17 @@ internal fun Pose.toPoseFrame(
     timestampNanos: Long,
 ): PoseFrame {
     val detected = allPoseLandmarks
-    if (detected.isEmpty()) return PoseFrame.EMPTY
-
     val rotated = rotationDegrees == 90 || rotationDegrees == 270
     val width = if (rotated) proxyHeight else proxyWidth
     val height = if (rotated) proxyWidth else proxyHeight
+
+    // Kişi yok ama kare VAR: zaman damgası korunmalı. `PoseFrame.EMPTY`'nin 0'ı
+    // zamana bağlı her kapıyı bozuyordu — FeedbackEngine 0'ı "hiç konuşulmadı"
+    // sayıp karanlık/boş kadrajda "tüm vücudun kadraja girsin"i HER KAREDE
+    // tetikliyordu (QUEUE_FLUSH ile kesilen konuşma = sürekli tık sesi).
+    if (detected.isEmpty()) {
+        return PoseFrame(emptyMap(), width, height, timestampNanos)
+    }
 
     val landmarks = buildMap {
         detected.forEach { mlLandmark ->

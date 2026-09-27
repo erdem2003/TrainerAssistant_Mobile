@@ -150,7 +150,12 @@ class FeedbackEngine(private val config: FeedbackConfig = FeedbackConfig()) {
 
     private var lastRepCount = 0
     private var lastCueRep = -1
-    private var lastSetupNanos = 0L
+    /**
+     * Son kurulum uyarısının zamanı; `null` = henüz söylenmedi. 0 bekçi değer
+     * OLARAK KULLANILMAZ: zaman damgası 0 olan kareler (geçmişte kişisiz kareler
+     * böyle geliyordu) kapıyı her karede açıyordu.
+     */
+    private var lastSetupNanos: Long? = null
 
     /**
      * "Hazir misin" bu dinlenme icin soylendi mi.
@@ -303,7 +308,7 @@ class FeedbackEngine(private val config: FeedbackConfig = FeedbackConfig()) {
         lastSpokenNanos.clear()
         lastRepCount = 0
         lastCueRep = -1
-        lastSetupNanos = 0L
+        lastSetupNanos = null
         restAnnounced = false
         lastCountdownSecond = -1
         lastTempoRepState = null
@@ -318,8 +323,8 @@ class FeedbackEngine(private val config: FeedbackConfig = FeedbackConfig()) {
 
         // Kurulum uyarisi kendi ritmine sahip: form hatasi gibi tekrara bagli
         // degil, cunku kurulum bozukken TEKRAR YOK. Zamana bagli tekrarlaniyor.
-        if (lastSetupNanos != 0L) {
-            val elapsed = (timestampNanos - lastSetupNanos) / NANOS_PER_SECOND
+        lastSetupNanos?.let { last ->
+            val elapsed = (timestampNanos - last) / NANOS_PER_SECOND
             if (elapsed < config.setupRepeatSeconds * config.intensity.cooldownMultiplier) return null
         }
         lastSetupNanos = timestampNanos
