@@ -19,11 +19,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -182,6 +185,10 @@ private fun CommentRow(comment: Comment, size: HacimAvatarSize, modifier: Modifi
 private fun CommentComposer(replyingTo: Comment?, posting: Boolean, error: String?, onCancelReply: () -> Unit, onSubmit: (String) -> Unit) {
     val c = HacimTheme.colors
     var draft by remember { mutableStateOf("") }
+    // "Yanıtla" alanı odaklayıp klavyeyi açar; aksi hâlde kullanıcı yanıt modunu
+    // görüp ayrıca kutuya dokunmak zorunda kalıyordu.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(replyingTo?.id) { if (replyingTo != null) focus.requestFocus() }
     Column(
         Modifier
             .fillMaxWidth()
@@ -205,7 +212,7 @@ private fun CommentComposer(replyingTo: Comment?, posting: Boolean, error: Strin
                     draft, { draft = it },
                     textStyle = HacimType.bodyM.copy(color = c.textPrimary),
                     cursorBrush = SolidColor(c.textBrand),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = HacimSpacing.xs),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(vertical = HacimSpacing.xs),
                     decorationBox = { inner ->
                         if (draft.isEmpty()) Text(if (replyingTo != null) "Yanıtını yaz…" else "Yorum yaz…", style = HacimType.bodyM, color = c.textDisabled)
                         inner()
