@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.camera
 
+import android.hardware.display.DisplayManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
@@ -31,6 +32,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -124,11 +126,16 @@ fun CameraPreview(
 
     // Kutlama tetiklendiginde bir kez tuketiliyor; aksi halde geri donuldugunde
     // ayni ekran tekrar acilirdi.
+    //
+    // ★ ÖZET AÇIKKEN ATLANMAZ ★ Tamamlanma, kayıt sunucuya ulaşınca geliyor —
+    // çoğu zaman kullanıcı özeti okurken. O an kutlamaya geçmek özeti elinden
+    // alıyordu; artık bekletiliyor ve özet kapanınca gidiliyor (bkz. onDismiss).
     val completion = uploadViewModel.planCompletion
-    LaunchedEffect(completion) {
+    var pendingCompletionReps by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(completion, finishedRecord) {
         completion?.let {
             uploadViewModel.consumePlanCompletion()
-            onPlanCompleted(it.totalReps)
+            if (finishedRecord != null) pendingCompletionReps = it.totalReps else onPlanCompleted(it.totalReps)
         }
     }
     // GELISTIRICI KATMANLARI VARSAYILAN OLARAK KAPALI.
@@ -316,6 +323,40 @@ fun CameraPreview(
         }
     }
 
+    // ★ EKRAN DÖNÜNCE OTURUM SIFIRLANMASIN ★ MainActivity `configChanges` ile
+    // döndürmede YENİDEN OLUŞTURULMUYOR (manifest) — yoksa `remember`'daki
+    // WorkoutSession ve tekrar sayacı sıfırlanıyordu. Bedeli: kamera use case'leri
+    // de yeniden kurulmuyor, bu yüzden hedef rotasyon elle güncelleniyor; güncellenmezse
+    // ML Kit kareyi yan görür (`rotationDegrees` eski yöne göre) ve iskelet kaybolur.
+    // DisplayListener, konfigürasyon değişikliği ÜRETMEYEN 180° dönüşleri de yakalıyor.
+    var boundPreview by remember { mutableStateOf<Preview?>(null) }
+    var boundAnalysis by remember { mutableStateOf<ImageAnalysis?>(null) }
+    // Rotasyon olay ANINDA okunursa henüz eski değer dönebiliyor (cihazda ölçüldü:
+    // yatayda tek olay geldi ve 0 okundu, kare rotasyonu 90'da kaldı). Bu yüzden
+    // okuma `post` ile bir sonraki çerçeveye erteleniyor ve konfigürasyon değişince
+    // (dik ↔ yatay) ayrıca tetikleniyor; 180° dönüşler DisplayListener'dan geliyor.
+    val configuration = LocalConfiguration.current
+    fun applyRotation() {
+        previewView.post {
+            val rotation = previewView.display?.rotation ?: return@post
+            if (boundAnalysis?.targetRotation == rotation) return@post
+            Log.i(TAG, "ekran rotasyonu=$rotation")
+            boundPreview?.targetRotation = rotation
+            boundAnalysis?.targetRotation = rotation
+        }
+    }
+    LaunchedEffect(configuration, boundPreview, boundAnalysis) { applyRotation() }
+    DisposableEffect(boundPreview, boundAnalysis) {
+        val displayManager = context.getSystemService(DisplayManager::class.java)
+        val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+            override fun onDisplayRemoved(displayId: Int) = Unit
+            override fun onDisplayChanged(displayId: Int) = applyRotation()
+        }
+        displayManager.registerDisplayListener(listener, null)
+        onDispose { displayManager.unregisterDisplayListener(listener) }
+    }
+
     // Kamerayi bagla. LaunchedEffect anahtarlari degismedikce tekrar calismaz —
     // yani her recomposition'da kamera yeniden acilmaz.
     LaunchedEffect(previewView, lifecycleOwner) {
@@ -355,6 +396,8 @@ fun CameraPreview(
                 preview,
                 imageAnalysis
             )
+            boundPreview = preview
+            boundAnalysis = imageAnalysis
             errorMessage = null
         } catch (e: Exception) {
             Log.e(TAG, "Kamera baglanamadi", e)
@@ -563,7 +606,14 @@ fun CameraPreview(
             WorkoutSummarySheet(
                 record = record,
                 weightKg = uploadViewModel.weightKg,
-                onDismiss = { finishedRecord = null },
+                onDismiss = {
+                    finishedRecord = null
+                    // Antrenman bitti: sıfırlanmış kamerada bırakılmaz. Program
+                    // tamamlandıysa kutlama, değilse ana ekrana dönülür.
+                    val reps = pendingCompletionReps
+                    pendingCompletionReps = null
+                    if (reps != null) onPlanCompleted(reps) else onBack()
+                },
                 // Yalnızca HATALI tekrarlar saklanıyor (RepClip'in kendi
                 // gerekçesi) — bu doğal olarak "paylaşmaya değer" olanları
                 // filtreliyor, ayrı bir seçim mantığına gerek yok.

@@ -37,6 +37,9 @@ class PoseAnalyzer(
     )
 
     @androidx.annotation.OptIn(ExperimentalGetImage::class)
+    /** Ekran dönünce kare rotasyonu değişmeli; değişmezse ML Kit görüntüyü yan görür. */
+    private var lastRotationDegrees = -1
+
     override fun analyze(imageProxy: ImageProxy) {
         val mediaImage = imageProxy.image
         if (mediaImage == null) {
@@ -46,6 +49,10 @@ class PoseAnalyzer(
 
         val startNanos = System.nanoTime()
         val rotationDegrees = imageProxy.imageInfo.rotationDegrees
+        if (rotationDegrees != lastRotationDegrees) {
+            Log.i(TAG, "kare rotasyonu $lastRotationDegrees -> $rotationDegrees (${imageProxy.width}x${imageProxy.height})")
+            lastRotationDegrees = rotationDegrees
+        }
 
         // Rotasyonu ML Kit'e ACIKCA soylemek gerekiyor.
         // PreviewView bunu kendisi hallediyordu ama ImageAnalysis'ten gelen ham veri

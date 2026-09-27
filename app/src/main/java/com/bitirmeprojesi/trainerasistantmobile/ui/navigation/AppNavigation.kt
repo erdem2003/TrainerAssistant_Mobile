@@ -410,9 +410,9 @@ fun AppNavigation(
         composable(Routes.FEED) {
             MainShell(
                 onStartWorkout = { id ->
-                    // Rehberi olan egzersizde önce doğru form gösterilir, sonra kurulum.
-                    val route = if (com.bitirmeprojesi.trainerasistantmobile.ui.workout.hasFormGuide(id)) Routes.formGuide(id) else Routes.workoutSetup(id)
-                    navController.navigate(route)
+                    // Doğrudan kurulum: form rehberi araya girmiyor (sahip geri
+                    // bildirimi — bir ek dokunuş, tekrar eden kullanıcı için gereksiz).
+                    navController.navigate(Routes.workoutSetup(id))
                 },
                 onOpenHistory = { navController.navigate(Routes.WORKOUT_HISTORY) },
                 onLoggedOut = { navController.toWelcome() },
