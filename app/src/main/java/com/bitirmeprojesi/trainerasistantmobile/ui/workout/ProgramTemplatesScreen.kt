@@ -2,19 +2,21 @@ package com.bitirmeprojesi.trainerasistantmobile.ui.workout
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,11 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -34,74 +32,59 @@ import com.bitirmeprojesi.trainerasistantmobile.data.remote.ApiResult
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanItem
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanRepository
 import com.bitirmeprojesi.trainerasistantmobile.reminder.ReminderCoordinator
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.BackButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBadge
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBanner
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBannerType
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimConfirmDialog
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTone
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTopBarBack
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
 /**
- * C4 — hazır program şablonları.
+ * C4 — hazır program şablonları. Figma `Program / Şablonlar` (33:608) + `Şablon uygula` (33:696).
  *
  * ★ YENİ TABLO YOK, YENİ UÇ YOK ★
  * Şablon yalnızca `PUT /v1/plan` gövdesini kurmanın bir kısayolu; kataloğun
- * kendisi kod, veri değil (rakip sayısı üç egzersizle sınırlı). Uygulanınca
- * yazılan kalemler mevcut `plan_items`'tan farksız — tamamlanma yine
- * kayıtlardan türetiliyor (ADR 0012 değişmiyor).
+ * kendisi kod, veri değil. Uygulanınca yazılan kalemler mevcut `plan_items`'tan
+ * farksız — tamamlanma yine kayıtlardan türetiliyor (ADR 0012 değişmiyor).
+ *
+ * ★ YALNIZ BUGÜN ★ Sunucu planı gün gün tutuyor ve şablon bugünün planını yazıyor.
+ * Figma'nın onay metnindeki "önümüzdeki 4 hafta" davranışı yok; metin gerçeği söylüyor.
  */
 data class ProgramTemplate(
     val id: String,
     val title: String,
     val subtitle: String,
     val description: String,
-    val badge: String,
-    val color: Color,
+    /** `null` = rozet yok. */
+    val badge: String?,
+    /** Haftanın hangi günleri (0 = Pazartesi) — kart şeridi. */
+    val days: Set<Int>,
     val items: List<Triple<String, Int, String?>>, // exerciseId, targetReps, saat("HH:mm")
 )
 
-private val TEMPLATES = listOf(
+internal val TEMPLATES = listOf(
     ProgramTemplate(
-        id = "beginner",
-        title = "Başlangıç",
-        subtitle = "4 hafta · haftada 3 gün",
-        description = "Şınav 3×10 · Mekik 3×12 · Squat 3×12",
-        badge = "YENİ BAŞLAYAN",
-        color = NabizColors.Accent,
-        items = listOf(
-            Triple("push_up", 10, "08:00"),
-            Triple("sit_up", 12, "08:10"),
-            Triple("squat", 12, "08:20"),
-        ),
+        id = "beginner", title = "Başlangıç", subtitle = "4 hafta · haftada 3 gün",
+        description = "Şınav, squat, mekik · form öğrenme", badge = "Önerilen", days = setOf(0, 2, 4),
+        items = listOf(Triple("push_up", 10, "08:00"), Triple("sit_up", 12, "08:10"), Triple("squat", 12, "08:20")),
     ),
     ProgramTemplate(
-        id = "endurance",
-        title = "Dayanıklılık",
-        subtitle = "6 hafta · haftada 4 gün",
-        description = "Şınav 4×20 · Mekik 4×25 · Squat 4×20",
-        badge = "ORTA",
-        color = NabizColors.Accent,
-        items = listOf(
-            Triple("push_up", 20, "07:30"),
-            Triple("sit_up", 25, "07:45"),
-            Triple("squat", 20, "08:00"),
-        ),
+        id = "endurance", title = "Dayanıklılık", subtitle = "6 hafta · haftada 4 gün",
+        description = "Yüksek tekrar, kısa dinlenme", badge = null, days = setOf(0, 2, 4, 5),
+        items = listOf(Triple("push_up", 20, "07:30"), Triple("sit_up", 25, "07:45"), Triple("squat", 20, "08:00")),
     ),
     ProgramTemplate(
-        id = "form_focus",
-        title = "Form odaklı",
-        subtitle = "4 hafta · haftada 3 gün",
-        description = "Az tekrar, yavaş tempo, %95 temiz hedefi",
-        badge = "HER SEVİYE",
-        color = NabizColors.Accent,
-        items = listOf(
-            Triple("push_up", 8, null),
-            Triple("sit_up", 10, null),
-            Triple("squat", 10, null),
-        ),
+        id = "form_focus", title = "Form odaklı", subtitle = "4 hafta · haftada 3 gün",
+        description = "Yavaş tempo, temiz tekrar hedefi", badge = null, days = setOf(0, 2, 4),
+        items = listOf(Triple("push_up", 8, null), Triple("sit_up", 10, null), Triple("squat", 10, null)),
     ),
 )
 
@@ -154,76 +137,66 @@ fun ProgramTemplatesScreen(
     viewModel: ProgramTemplatesViewModel = hiltViewModel(),
 ) {
     val applied = viewModel.appliedId
-    if (applied != null) {
-        androidx.compose.runtime.LaunchedEffect(applied) { onApplied() }
-    }
+    if (applied != null) LaunchedEffect(applied) { onApplied() }
+    ProgramTemplatesContent(
+        applying = viewModel.applying, error = viewModel.error,
+        onApply = viewModel::apply, onBack = onBack, modifier = modifier,
+    )
+}
 
-    Box(modifier = modifier.fillMaxSize().background(NabizColors.Background)) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = NabizDimens.ScreenPadding,
-                end = NabizDimens.ScreenPadding,
-                top = 55.dp,
-                bottom = 32.dp,
-            ),
+@Composable
+fun ProgramTemplatesContent(
+    applying: String?,
+    error: String?,
+    onApply: (ProgramTemplate) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    initiallyConfirming: String? = null,
+) {
+    val c = HacimTheme.colors
+    var confirm by remember { mutableStateOf(TEMPLATES.firstOrNull { it.id == initiallyConfirming }) }
+    Column(modifier.fillMaxSize().background(c.bgCanvas).statusBarsPadding()) {
+        HacimTopBarBack("Hazır programlar", onBack)
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = HacimSpacing.screen, end = HacimSpacing.screen, top = HacimSpacing.sm, bottom = HacimSpacing.x3xl),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
         ) {
-            item {
-                BackButton(onClick = onBack)
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    "Hazır Programlar",
-                    color = NabizColors.OnDark,
-                    fontFamily = NabizDisplay,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 28.sp,
-                )
-                Spacer(Modifier.height(16.dp))
-                viewModel.error?.let {
-                    Text(it, color = NabizColors.Error, fontFamily = NabizBody, fontSize = 13.sp)
-                    Spacer(Modifier.height(12.dp))
-                }
-            }
-
-            items(TEMPLATES) { template ->
-                TemplateCard(
-                    template = template,
-                    applying = viewModel.applying == template.id,
-                    onApply = { viewModel.apply(template) },
-                )
-                Spacer(Modifier.height(16.dp))
-            }
+            Text(
+                "Hedefine uygun bir şablon seç; bugünün planına yazılır, istediğin zaman düzenlersin.",
+                style = HacimType.bodyM, color = c.textSecondary,
+            )
+            if (error != null) HacimBanner(HacimBannerType.Error, "Program uygulanamadı", error)
+            TEMPLATES.forEach { t -> TemplateCard(t) { confirm = t } }
         }
+    }
+    confirm?.let { t ->
+        HacimConfirmDialog(
+            title = "${t.title} programı uygulansın mı?",
+            body = "Bugünün planı bu şablondaki ${t.items.size} egzersizle değiştirilir. Sonra Program sekmesinden düzenleyebilirsin.",
+            confirmLabel = "Programı uygula",
+            onConfirm = { onApply(t); confirm = null },
+            onDismiss = { confirm = null },
+            loading = applying == t.id,
+        )
     }
 }
 
 @Composable
-private fun TemplateCard(template: ProgramTemplate, applying: Boolean, onApply: () -> Unit) {
+private fun TemplateCard(t: ProgramTemplate, onClick: () -> Unit) {
+    val c = HacimTheme.colors
     Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
-            .background(NabizColors.Card)
-            .padding(20.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(HacimRadius.x2xl)).background(c.bgSurface).clickable(onClick = onClick).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(HacimSpacing.sm),
     ) {
-        Text(template.title, color = NabizColors.OnDark, fontFamily = NabizBody, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-        Spacer(Modifier.height(8.dp))
-        Text(template.subtitle, color = NabizColors.Muted, fontFamily = NabizBody, fontSize = 13.sp)
-        Spacer(Modifier.height(14.dp))
-        Box(
-            Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .border(width = 1.5.dp, color = NabizColors.Accent, shape = RoundedCornerShape(12.dp))
-                .clickable(enabled = !applying, onClick = onApply)
-                .padding(horizontal = 18.dp, vertical = 6.dp),
-        ) {
-            Text(
-                if (applying) "UYGULANIYOR…" else "UYGULA",
-                color = NabizColors.Accent,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 10.sp,
-            )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(t.title, style = HacimType.h2, color = c.textPrimary, modifier = Modifier.weight(1f))
+            t.badge?.let { HacimBadge(it, HacimTone.Brand) }
+        }
+        Text(t.subtitle, style = HacimType.bodyMStrong, color = c.textBrand)
+        Text(t.description, style = HacimType.bodyM, color = c.textSecondary)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(7) { d -> Box(Modifier.size(36.dp, 8.dp).clip(RoundedCornerShape(4.dp)).background(if (d in t.days) c.bgBrand else c.borderDefault)) }
         }
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bitirmeprojesi.trainerasistantmobile.data.local.TokenStore
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.RealtimeClient
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.AuthRepository
 import com.bitirmeprojesi.trainerasistantmobile.dataset.DatasetAutoRunner
@@ -22,6 +23,7 @@ import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.TrainerAsistantMobileTheme
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -65,9 +67,13 @@ class MainActivity : ComponentActivity() {
             Thread { runner.run() }.start()
         }
 
+        com.bitirmeprojesi.trainerasistantmobile.ui.theme.Appearance.init(applicationContext)
         setContent {
             TrainerAsistantMobileTheme {
-                AppRoot(startDestination = viewModel.startDestination)
+                // Hacim renkleri uygulama genelinde tema tercihinden (Ayarlar > Görünüm).
+                com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme {
+                AppRoot(startDestination = viewModel.startDestination, isLoggedIn = viewModel.isLoggedIn, sessionExpired = viewModel::sessionExpired)
+                }
             }
         }
     }
@@ -93,7 +99,7 @@ class MainActivity : ComponentActivity() {
  * ekrandan iyidir — okuma zaten milisaniyeler suruyor.
  */
 @Composable
-private fun AppRoot(startDestination: String?, modifier: Modifier = Modifier) {
+private fun AppRoot(startDestination: String?, isLoggedIn: Flow<Boolean>, sessionExpired: () -> Boolean, modifier: Modifier = Modifier) {
     if (startDestination == null) {
         Box(
             modifier = modifier
@@ -103,7 +109,7 @@ private fun AppRoot(startDestination: String?, modifier: Modifier = Modifier) {
         return
     }
 
-    AppNavigation(startDestination = startDestination, modifier = modifier)
+    AppNavigation(startDestination = startDestination, isLoggedIn = isLoggedIn, sessionExpired = sessionExpired, modifier = modifier)
 }
 
 /**
@@ -116,7 +122,17 @@ private fun AppRoot(startDestination: String?, modifier: Modifier = Modifier) {
 @HiltViewModel
 class RootViewModel @Inject constructor(
     repository: AuthRepository,
+    private val tokenStore: TokenStore,
 ) : ViewModel() {
+
+    /**
+     * Surekli dinlenen oturum durumu — baslangic rotasini DEGIL, oturum
+     * bittiginde karsilamaya donusu suruyor (bkz. `AppNavigation`).
+     */
+    val isLoggedIn: Flow<Boolean> = repository.isLoggedIn
+
+    /** Son oturum sonu bir sure dolmasi miydi — bkz. [TokenStore.expired]. */
+    fun sessionExpired(): Boolean = tokenStore.expired
 
     /** `null` = disk okumasi henuz bitmedi. */
     var startDestination by mutableStateOf<String?>(null)

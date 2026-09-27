@@ -2,61 +2,58 @@ package com.bitirmeprojesi.trainerasistantmobile.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.ApiResult
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.CalibrationDto
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.FeatureRepository
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.BackButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
+import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBadge
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBanner
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBannerType
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonSize
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimListGroup
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimSkeleton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTone
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTopBarBack
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
-
-// Nabiz redesign (Figma node 76:56, "Nabız · 27 — Kalibrasyon") ile birebir.
-private val BG = NabizColors.Background
-private val CARD = NabizColors.Card
-private val ACC = NabizColors.Accent
-
-private val EXERCISE_LABELS = mapOf(
-    "push_up" to "Şınav",
-    "sit_up" to "Mekik",
-    "squat" to "Squat",
-)
 
 @HiltViewModel
 class CalibrationViewModel @Inject constructor(
@@ -76,8 +73,7 @@ class CalibrationViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = repository.calibrations()) {
                 is ApiResult.Success -> profiles = result.data
-                is ApiResult.NetworkError ->
-                    error = "Sunucuya ulaşılamıyor. İnternet bağlantını kontrol et."
+                is ApiResult.NetworkError -> error = "Sunucuya ulaşılamıyor. İnternet bağlantını kontrol et."
                 is ApiResult.Failure -> error = "Kalibrasyon bilgisi alınamadı."
             }
             loading = false
@@ -85,163 +81,81 @@ class CalibrationViewModel @Inject constructor(
     }
 }
 
+private val EXERCISES = listOf(WorkoutRecord.PUSH_UP, WorkoutRecord.SQUAT, WorkoutRecord.SIT_UP, WorkoutRecord.BENCH_PRESS, WorkoutRecord.DEADLIFT)
+
 /**
- * D1 — kalibrasyonun SONUCUNU gösterir, YENİ bir ölçüm akışı DEĞİL.
+ * Kalibrasyon — Figma `Ayarlar / Kalibrasyon` (50:600).
  *
- * Ölçümün kendisi zaten her antrenman oturumunun ilk 3 tekrarında oluyor
- * (`SessionHud` → `CalibrationPanel`, `:core` `CalibrationCollector`). Bu
- * ekran o sonuçların sunucuya yazılmış hâlini gözden geçiriyor — aynı akışı
- * ikinci kez kurmak, kullanıcıya iki farklı yerde aynı şeyi yaptırırdı.
+ * Ölçümün kendisi her oturumun ilk 3 temiz tekrarında oluyor (`CalibrationCollector`);
+ * "Başlat/Yenile" o egzersizin oturumunu açar — ikinci bir ölçüm akışı yok.
  */
 @Composable
 fun CalibrationScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onStartWorkout: (exerciseId: String) -> Unit = {},
     viewModel: CalibrationViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(Unit) { viewModel.load() }
+    CalibrationContent(viewModel.profiles, viewModel.loading, viewModel.error, onBack, onStartWorkout, viewModel::load, modifier)
+}
 
-    Box(modifier = modifier.fillMaxSize().background(BG)) {
-        when {
-            viewModel.loading && viewModel.profiles.isEmpty() -> CircularProgressIndicator(
-                color = ACC,
-                strokeWidth = 2.dp,
-                modifier = Modifier.align(Alignment.Center).size(32.dp),
-            )
-
-            viewModel.error != null -> Text(
-                text = viewModel.error.orEmpty(),
-                color = NabizColors.OnDark,
-                fontFamily = NabizBody,
-                fontSize = 14.sp,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 22.dp),
-            )
-
-            viewModel.profiles.isEmpty() -> Column(
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+@Composable
+internal fun CalibrationContent(
+    profiles: List<CalibrationDto>,
+    loading: Boolean,
+    error: String?,
+    onBack: () -> Unit,
+    onStart: (String) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = HacimTheme.colors
+    val byId = profiles.associateBy { it.exerciseId }
+    Column(modifier.fillMaxSize().background(c.bgCanvas).statusBarsPadding()) {
+        HacimTopBarBack("Kalibrasyon", onBack)
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = HacimSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(HacimRadius.xl)).background(c.bgBrandSubtle).padding(HacimSpacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "Henüz kalibrasyon yok",
-                    color = NabizColors.OnDark,
-                    fontFamily = NabizDisplay,
-                    fontWeight = FontWeight.Black,
-                    fontSize = 18.sp,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Bir egzersize başladığında ilk 3 tekrar otomatik ölçülür.",
-                    color = NabizColors.Muted,
-                    fontFamily = NabizBody,
-                    fontSize = 13.sp,
-                )
+                Icon(HacimIcons.Target, null, Modifier.size(22.dp), tint = c.iconBrand)
+                Text("Eşikler mutlak değil, senin hareket aralığına göre. 3 temiz tekrarla kalibre edilir.", style = HacimType.bodyM, color = c.textBrand)
             }
-
-            else -> LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 78.dp, bottom = 32.dp),
-            ) {
-                item {
-                    Text(
-                        "Kalibrasyon Geçmişi",
-                        color = NabizColors.OnDark,
-                        fontFamily = NabizDisplay,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 28.sp,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        "Oturumlarda otomatik ölçülen kişisel eşiklerin.",
-                        color = NabizColors.Muted,
-                        fontFamily = NabizBody,
-                        fontSize = 13.sp,
-                    )
-                    Spacer(Modifier.height(24.dp))
-                }
-
-                items(viewModel.profiles) { profile ->
-                    CalibrationCard(profile)
-                    Spacer(Modifier.height(16.dp))
+            if (error != null && profiles.isEmpty()) {
+                HacimBanner(HacimBannerType.Error, "Kalibrasyon alınamadı", error, actionLabel = "Tekrar dene", onAction = onRetry)
+            }
+            if (loading && profiles.isEmpty()) {
+                HacimSkeleton(Modifier.fillMaxWidth().height(380.dp), HacimRadius.xl)
+            } else {
+                HacimListGroup {
+                    EXERCISES.forEach { id -> CalibrationRow(id, byId[id], onStart) }
                 }
             }
         }
-
-        BackButton(onClick = onBack, modifier = Modifier.padding(22.dp))
     }
 }
 
 @Composable
-private fun CalibrationCard(profile: CalibrationDto) {
-    val formatter = remember(profile.calibratedAt) {
-        DateTimeFormatter.ofPattern("d MMMM, HH:mm")
-    }
-    val dateLabel = remember(profile.calibratedAt) {
-        Instant.ofEpochMilli(profile.calibratedAt)
-            .atZone(ZoneId.systemDefault())
-            .format(formatter)
-    }
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(CARD)
-            .padding(20.dp),
+private fun CalibrationRow(exerciseId: String, profile: CalibrationDto?, onStart: (String) -> Unit) {
+    val c = HacimTheme.colors
+    Row(
+        Modifier.fillMaxWidth().background(c.bgSurface).padding(HacimSpacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                EXERCISE_LABELS[profile.exerciseId] ?: profile.exerciseId,
-                color = NabizColors.OnDark,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 17.sp,
-            )
+        Column(Modifier.weight(1f)) {
+            Text(exerciseLabel(exerciseId), style = HacimType.bodyMStrong, color = c.textPrimary)
+            val sub = profile?.let {
+                "Kalibre · " + Instant.ofEpochMilli(it.calibratedAt).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM", Locale("tr")))
+            } ?: "Hiç kalibre edilmedi"
+            Text(sub, style = HacimType.caption, color = c.textSecondary)
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            "Son ölçüm: $dateLabel",
-            color = NabizColors.MutedMore,
-            fontFamily = NabizBody,
-            fontSize = 12.sp,
-        )
-        Spacer(Modifier.height(18.dp))
-        profile.measuredValues.entries.sortedBy { it.key }.forEach { (key, value) ->
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    key.replace('_', ' '),
-                    color = NabizColors.Muted,
-                    fontFamily = NabizBody,
-                    fontSize = 12.sp,
-                )
-                Text(
-                    "%.1f".format(value),
-                    color = ACC,
-                    fontFamily = NabizDisplay,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
-                )
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                "Örnek sayısı",
-                color = NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontSize = 12.sp,
-            )
-            Text(
-                "${profile.sampleCount} tekrar",
-                color = ACC,
-                fontFamily = NabizDisplay,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 15.sp,
-            )
-        }
+        if (profile != null) HacimBadge("Hazır", HacimTone.Success) else HacimBadge("Varsayılan", HacimTone.Warning)
+        HacimButton(if (profile != null) "Yenile" else "Başlat", { onStart(exerciseId) }, size = HacimButtonSize.M, style = HacimButtonStyle.Secondary)
     }
 }

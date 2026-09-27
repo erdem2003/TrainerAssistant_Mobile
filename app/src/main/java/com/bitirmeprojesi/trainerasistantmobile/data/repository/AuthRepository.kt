@@ -7,6 +7,8 @@ import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.AcceptedDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.LoginRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.LogoutRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.MeDto
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.AccountDeleteRequest
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.PasswordChangeRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.PasswordResetConfirmRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.PasswordResetRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.RegisterRequest
@@ -64,6 +66,17 @@ class AuthRepository @Inject constructor(
         }.alsoPersist()
 
     suspend fun me(): ApiResult<MeDto> = safeApiCall(gson) { api.me() }
+
+    /** Sunucu tüm oturumları kapatıp yeni çift veriyor — kullanıcı atılmasın diye saklanır. */
+    suspend fun changePassword(current: String, new: String): ApiResult<TokenPairDto> =
+        safeApiCall(gson) { api.changePassword(PasswordChangeRequest(current, new)) }.alsoPersist()
+
+    /** Başarılıysa yerel token'lar da temizlenir; hesap artık yok. */
+    suspend fun deleteAccount(password: String): ApiResult<Unit> {
+        val result = safeApiCall(gson) { api.deleteAccount(AccountDeleteRequest(password)) }
+        if (result is ApiResult.Success) tokenStore.clear()
+        return result
+    }
 
     /**
      * Cikis.

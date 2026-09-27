@@ -15,7 +15,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.AppBottomNav
+import androidx.activity.compose.BackHandler
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBottomNav
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTab
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
 import com.bitirmeprojesi.trainerasistantmobile.ui.components.AppTab
 import com.bitirmeprojesi.trainerasistantmobile.ui.coworkout.CoWorkoutInviteBanner
 import com.bitirmeprojesi.trainerasistantmobile.ui.coworkout.CoWorkoutInviteViewModel
@@ -84,11 +87,12 @@ fun MainShell(
     // MainShell her kez KOMPOZISYONA GIRDIGINDE de kosuyor — antrenman ekranindan
     // geri donuldugunde ilerlemenin guncellenmesi buna bagli.
     LaunchedEffect(tab) { viewModel.refresh() }
+    BackHandler(enabled = tab == AppTab.SETTINGS) { tab = AppTab.HOME }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(NabizColors.Background),
+            .background(HacimTheme.colors.bgCanvas),
     ) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
@@ -102,9 +106,13 @@ fun MainShell(
                         onEditGoal = { goalDialog = true },
                         onEditPlan = { planDialog = true },
                         viewModel = viewModel,
+                        // Figma: Ayarlar/profil alt navigasyonda değil, avatardan açılıyor.
+                        onOpenProfile = { tab = AppTab.SETTINGS },
+                        onOpenNotifications = { tab = AppTab.SOCIAL },
+                        onOpenTemplates = onOpenTemplates,
                     )
 
-                    AppTab.SCHEDULE -> ScheduleScreen(dashboard = viewModel)
+                    AppTab.SCHEDULE -> ScheduleScreen(dashboard = viewModel, onAddExercise = { planDialog = true }, onOpenTemplates = onOpenTemplates)
 
                     AppTab.WORKOUTS -> WorkoutsScreen(
                         onStart = onStartWorkout,
@@ -113,12 +121,13 @@ fun MainShell(
                         onOpenTemplates = onOpenTemplates,
                     )
 
-                    // KENDI ViewModel'i var: donem secimi (Gun/Hafta/Ay) ve 6
+                    // KENDI ViewModel'i var: donem secimi (Hafta/Ay/Tumu) ve 6
                     // aya kadar veri cekiyor. Kabuk ViewModel'ine koymak,
                     // Anasayfa'ya her donuste 6 aylik sorgu atmak demekti.
                     AppTab.STATISTIC -> StatisticScreen(
                         onOpenErrorDistribution = onOpenErrorDistribution,
                         onOpenBadges = onOpenBadges,
+                        onStartWorkout = { tab = AppTab.WORKOUTS },
                     )
 
                     // KENDI ViewModel'i var (ADR 0014): sosyal graf tamamen ayrı
@@ -143,16 +152,20 @@ fun MainShell(
                         viewModel = viewModel,
                         onOpenCalibration = onOpenCalibration,
                         onOpenMeasurements = onOpenMeasurements,
+                        onOpenBadges = onOpenBadges,
+                        onBack = { tab = AppTab.HOME },
                     )
                 }
             }
 
-            AppBottomNav(
-                selected = tab,
-                onSelect = { tab = it },
-                modifier = Modifier.navigationBarsPadding(),
-                socialHasUnread = notificationBadgeViewModel.hasUnread,
-            )
+            // Ayarlar bir alt sayfa: alt navigasyon gizlenir, geri tuşu Bugün'e döner.
+            if (tab != AppTab.SETTINGS) {
+                HacimBottomNav(
+                    selected = tab.toHacimTab(),
+                    onSelect = { tab = it.toAppTab() },
+                    socialBadge = notificationBadgeViewModel.hasUnread,
+                )
+            }
         }
 
         // Sekmeden BAĞIMSIZ: kabuğun üzerine hiçbir şey çizilmez kuralının
@@ -195,4 +208,21 @@ fun MainShell(
             )
         }
     }
+}
+
+/** Figma'daki 5 sekme ↔ kabuğun sekme durumu. `SETTINGS` sekme değil, avatardan açılan alt sayfa. */
+private fun AppTab.toHacimTab(): HacimTab = when (this) {
+    AppTab.HOME, AppTab.SETTINGS -> HacimTab.Today
+    AppTab.SCHEDULE -> HacimTab.Program
+    AppTab.WORKOUTS -> HacimTab.Workout
+    AppTab.STATISTIC -> HacimTab.Progress
+    AppTab.SOCIAL -> HacimTab.Social
+}
+
+private fun HacimTab.toAppTab(): AppTab = when (this) {
+    HacimTab.Today -> AppTab.HOME
+    HacimTab.Program -> AppTab.SCHEDULE
+    HacimTab.Workout -> AppTab.WORKOUTS
+    HacimTab.Progress -> AppTab.STATISTIC
+    HacimTab.Social -> AppTab.SOCIAL
 }

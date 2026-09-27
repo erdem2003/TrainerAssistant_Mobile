@@ -1,19 +1,22 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.coworkout
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimAvatar
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimAvatarSize
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 
 /**
  * Arkadaşın canlı tekrar sayacı — kamera önizlemesinin üzerinde (ADR 0014,
@@ -22,25 +25,19 @@ import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
  */
 @Composable
 fun PeerRepBadge(peerReps: Int, peerJoined: Boolean, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(NabizColors.Background.copy(alpha = 0.7f))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+    // Figma `Karşı taraf rozeti` (37:335): mercan hap, baş harf avatarı + sayı.
+    // Karşı tarafın adı canlı oturum protokolünde taşınmıyor; "Arkadaşın" yazılıyor.
+    val c = HacimTheme.colors
+    Row(
+        modifier.clip(RoundedCornerShape(HacimRadius.full)).background(c.bgReward)
+            .padding(start = 10.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = if (peerJoined) peerReps.toString() else "…",
-            color = NabizColors.Accent,
-            fontFamily = NabizDisplay,
-            fontWeight = FontWeight.Black,
-            fontSize = 20.sp,
-        )
-        Text(
-            text = if (peerJoined) "ARKADAŞIN" else "BEKLENİYOR",
-            color = NabizColors.MutedMore,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 9.sp,
-        )
+        HacimAvatar("AR", size = HacimAvatarSize.S)
+        Column {
+            Text(if (peerJoined) "Arkadaşın · $peerReps" else "Arkadaşın bekleniyor", style = HacimType.bodyMStrong, color = c.textOnBrand)
+            Text(if (peerJoined) "canlı" else "davet gönderildi", style = HacimType.caption, color = c.textOnBrand)
+        }
     }
 }

@@ -19,24 +19,23 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Sunucu adresi — gelistirme PC'sinin LAN IP'si (api-gateway, nginx).
+        // Sunucu adresi — gelistirme PC'sindeki api-gateway'e (nginx, host portu
+        // 18080) acilan ngrok tuneli. Telefonun PC ile ayni Wi-Fi'da olmasi
+        // gerekmiyor; mobil veriyle de calisir. Adres burada tek yerde duruyor,
+        // `BuildConfig.API_BASE_URL` ile okunuyor.
         //
-        // Telefon ve PC AYNI Wi-Fi AGINDA olmak zorunda. Ag degisirse ya da
-        // yonlendirici PC'ye yeni bir IP verirse bu deger elle guncellenmeli;
-        // adres burada tek yerde duruyor, `BuildConfig.API_BASE_URL` ile okunuyor.
+        // ngrok ucretsiz hesabin sabit dev domain'i: tunel her acildiginda ayni
+        // URL. Tunel kapaliysa (`ngrok http 18080` calismiyorsa) uygulama sunucuya
+        // ulasamaz. LAN'a geri donmek icin eski deger: http://192.168.1.22:18080/
+        // (o durumda `network_security_config.xml`'deki cleartext istisnasi gerekir).
         //
-        // Alternatif `adb reverse tcp:18080 tcp:18080` + 127.0.0.1'dir; USB'ye
-        // bagli calisir ama agdan bagimsizdir.
-        //
-        // Duz HTTP kullaniliyor: Android 9+ varsayilan olarak engeller, bu yuzden
-        // `res/xml/network_security_config.xml` yalnizca bu adres icin istisna
-        // taniyor. TLS, servisler dagitildiginda eklenecek.
-        buildConfigField("String", "API_BASE_URL", "\"http://192.168.1.22:18080/\"")
+        // ngrok'un tarayici uyari sayfasi yalnizca tarayici User-Agent'ina
+        // cikiyor; OkHttp'ye cikmiyor (dogrulandi, 2026-09-27).
+        buildConfigField("String", "API_BASE_URL", "\"https://cardiac-dawdler-animating.ngrok-free.dev/\"")
 
-        // Gercek zamanli baglanti (ADR 0014). AYNI gateway, AYNI IP — yalnizca
-        // sema `ws://`. `network_security_config.xml`'de ayrica bir istisna
-        // GEREKMIYOR: cleartext izni domain bazli, protokolden bagimsiz.
-        buildConfigField("String", "WS_BASE_URL", "\"ws://192.168.1.22:18080/ws\"")
+        // Gercek zamanli baglanti (ADR 0014). AYNI gateway, AYNI tunel — TLS
+        // oldugu icin sema `wss://`.
+        buildConfigField("String", "WS_BASE_URL", "\"wss://cardiac-dawdler-animating.ngrok-free.dev/ws\"")
     }
 
     buildTypes {

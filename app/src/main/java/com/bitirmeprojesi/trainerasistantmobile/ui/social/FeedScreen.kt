@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.social
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,371 +8,263 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.bitirmeprojesi.trainerasistantmobile.R
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.Post
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.InitialsAvatar
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimAvatar
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimEmptyState
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimSkeleton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.hacimCard
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
- * Arkadaş feed'i (ADR 0014, Faz S4) — `SocialScreen`'in bir sekmesi.
+ * Akış — Figma `Sosyal / Akış` (45:2), boş (45:350), yükleniyor (45:445).
  *
- * ★ ÜÇ DURUM ★ Yükleniyor: spinner (ilk sayfa). Boş: "Henüz paylaşım yok" +
- * tek eylem yönlendirmesi (antrenman geçmişinden paylaş). Hata: mesaj +
- * tekrar dene — `design-system` kuralı.
+ * Paylaşım girişi HER ZAMAN en üstte: yalnızca boş akışta görünen bir eylem,
+ * akış dolunca bir daha bulunamazdı. Motivasyon gönderisi (ADR 0016) buradan;
+ * antrenman gönderisi bir `workout_id` ister (ADR 0012), özet/geçmişten paylaşılır.
  */
 @Composable
-fun FeedScreen(viewModel: SocialViewModel, modifier: Modifier = Modifier, onGoToWorkouts: () -> Unit = {}) {
-    Box(modifier = modifier.fillMaxSize()) {
-        when {
-            viewModel.feedLoading && viewModel.feed.isEmpty() -> CircularProgressIndicator(
-                color = NabizColors.Accent,
-                strokeWidth = 2.dp,
-                modifier = Modifier.align(Alignment.Center).size(32.dp),
-            )
-
-            viewModel.feedError != null && viewModel.feed.isEmpty() -> Column(
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = NabizDimens.ScreenPadding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = viewModel.feedError.orEmpty(),
-                    color = NabizColors.Muted,
-                    fontFamily = NabizBody,
-                    fontSize = 13.sp,
-                )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = "Tekrar dene",
-                    color = NabizColors.Accent,
-                    fontFamily = NabizBody,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    modifier = Modifier.clickable { viewModel.loadFeed(reset = true) },
-                )
-            }
-
-            // ★ design-system §5 İHLALİ, DÜZELTİLDİ (2026-08-26) ★ Boş durum
-            // önceden yalnızca AÇIKLAYICI metindi — "arkadaşlarla paylaş" nereden
-            // yapılacağını anlatıyordu ama dokunulacak hiçbir şey yoktu.
-            // Kullanıcı bunu "paylaşma kısmı hiç çıkmıyor" olarak bildirdi.
-            // Kural: boş durum bir cümle + TEK eylem BUTONU ister.
-            viewModel.feed.isEmpty() -> Column(
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = NabizDimens.ScreenPadding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "Henüz paylaşım yok.",
-                    color = NabizColors.OnDark,
-                    fontFamily = NabizBody,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "Bir antrenmanı bitirdiğinde ya da geçmişinden arkadaşlarınla paylaşabilirsin.",
-                    color = NabizColors.MutedMore,
-                    fontFamily = NabizBody,
-                    fontSize = 13.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-                Spacer(Modifier.height(16.dp))
-                ShareEntryButton(onClick = viewModel::openMotivationComposer)
-            }
-
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                // Feed dolu olsa bile paylaşma girişi HER ZAMAN görünür kalır —
-                // aksi halde yalnızca ilk (boş) ziyarette bulunabilen, sonra bir
-                // daha hiç görünmeyen bir eylem olurdu.
-                item {
-                    ShareEntryCard(
-                        onOpenMotivationComposer = viewModel::openMotivationComposer,
-                        onGoToWorkouts = onGoToWorkouts,
-                    )
-                }
-
-                items(viewModel.feed, key = { it.id }) { post ->
-                    PostCard(
-                        post = post,
-                        viewModel = viewModel,
-                        onToggleLike = { viewModel.toggleLike(post) },
-                        onOpenComments = { viewModel.openPostDetail(post) },
-                        loadingClip = viewModel.loadingClip,
-                        onPlayClip = { viewModel.playClip(post.id) },
-                    )
-                }
-
-                if (viewModel.feedNextCursor != null) {
-                    item {
-                        Text(
-                            text = if (viewModel.feedLoading) "Yükleniyor…" else "Daha fazla göster",
-                            color = NabizColors.Muted,
-                            fontFamily = NabizBody,
-                            fontSize = 12.sp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = !viewModel.feedLoading) { viewModel.loadFeed(reset = false) }
-                                .padding(vertical = 16.dp),
-                        )
-                    }
-                }
-            }
-        }
-
-        // ADR 0015, Faz S11 — arkadaşın paylaştığı iskelet klibi. Antrenman
-        // ekranındaki oynatıcının AYNISI (`RepReplayDialog`); yeniden yazmak
-        // yerine yeniden kullanmak, iki yerde birbirinden sapabilecek bir
-        // oynatma mantığı olmasını engelliyor.
-        viewModel.playingClip?.let { clip ->
-            com.bitirmeprojesi.trainerasistantmobile.camera.RepReplayDialog(
-                clip = clip,
-                mirrorX = false,
-                onDismiss = viewModel::dismissClip,
-            )
-        }
-
-        // ADR 0016 — Twitter/X tarzı serbest gönderi. Antrenman paylaşımından
-        // (workout_id zorunlu, ADR 0012) AYRI bir yol: bu diyalog doğrudan
-        // sunucuya yazıyor, `WorkoutSummarySheet`'e ya da geçmişe gitmiyor.
-        if (viewModel.motivationComposerOpen) {
-            MotivationComposerScreen(
-                posting = viewModel.postingMotivation,
-                error = viewModel.motivationError,
-                onSubmit = viewModel::postMotivation,
-                onDismiss = viewModel::dismissMotivationComposer,
-            )
-        }
-
-        // Faz S13 — Twitter tarzı gönderi detayı: tüm yorumlar + yoruma yorum.
-        viewModel.openPostDetail?.let {
-            PostDetailDialog(viewModel = viewModel)
-        }
-    }
-}
-
-/** Boş durumun tek eylem butonu — Figma "Templates/History entry" idiyomunun buton hali. */
-@Composable
-private fun ShareEntryButton(onClick: () -> Unit) {
-    Text(
-        text = "Bir şey paylaş",
-        color = NabizColors.Background,
-        fontFamily = NabizBody,
-        fontWeight = FontWeight.Bold,
-        fontSize = 14.sp,
-        modifier = Modifier
-            .clip(RoundedCornerShape(NabizDimens.ButtonRadius))
-            .background(NabizColors.Accent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
-    )
-}
-
-/**
- * Akışın en üstünde her zaman duran paylaşma girişi (Figma "Ex card" idiyomu:
- * ikon dairesi solda + başlık/alt başlık + sağda dairesel vurgu düğmesi).
- *
- * ★ İKİ AYRI PAYLAŞIM YOLU, BİLEREK ★ Kartın kendisi (ADR 0016) motivasyon
- * gönderisi diyalogunu AÇAR — serbest metin/fotoğraf, hiçbir antrenmana bağlı
- * değil. Altındaki küçük metin bağlantısı antrenman paylaşımına gider (ADR
- * 0012 gereği bir `workout_id`'ye bağlı olmak ZORUNDA, o yüzden burada
- * doğrudan yazılamıyor — geçmiş/özet ekranına yönlendiriliyor).
- */
-@Composable
-private fun ShareEntryCard(onOpenMotivationComposer: () -> Unit, onGoToWorkouts: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = NabizDimens.ScreenPadding)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
-                .background(NabizColors.Card)
-                .clickable(onClick = onOpenMotivationComposer)
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(NabizColors.Accent.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = "✍️", fontSize = 18.sp)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Aklından ne geçiyor?",
-                    color = NabizColors.OnDark,
-                    fontFamily = NabizBody,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                )
-                Text(
-                    text = "Motivasyon sözü, fotoğraf ya da ikisi birden paylaş",
-                    color = NabizColors.Muted,
-                    fontFamily = NabizBody,
-                    fontSize = 11.sp,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(NabizColors.Accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = "+", color = NabizColors.Background, fontFamily = NabizBody, fontWeight = FontWeight.Black, fontSize = 18.sp)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = "🏋 Ya da bir antrenmanını paylaş",
-            color = NabizColors.Accent,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
-            modifier = Modifier.clickable(onClick = onGoToWorkouts).padding(vertical = 4.dp),
-        )
-    }
-}
-
-@Composable
-private fun PostCard(
-    post: Post,
-    viewModel: SocialViewModel,
-    onToggleLike: () -> Unit,
-    onOpenComments: () -> Unit,
+internal fun FeedSection(
+    posts: List<Post>,
+    loading: Boolean,
+    error: String?,
+    hasMore: Boolean,
+    myName: String,
     loadingClip: Boolean,
-    onPlayClip: () -> Unit,
+    onCompose: () -> Unit,
+    onFindFriends: () -> Unit,
+    onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
+    onLike: (Post) -> Unit,
+    onOpen: (Post) -> Unit,
+    onPlayClip: (Post) -> Unit,
+    onOpenAuthor: (Post) -> Unit,
+    modifier: Modifier = Modifier,
+    photo: @Composable (Post) -> Unit = {},
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = NabizDimens.ScreenPadding)
-            .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
-            .background(NabizColors.Card)
-            .clickable(onClick = onOpenComments)
-            .padding(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            InitialsAvatar(displayName = post.authorDisplayName, avatarSeed = post.authorAvatarSeed)
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = post.authorDisplayName,
-                    color = NabizColors.OnDark,
-                    fontFamily = NabizBody,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                )
-                Text(
-                    text = formatRelative(post.createdAtEpochMs),
-                    color = NabizColors.Muted,
-                    fontFamily = NabizBody,
-                    fontSize = 11.sp,
+    when {
+        posts.isEmpty() && loading -> Column(
+            modifier.fillMaxSize().padding(horizontal = HacimSpacing.screen).padding(top = HacimSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+        ) { repeat(3) { PostSkeleton() } }
+
+        posts.isEmpty() && error != null -> HacimEmptyState(
+            R.drawable.ill3d_cloud_off, "Akış yüklenemedi.", "Bağlantını kontrol edip tekrar dene.",
+            modifier, actionLabel = "Tekrar dene", onAction = onRetry,
+        )
+
+        posts.isEmpty() -> Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            HacimEmptyState(
+                R.drawable.ill3d_bubble, "Akışın henüz sessiz.",
+                "Kullanıcı adıyla arkadaş ekle ya da ilk motivasyon gönderini paylaş.",
+                Modifier.padding(top = 96.dp), actionLabel = "Arkadaş bul", onAction = onFindFriends,
+            )
+            HacimButton("Gönderi paylaş", onCompose, style = HacimButtonStyle.Ghost)
+        }
+
+        else -> LazyColumn(
+            modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = HacimSpacing.screen, end = HacimSpacing.screen, top = HacimSpacing.xs, bottom = HacimSpacing.x3xl),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+        ) {
+            item { ComposeEntry(myName, onCompose) }
+            items(posts, key = { it.id }) { post ->
+                PostCard(
+                    post, loadingClip,
+                    onLike = { onLike(post) }, onOpen = { onOpen(post) },
+                    onPlayClip = { onPlayClip(post) }, onOpenAuthor = { onOpenAuthor(post) },
+                    photo = { photo(post) },
                 )
             }
-        }
-
-        // ADR 0016 — MOTIVATION gönderisinde antrenman istatistik şeridi hiç
-        // yok (`exerciseId` vb. null): bir workout_id'ye bağlı değil.
-        if (post.postType == "WORKOUT") {
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(NabizDimens.CardRadius))
-                    .background(NabizColors.Background)
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                listOf(
-                    exerciseLabel(post.exerciseId.orEmpty()) to (post.totalReps ?: 0).toString(),
-                    "SET" to (post.totalSets ?: 0).toString(),
-                    "EN İYİ" to (post.bestSetReps ?: 0).toString(),
-                ).forEach { (label, value) ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(value, color = NabizColors.Accent, fontFamily = NabizBody, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(label.uppercase(Locale.getDefault()), color = NabizColors.MutedMore, fontFamily = NabizBody, fontSize = 9.sp)
-                    }
-                }
-            }
-        }
-
-        if (post.note.isNotBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Text(post.note, color = NabizColors.OnDark, fontFamily = NabizBody, fontSize = 13.sp)
-        }
-
-        // ADR 0016 — motivasyon gönderisinin fotoğrafı, varsa.
-        if (post.hasPhoto) {
-            Spacer(Modifier.height(10.dp))
-            PostPhoto(postId = post.id, viewModel = viewModel, modifier = Modifier.fillMaxWidth())
-        }
-
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text(
-                text = if (post.likedByMe) "♥ ${post.likeCount}" else "♡ ${post.likeCount}",
-                color = if (post.likedByMe) NabizColors.Accent else NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                modifier = Modifier.clickable(onClick = onToggleLike),
-            )
-            Text(
-                text = "💬 ${post.commentCount}",
-                color = NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontSize = 13.sp,
-                modifier = Modifier.clickable(onClick = onOpenComments),
-            )
-            // ADR 0015, Faz S11 — yalnızca hatalı bir tekrar paylaşıldıysa
-            // görünür (`has_clip`). Yalnızca sayısal iskelet oynatılıyor,
-            // gerçek görüntü hiçbir zaman sunucuya gitmedi.
-            if (post.hasClip) {
-                Text(
-                    text = if (loadingClip) "…" else "🎬 İskeleti oynat",
-                    color = NabizColors.Accent,
-                    fontFamily = NabizBody,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    modifier = Modifier.clickable(enabled = !loadingClip, onClick = onPlayClip),
-                )
+            if (hasMore) item {
+                HacimButton(if (loading) "Yükleniyor…" else "Daha fazla göster", onLoadMore, Modifier.fillMaxWidth(), style = HacimButtonStyle.Ghost, enabled = !loading)
             }
         }
     }
 }
 
-private val RELATIVE_FORMATTER = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale("tr"))
+/** Figma `Paylaşım girişi`: avatar + yer tutucu + fotoğraf ikonu, dokununca oluşturucu açılır. */
+@Composable
+private fun ComposeEntry(myName: String, onCompose: () -> Unit) {
+    val c = HacimTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(HacimRadius.xl))
+            .background(c.bgSurface)
+            .clickable(role = Role.Button, onClick = onCompose)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HacimAvatar(initialsOf(myName))
+        Text("Bugün seni ne motive etti?", style = HacimType.bodyM, color = c.textDisabled, modifier = Modifier.weight(1f))
+        Icon(HacimIcons.Photo, null, Modifier.size(24.dp), tint = c.iconBrand)
+    }
+}
 
-internal fun formatRelative(epochMs: Long): String =
-    Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).format(RELATIVE_FORMATTER)
+/**
+ * Figma `PostCard` (19:388): Workout / Motivation / Photo / Clip.
+ *
+ * Figma'daki tekrar şeridi (hatalı tekrarın YERİ) ve süre akışta YOK — gönderi
+ * yalnızca toplamları taşıyor (`total_reps`, `reps_with_errors`, `total_sets`).
+ * Hataların sırasını uydurmak yerine üçüncü kutu set sayısını gösteriyor.
+ */
+@Composable
+internal fun PostCard(
+    post: Post,
+    loadingClip: Boolean,
+    onLike: () -> Unit,
+    onOpen: () -> Unit,
+    onPlayClip: () -> Unit,
+    onOpenAuthor: () -> Unit,
+    modifier: Modifier = Modifier,
+    photo: @Composable () -> Unit = {},
+) {
+    val c = HacimTheme.colors
+    val context = LocalContext.current
+    val workout = post.postType == "WORKOUT"
+    Column(
+        modifier
+            .fillMaxWidth()
+            .hacimCard(HacimRadius.x2xl, c.bgSurface)
+            .clickable(onClick = onOpen)
+            .padding(HacimSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+            HacimAvatar(initialsOf(post.authorDisplayName), Modifier.clickable(onClick = onOpenAuthor))
+            Column(Modifier.weight(1f)) {
+                Text(post.authorDisplayName, style = HacimType.bodyMStrong, color = c.textPrimary)
+                Text(
+                    "@${post.authorUsername} · ${timeAgo(post.createdAtEpochMs)} · ${if (workout) "antrenman" else "motivasyon"}",
+                    style = HacimType.caption, color = c.textSecondary,
+                )
+            }
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                Icon(HacimIcons.More, "Diğer", Modifier.size(20.dp).clickable { menu = true }, tint = c.iconPrimary)
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem({ Text("Profili gör", style = HacimType.bodyM) }, { menu = false; onOpenAuthor() })
+                }
+            }
+        }
+
+        if (workout) {
+            val reps = post.totalReps ?: 0
+            val clean = if (reps > 0) ((reps - (post.repsWithErrors ?: 0)) * 100f / reps).roundToInt() else null
+            Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+                PostStat("$reps", exerciseLabel(post.exerciseId.orEmpty()).lowercase(Locale("tr")), c.bgBrand, c.textOnBrand, Modifier.weight(1f))
+                PostStat(clean?.let { "%$it" } ?: "—", "temiz", c.bgBrandSubtle, c.textBrand, Modifier.weight(1f))
+                PostStat("${post.totalSets ?: 0}", "set", c.bgRewardSubtle, c.textReward, Modifier.weight(1f))
+            }
+        }
+        if (post.note.isNotBlank()) Text(post.note, style = HacimType.bodyL, color = c.textPrimary)
+        if (post.hasPhoto) photo()
+        if (post.hasClip) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(HacimRadius.md))
+                    .background(c.bgInverse)
+                    .clickable(enabled = !loadingClip, role = Role.Button, onClick = onPlayClip)
+                    .padding(horizontal = HacimSpacing.lg, vertical = HacimSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(HacimIcons.Replay, null, Modifier.size(20.dp), tint = c.textInverse)
+                Text(
+                    if (loadingClip) "Klip yükleniyor…" else "Hatalı tekrarın iskelet klibi",
+                    style = HacimType.bodyMStrong, color = c.textInverse, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.xl), verticalAlignment = Alignment.CenterVertically) {
+            PostAction(if (post.likedByMe) HacimIcons.HeartFilled else HacimIcons.Heart, post.likeCount.formatCount(), c.textReward, onLike, if (post.likedByMe) "Beğeniyi kaldır" else "Beğen")
+            PostAction(HacimIcons.Comment, post.commentCount.formatCount(), c.iconPrimary, onOpen, "Yorumlar")
+            val exercise = exerciseLabel(post.exerciseId.orEmpty()).lowercase(Locale("tr"))
+            PostAction(HacimIcons.Share, null, c.iconPrimary, {
+                val text = if (workout) "${post.authorDisplayName} nabız'da ${post.totalReps ?: 0} $exercise yaptı."
+                else post.note.ifBlank { "${post.authorDisplayName} nabız'da bir gönderi paylaştı." }
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                context.startActivity(Intent.createChooser(send, null))
+            }, "Paylaş")
+        }
+    }
+}
+
+/** Figma'daki "1.204" biçimi — binlik ayırıcı nokta. */
+private fun Int.formatCount(): String = String.format(Locale("tr"), "%,d", this)
+
+@Composable
+private fun PostStat(value: String, label: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(HacimRadius.lg)).background(bg).padding(HacimSpacing.md)) {
+        Text(value, style = HacimType.numericM, color = fg, maxLines = 1)
+        Text(label, style = HacimType.caption, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun PostAction(icon: androidx.compose.ui.graphics.vector.ImageVector, count: String?, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit, description: String) {
+    Row(
+        Modifier.clip(RoundedCornerShape(HacimRadius.sm)).clickable(role = Role.Button, onClick = onClick).padding(vertical = HacimSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(HacimSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, description, Modifier.size(20.dp), tint = tint)
+        if (count != null) Text(count, style = HacimType.bodyMStrong, color = HacimTheme.colors.textPrimary)
+    }
+}
+
+@Composable
+private fun PostSkeleton() {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(HacimRadius.x2xl)).background(HacimTheme.colors.bgSurface).padding(HacimSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+            HacimSkeleton(Modifier.size(44.dp), HacimRadius.md)
+            Column(verticalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+                HacimSkeleton(Modifier.size(120.dp, 12.dp))
+                HacimSkeleton(Modifier.size(80.dp, 10.dp))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+            repeat(3) { HacimSkeleton(Modifier.weight(1f).height(56.dp), HacimRadius.lg) }
+        }
+        HacimSkeleton(Modifier.fillMaxWidth(0.6f).height(8.dp))
+    }
+}

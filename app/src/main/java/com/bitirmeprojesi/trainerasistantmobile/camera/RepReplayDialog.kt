@@ -1,66 +1,84 @@
 package com.bitirmeprojesi.trainerasistantmobile.camera
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.bitirmeprojesi.trainerasistant.core.pose.LandmarkType
 import com.bitirmeprojesi.trainerasistant.core.pose.PoseFrame
 import com.bitirmeprojesi.trainerasistant.core.pose.focusLandmarks
 import com.bitirmeprojesi.trainerasistant.core.session.RepClip
 import com.bitirmeprojesi.trainerasistantmobile.R
 import com.bitirmeprojesi.trainerasistantmobile.pose.PoseOverlay
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.pose.PoseStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.formErrorLabel
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimChip
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIconButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimFullScreenDialog
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Hatali bir tekrarin iskeletini yavaslatilmis oynatir.
+ * Hatali bir tekrarin iskeletini yavaslatilmis oynatir — Figma
+ * `Sonrasi / Tekrar oynatici` (40:239).
  *
  * ★ NEDEN VIDEO DEGIL ISKELET ★
- * ADR 0002: goruntu cihazdan cikmaz — ama burada cikmiyor da zaten, sorun baska.
  * Kamera goruntusu HIC SAKLANMIYOR (ne diske ne bellege), yalnizca landmark
- * dizisi tutuluyor. Iskelet oynatmak bu yuzden tek secenek degil, tercih edilen
- * secenek: video 15 saniye icin megabaytlar tutardi, iskelet ~250 KB.
+ * dizisi tutuluyor (ADR 0002, 0015). Iskelet oynatmak bu yuzden tek secenek
+ * degil, tercih edilen secenek: video 15 saniye icin megabaytlar tutardi,
+ * iskelet ~250 KB.
  *
  * ★ NEDEN YAVASLATILMIS ★
  * Hata cogu zaman tekrarin dip noktasinda, birkac yuz milisaniyede oluyor.
  * Gercek hizda oynatmak, kullanicinin canli ekranda goremedigi seyi ikinci kez
- * gostermemek olurdu.
+ * gostermemek olurdu. Varsayilan 0.5×; 1× karsilastirma icin.
  *
  * ★ NEDEN DONGU HALINDE ★
- * Tek sefer oynayip donan bir kayit, kullaniciyi her seferinde bir dugmeye
- * basmaya zorlar. Hareket bozuklugu genelde ikinci ya da ucuncu izlemede
- * fark ediliyor.
+ * Hareket bozuklugu genelde ikinci ya da ucuncu izlemede fark ediliyor.
  */
 @Composable
 fun RepReplayDialog(
@@ -68,164 +86,270 @@ fun RepReplayDialog(
     /** On kamera icin `true` — canli goruntudeki ayna ile AYNI olmali. */
     mirrorX: Boolean,
     onDismiss: () -> Unit,
+    /** Baslikta "Tekrar N · <egzersiz>". Bilinmiyorsa yalnizca "Tekrar N". */
+    exerciseTitle: String? = null,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
+    HacimFullScreenDialog(onDismiss, lightBars = false) {
+        RepReplayContent(clip, mirrorX, onDismiss, exerciseTitle)
+    }
+}
+
+@Composable
+internal fun RepReplayContent(
+    clip: RepClip,
+    mirrorX: Boolean,
+    onDismiss: () -> Unit,
+    exerciseTitle: String?,
+    modifier: Modifier = Modifier,
+    autoPlay: Boolean = true,
+    /** Galeri/önizleme için başlangıç konumu (0..1). */
+    startAt: Float = 0f,
+) {
+    val c = HacimTheme.colors
+    val player = rememberReplayPlayer(clip, slowdown = 2f, autoPlay = autoPlay, startAt = startAt)
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(SESSION_GRADIENT)
+            .systemBarsPadding()
+            .padding(horizontal = HacimSpacing.screen),
+    ) {
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                val title = stringResource(R.string.replay_title_short, clip.repIndex)
+                Text(if (exerciseTitle != null) "$title · $exerciseTitle" else title, style = HacimType.h2, color = c.sessionText)
+                Text(
+                    stringResource(R.string.replay_caption),
+                    style = HacimType.caption,
+                    color = c.sessionText.copy(alpha = 0.6f),
+                )
+            }
+            HacimIconButton(HacimIcons.Close, stringResource(R.string.replay_close), onDismiss, size = 48.dp)
+        }
+        Spacer(Modifier.height(30.dp))
+
+        Box(
+            Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(NabizColors.Card)
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .height(360.dp)
+                .clip(RoundedCornerShape(HacimRadius.x3xl))
+                .background(c.sessionTrack.copy(alpha = SCENE_ALPHA)),
         ) {
-            Text(
-                text = stringResource(R.string.replay_title, clip.repIndex),
-                color = Color.White,
-                fontFamily = NabizDisplay,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-            )
-
-            ReplayCanvas(clip = clip, mirrorX = mirrorX)
-
-            // ★ KIRPILMA SESSIZ GECILMIYOR ★
-            // Klibin basi tamponun disinda kaldiysa kullanici hareketin
-            // tamamini izlediğini sanmamali.
-            if (clip.isTruncated) {
-                Text(
-                    text = stringResource(R.string.replay_truncated),
-                    color = Color.White.copy(alpha = 0.55f),
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.Center,
+            ReplayScene(player, mirrorX, Modifier.fillMaxWidth().height(330.dp).padding(top = 20.dp))
+            clip.errors.firstOrNull()?.let { error ->
+                val tenths by remember(player) { derivedStateOf { (player.elapsedSeconds * 10).toInt() } }
+                ScenePill(
+                    "${formErrorLabel(error.name)} · ${clock(tenths)}",
+                    c.bgReward,
+                    Modifier.padding(16.dp),
                 )
             }
+        }
+        Spacer(Modifier.height(30.dp))
 
-            clip.errors.forEach { error ->
-                Text(
-                    text = stringResource(replayLabelFor(error)),
-                    color = ERROR_RED,
-                    fontFamily = NabizBody,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                )
-            }
+        ReplayTimeline(player, Modifier.fillMaxWidth().height(40.dp))
+        Spacer(Modifier.height(20.dp))
 
-            Text(
-                text = stringResource(R.string.replay_close),
-                color = NabizColors.Accent,
-                fontFamily = NabizBody,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onDismiss)
-                    .padding(horizontal = 26.dp, vertical = 10.dp),
-            )
+        Row(
+            Modifier.fillMaxWidth().height(64.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TransportButton(HacimIcons.ChevronLeft, stringResource(R.string.replay_prev_frame), 48.dp, HacimRadius.lg, filled = false) { player.step(-1) }
+            TransportButton(
+                if (player.playing) HacimIcons.Pause else HacimIcons.Play,
+                stringResource(if (player.playing) R.string.replay_pause else R.string.replay_play),
+                64.dp, HacimRadius.x2xl, filled = true,
+            ) { player.playing = !player.playing }
+            TransportButton(HacimIcons.ChevronRight, stringResource(R.string.replay_next_frame), 48.dp, HacimRadius.lg, filled = false) { player.step(1) }
+        }
+        Spacer(Modifier.height(36.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+            HacimChip("0.5×", player.slowdown == 2f, { player.slowdown = 2f })
+            HacimChip("1×", player.slowdown == 1f, { player.slowdown = 1f })
+        }
+
+        // ★ KIRPILMA SESSIZ GECILMIYOR ★
+        // Klibin basi tamponun disinda kaldiysa kullanici hareketin
+        // tamamini izledigini sanmamali.
+        if (clip.isTruncated) {
+            Spacer(Modifier.height(HacimSpacing.lg))
+            Text(stringResource(R.string.replay_truncated), style = HacimType.caption, color = c.sessionText.copy(alpha = 0.6f))
         }
     }
 }
 
+// ------------------------------------------------------------------ oynatma durumu
+
 /**
- * Kareleri sirayla cizen tuval.
+ * Oynatma konumu ve hizi. Karsilastirma ekrani iki panelde iki ayri oynatici
+ * kullanir; ayni formul iki kez yazilmasin diye burada.
  *
- * ★ KARE INDEKSI ANIMASYONDAN TURUYOR, SAYACLA DEGIL ★
- * `while (true) { delay(); index++ }` seklinde bir dongu, cihaz yavaslasinca
- * kayar ve kare suresi cihazdan cihaza degisirdi. `animateFloatAsState` ile
- * ilerleme SUREYE bagli: hangi cihazda olursa olsun klip ayni surede oynuyor,
+ * ★ KONUM SUREDEN TURUYOR, KARE SAYACINDAN DEGIL ★
+ * `while (true) { delay(); index++ }` cihaz yavaslayinca kayardi. Burada her
+ * karede gecen GERCEK sure ekleniyor: klip her cihazda ayni surede oynuyor,
  * yalnizca atlanan kare sayisi degisiyor.
  */
-/** `internal`: [ComparisonDialog] (D2) aynı oynatma mantığını iki panelde kullanıyor. */
-@Composable
-internal fun ReplayCanvas(clip: RepClip, mirrorX: Boolean) {
-    val frameCount = clip.frames.size
-    // Gercek sure bilinmiyorsa (tek kare) sabit bir sureye dusuluyor.
-    val playbackMillis = remember(clip) {
-        val real = clip.durationSeconds
-        if (real <= 0f) FALLBACK_MILLIS
-        else (real * 1000f * SLOWDOWN).roundToInt().coerceAtLeast(FALLBACK_MILLIS)
-    }
+@Stable
+internal class ReplayPlayer(val clip: RepClip, slowdown: Float, autoPlay: Boolean) {
+    /** Tur icindeki konum, 0..1. */
+    var position by mutableFloatStateOf(0f)
+    var playing by mutableStateOf(autoPlay)
+    /** Gercek sureye carpan: 2 = yarim hiz. */
+    var slowdown by mutableFloatStateOf(slowdown)
 
-    // Dongu: 0 -> frameCount, sonra bastan. `key` degisince animasyon yeniden
-    // basliyor; sayaci artirarak dongu kuruyoruz.
-    var cycle by remember(clip) { mutableFloatStateOf(0f) }
-    val progress by animateFloatAsState(
-        targetValue = cycle,
-        animationSpec = tween(durationMillis = playbackMillis, easing = LinearEasing),
-        label = "replay",
-    )
+    /**
+     * Kareler klibin TAMAMINI kapsayan kutuya kirpilmis halde. Kamera karesinin
+     * tamamina sigdirilan iskelet sahnede kucuk kaliyordu; kutu klip boyunca
+     * SABIT (kare basina degil), yoksa iskelet her karede zıplardı. Yalnizca
+     * cerceveleme — koordinatlar arasi oran degismiyor.
+     */
+    private val frames: List<PoseFrame> = framed(clip.frames)
 
-    LaunchedEffect(clip, progress) {
-        // Hedefe ulasildi: bir tur daha. Kesirli karsilastirma yerine tam sayi
-        // esitligi kullaniliyor cunku hedef degeri biz koyuyoruz.
-        if (progress == cycle) cycle += 1f
-    }
+    private val frameCount get() = frames.size
 
-    val frame: State<PoseFrame> = remember(clip, progress) {
-        derivedStateOf {
-            if (frameCount == 0) return@derivedStateOf PoseFrame.EMPTY
-            // Tur icindeki konum: 0.0..1.0
-            val within = progress - progress.toInt()
-            clip.frames[(within * frameCount).toInt().coerceIn(0, frameCount - 1)]
+    /** Gercek sure bilinmiyorsa (tek kare) sabit bir sureye dusuluyor. */
+    val playbackMillis: Float
+        get() {
+            val real = clip.durationSeconds
+            return if (real <= 0f) FALLBACK_MILLIS else (real * 1000f * slowdown).coerceAtLeast(FALLBACK_MILLIS)
         }
+
+    /** Tekrarin basindan beri gecen GERCEK sure (yavaslatma haric). */
+    val elapsedSeconds: Float get() = position * clip.durationSeconds
+
+    val frame: PoseFrame
+        get() = if (frameCount == 0) PoseFrame.EMPTY
+        else frames[(position * frameCount).toInt().coerceIn(0, frameCount - 1)]
+
+    /** Bir kare ileri/geri — oynatmayi durdurur, yoksa adim gorulmez. */
+    fun step(delta: Int) {
+        if (frameCount == 0) return
+        playing = false
+        val index = ((position * frameCount).toInt() + delta).mod(frameCount)
+        position = (index + 0.5f) / frameCount
     }
 
-    val highlight: Set<LandmarkType> = remember(clip) {
-        clip.errors.flatMap { it.focusLandmarks }.toSet()
-    }
+    val highlight: Set<LandmarkType> = clip.errors.flatMap { it.focusLandmarks }.toSet()
+}
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(CANVAS_ASPECT)
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color.Black),
-    ) {
-        PoseOverlay(
-            // Lambda olarak: okuma cizim asamasina erteleniyor ve composable
-            // agaci her karede yeniden olusmuyor (bkz. PoseOverlay).
-            frame = { frame.value },
-            mirrorX = mirrorX,
-            highlight = highlight,
-            modifier = Modifier.fillMaxWidth().aspectRatio(CANVAS_ASPECT),
-        )
-    }
-
-    // Ilerleme cubugu: kullanici tekrarin neresinde oldugunu gormeli, yoksa
-    // donen bir animasyon ile takilmis bir animasyon ayirt edilemez.
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(3.dp))
-            .background(Color.White.copy(alpha = 0.15f)),
-    ) {
-        val within = (progress - progress.toInt()).coerceIn(0f, 1f)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(within)
-                .background(NabizColors.Accent)
-                .padding(vertical = 2.dp),
+private fun framed(frames: List<PoseFrame>): List<PoseFrame> {
+    val points = frames.flatMap { it.landmarks.values }
+    if (points.isEmpty()) return frames
+    val minX = points.minOf { it.x }; val maxX = points.maxOf { it.x }
+    val minY = points.minOf { it.y }; val maxY = points.maxOf { it.y }
+    val pad = maxOf(maxX - minX, maxY - minY) * FRAME_PAD
+    val left = minX - pad; val top = minY - pad
+    val w = (maxX - minX + 2 * pad).roundToInt().coerceAtLeast(1)
+    val h = (maxY - minY + 2 * pad).roundToInt().coerceAtLeast(1)
+    return frames.map { f ->
+        f.copy(
+            landmarks = f.landmarks.mapValues { (_, l) -> l.copy(x = l.x - left, y = l.y - top) },
+            imageWidth = w,
+            imageHeight = h,
         )
     }
 }
 
-private fun replayLabelFor(error: com.bitirmeprojesi.trainerasistant.core.pose.FormError): Int =
-    formErrorLabel(error)
+@Composable
+internal fun rememberReplayPlayer(clip: RepClip, slowdown: Float = SLOWDOWN, autoPlay: Boolean = true, startAt: Float = 0f): ReplayPlayer {
+    val player = remember(clip) { ReplayPlayer(clip, slowdown, autoPlay).also { it.position = startAt } }
+    LaunchedEffect(player, player.playing) {
+        if (!player.playing) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) {
+            withFrameNanos { now ->
+                val dtMillis = (now - last) / 1_000_000f
+                last = now
+                player.position = (player.position + dtMillis / player.playbackMillis) % 1f
+            }
+        }
+    }
+    return player
+}
 
-/** Hata rengi — [SetSummaryCard] ile ayni konvansiyon. */
-private val ERROR_RED = Color(0xFFFF8A80)
+/** Iskelet sahnesi. Kare okumasi cizim asamasinda — composable agaci her karede yeniden olusmuyor. */
+@Composable
+internal fun ReplayScene(player: ReplayPlayer, mirrorX: Boolean, modifier: Modifier = Modifier) {
+    PoseOverlay(
+        frame = { player.frame },
+        mirrorX = mirrorX,
+        highlight = player.highlight,
+        style = PoseStyle.Replay,
+        modifier = modifier,
+    )
+}
+
+// ------------------------------------------------------------------ parcalar
+
+@Composable
+internal fun ScenePill(text: String, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .clip(CircleShape)
+            .background(color)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) { Text(text, style = HacimType.label, color = HacimTheme.colors.textOnBrand) }
+}
 
 /**
- * Oynatma yavaslatma carpani.
- *
- * 3x: 2 saniyelik bir sinav tekrari 6 saniyede oynuyor. Daha yavasi izlemeyi
- * sikici hale getiriyor, daha hizlisi dip noktasindaki sapmayi yine kacirtiyor.
+ * Zaman cizgisi. Surukleme/dokunma oynatmayi durdurur ve konumu atar —
+ * oynarken surukleme konumu hemen ezilirdi.
+ */
+@Composable
+private fun ReplayTimeline(player: ReplayPlayer, modifier: Modifier = Modifier) {
+    val c = HacimTheme.colors
+    fun seek(x: Float, width: Int) {
+        player.playing = false
+        player.position = (x / width).coerceIn(0f, 0.999f)
+    }
+    Canvas(
+        modifier
+            .pointerInput(player) { detectTapGestures { seek(it.x, size.width) } }
+            .pointerInput(player) { detectHorizontalDragGestures { change, _ -> seek(change.position.x, size.width) } },
+    ) {
+        val y = size.height / 2
+        val track = 4.dp.toPx()
+        val x = size.width * player.position
+        drawLine(c.sessionTrack.copy(alpha = 0.2f), Offset(0f, y), Offset(size.width, y), track, StrokeCap.Round)
+        drawLine(c.sessionTrack, Offset(0f, y), Offset(x, y), track, StrokeCap.Round)
+        drawCircle(c.sessionTrack, 9.dp.toPx(), Offset(x.coerceIn(9.dp.toPx(), size.width - 9.dp.toPx()), y))
+    }
+}
+
+@Composable
+private fun TransportButton(icon: ImageVector, description: String, size: Dp, radius: Dp, filled: Boolean, onClick: () -> Unit) {
+    val c = HacimTheme.colors
+    Box(
+        Modifier
+            .size(size)
+            .clip(RoundedCornerShape(radius))
+            .background(if (filled) c.sessionText else c.sessionTrack.copy(alpha = 0.15f))
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, description, Modifier.size(24.dp), tint = if (filled) c.sessionBg else c.sessionText) }
+}
+
+/** `0:01.2` — dakika:saniye.onda. */
+private fun clock(tenths: Int): String =
+    String.format(Locale.ROOT, "%d:%02d.%d", tenths / 600, (tenths / 10) % 60, tenths % 10)
+
+/** Figma oturum-sonrasi zemini: #2A2740 -> session/bg. */
+internal val SESSION_GRADIENT = Brush.verticalGradient(listOf(Color(0xFF2A2740), Color(0xFF0E0C18)))
+
+/** Iskelet sahnesinin zemini — session/track (beyaz) bu opaklikta. */
+internal const val SCENE_ALPHA = 0.08f
+
+/**
+ * Karsilastirmanin varsayilan yavaslatmasi. 3x: 2 saniyelik bir sinav tekrari
+ * 6 saniyede oynuyor — iki paneli ayni anda izlerken tek panelden yavas olmali.
  */
 private const val SLOWDOWN = 3f
 
-/** Sure olculemediginde kullanilan oynatma suresi. */
-private const val FALLBACK_MILLIS = 1500
+/** Kirpma kutusuna eklenen pay, kutunun uzun kenarina oranla. */
+private const val FRAME_PAD = 0.08f
 
-/** Dikey cekim orani — telefon yan yatirilmis olsa da kart dikey duruyor. */
-private const val CANVAS_ASPECT = 3f / 4f
+/** Sure olculemediginde kullanilan oynatma suresi. */
+private const val FALLBACK_MILLIS = 1500f

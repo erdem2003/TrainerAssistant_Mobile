@@ -1,5 +1,24 @@
 package com.bitirmeprojesi.trainerasistantmobile.camera
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import com.bitirmeprojesi.trainerasistantmobile.R
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -53,6 +72,7 @@ import androidx.lifecycle.LifecycleOwner
 @Composable
 fun CameraPermissionGate(
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -99,58 +119,67 @@ fun CameraPermissionGate(
     when {
         isGranted -> content()
 
-        // Henuz sormadik -> sistem diyalogu aciliyor, kisa bir ara ekran
-        !hasAsked -> MessageScreen(
-            message = "Kamera izni isteniyor...",
-            modifier = modifier
-        )
+        // Henüz sormadık ya da tekrar sorulabilir -> Figma "Kamera izni" (ön açıklama)
+        !hasAsked || (activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)) ->
+            CameraPermissionContent(
+                denied = false,
+                onPrimary = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                onSecondary = onBack,
+                modifier = modifier,
+            )
 
-        // shouldShowRequestPermissionRationale == true -> kullanici reddetti
-        // ama sistem hala sormamiza izin veriyor
-        activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
-            activity,
-            Manifest.permission.CAMERA
-        ) -> MessageScreen(
-            message = "Egzersizini analiz edebilmek icin kameraya ihtiyacimiz var.\n\n" +
-                    "Goruntu telefonundan disari cikmaz, kaydedilmez.",
-            actionLabel = "Tekrar dene",
-            onAction = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-            modifier = modifier
-        )
-
-        // Kalici red: sistem diyalogu artik acilmaz, tek yol ayarlar
-        else -> MessageScreen(
-            message = "Kamera izni kapali.\n\n" +
-                    "Uygulamanin calisabilmesi icin ayarlardan kamera iznini acman gerekiyor.",
-            actionLabel = "Ayarlari ac",
-            onAction = { context.openAppSettings() },
-            modifier = modifier
+        // Kalıcı red: sistem diyaloğu artık açılmaz, tek yol ayarlar -> Figma "reddedildi"
+        else -> CameraPermissionContent(
+            denied = true,
+            onPrimary = { context.openAppSettings() },
+            onSecondary = onBack,
+            modifier = modifier,
         )
     }
 }
 
+/** Figma `08 — Antrenman / Kamera izni` ve `Kamera izni reddedildi`. */
 @Composable
-private fun MessageScreen(
-    message: String,
+fun CameraPermissionContent(
+    denied: Boolean,
+    onPrimary: () -> Unit,
+    onSecondary: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(text = message, textAlign = TextAlign.Center)
-        if (actionLabel != null && onAction != null) {
-            Button(
-                onClick = onAction,
-                modifier = Modifier.padding(top = 24.dp)
+    val c = HacimTheme.colors
+    HacimScreen(modifier) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = HacimSpacing.screen),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg, Alignment.CenterVertically),
+        ) {
+            Image(
+                painterResource(R.drawable.ill3d_camera), null,
+                Modifier.size(if (denied) 200.dp else 230.dp).alpha(if (denied) 0.55f else 1f),
+            )
+            Text(
+                if (denied) "Kamera izni kapalı." else "Kamerana erişmemiz gerekiyor.",
+                style = HacimType.h1, color = c.textPrimary, textAlign = TextAlign.Center,
+            )
+            Text(
+                if (denied) "Kamera olmadan tekrar sayılamaz. Ayarlar → Uygulamalar → nabız → İzinler’den kamerayı açabilirsin."
+                else "Tekrarlarını saymak ve formunu görmek için. Görüntü yalnızca telefonunda işlenir; kaydedilmez, hiçbir yere gönderilmez.",
+                style = HacimType.bodyL, color = c.textSecondary, textAlign = TextAlign.Center,
+            )
+            if (!denied) Row(
+                Modifier.clip(RoundedCornerShape(HacimRadius.full)).background(c.bgSuccessSubtle).padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm), verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(actionLabel)
+                Icon(HacimIcons.Lock, null, Modifier.size(16.dp), tint = c.textSuccess)
+                Text("Cihaz içi işleme", style = HacimType.label, color = c.textSuccess)
             }
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(start = HacimSpacing.screen, end = HacimSpacing.screen, bottom = HacimSpacing.x3xl),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+        ) {
+            HacimButton(if (denied) "Ayarları aç" else "İzin ver", onPrimary, Modifier.fillMaxWidth(), icon = if (denied) HacimIcons.Settings else null)
+            if (onSecondary != null) HacimButton(if (denied) "Geri dön" else "Şimdi değil", onSecondary, Modifier.fillMaxWidth(), style = HacimButtonStyle.Ghost)
         }
     }
 }

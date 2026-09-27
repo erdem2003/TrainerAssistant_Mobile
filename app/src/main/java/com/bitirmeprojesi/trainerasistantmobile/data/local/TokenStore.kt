@@ -40,7 +40,24 @@ class TokenStore @Inject constructor(
     val isLoggedIn: Flow<Boolean> =
         context.tokenDataStore.data.map { it[refreshKey] != null }
 
+    /**
+     * Son temizlik bir oturum SURESI DOLMASI miydi (yenileme reddedildi), yoksa
+     * kullanicinin kendi cikisi mi? Gezinme ilkinde "Oturum suresi doldu"
+     * ekranini, ikincisinde karsilamayi gosteriyor. Bellekte tutuluyor: surec
+     * olurse zaten acilista karsilamaya dusuluyor.
+     */
+    @Volatile
+    var expired: Boolean = false
+        private set
+
+    /** [clear]'in "oturum suresi doldu" hali — yalnizca `TokenAuthenticator` cagirir. */
+    suspend fun expire() {
+        expired = true
+        clear()
+    }
+
     suspend fun save(access: String, refresh: String) {
+        expired = false
         context.tokenDataStore.edit {
             it[accessKey] = access
             it[refreshKey] = refresh

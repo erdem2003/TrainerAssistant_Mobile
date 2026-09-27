@@ -1,30 +1,22 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.auth
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBanner
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBannerType
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTextField
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 
-/**
- * Giris — Figma "Nabız · 08 — Giriş" (node 71:4).
- */
+/** Giriş — Figma `04 — Auth / Giriş` ve `Giriş · hata`. */
 @Composable
 fun LoginScreen(
     onLoggedIn: () -> Unit,
@@ -34,9 +26,7 @@ fun LoginScreen(
     onBack: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(viewModel.success) {
-        if (viewModel.success) onLoggedIn()
-    }
+    LaunchedEffect(viewModel.success) { if (viewModel.success) onLoggedIn() }
     LaunchedEffect(viewModel.needsVerification) {
         if (viewModel.needsVerification) {
             val email = viewModel.email
@@ -44,73 +34,38 @@ fun LoginScreen(
             onNeedsVerification(email)
         }
     }
+    LoginContent(
+        email = viewModel.email, onEmailChange = viewModel::onEmailChange,
+        password = viewModel.password, onPasswordChange = viewModel::onPasswordChange,
+        loading = viewModel.loading, error = viewModel.error,
+        onSubmit = viewModel::submit, onForgot = onForgotPasswordClick,
+        onRegister = onRegisterClick, onBack = onBack,
+    )
+}
 
-    NabizAuthBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = NabizDimens.ScreenPadding),
-        ) {
-            Spacer(Modifier.height(55.dp))
-            NabizBackButton(onClick = onBack)
-
-            Spacer(Modifier.height(21.dp))   // 100 - (55 + 24)
-            NabizAuthTitle("Tekrar hoş\ngeldin.")
-
-            Spacer(Modifier.height(22.dp))   // 190 - (100 + ~68)
-            NabizBodyText("Devam etmek için giriş yap.")
-
-            Spacer(Modifier.height(24.dp))   // 240 - (190 + 26)
-            NabizFieldLabel("E-POSTA")
-            Spacer(Modifier.height(6.dp))
-            NabizTextField(
-                value = viewModel.email,
-                onValueChange = viewModel::onEmailChange,
-                placeholder = "ornek@eposta.com",
-                keyboardType = KeyboardType.Email,
-                enabled = !viewModel.loading,
-            )
-
-            Spacer(Modifier.height(14.dp))
-            NabizFieldLabel("ŞİFRE")
-            Spacer(Modifier.height(6.dp))
-            NabizTextField(
-                value = viewModel.password,
-                onValueChange = viewModel::onPasswordChange,
-                placeholder = "••••••••",
-                isPassword = true,
-                enabled = !viewModel.loading,
-            )
-
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = "Şifremi unuttum",
-                color = NabizColors.Accent,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .clickable(onClick = onForgotPasswordClick),
-            )
-
-            NabizErrorText(viewModel.error, modifier = Modifier.padding(top = 10.dp))
-
-            Spacer(Modifier.height(18.dp))
-            NabizPillButton(
-                text = "GİRİŞ YAP",
-                onClick = viewModel::submit,
-                loading = viewModel.loading,
-            )
-
-            Spacer(Modifier.height(200.dp))
-            NabizFooterLink(
-                prefix = "Hesabın yok mu? ",
-                action = "Kayıt ol",
-                onClick = onRegisterClick,
-            )
-            Spacer(Modifier.height(32.dp))
-        }
+@Composable
+fun LoginContent(
+    email: String, onEmailChange: (String) -> Unit,
+    password: String, onPasswordChange: (String) -> Unit,
+    loading: Boolean, error: String?,
+    onSubmit: () -> Unit, onForgot: () -> Unit, onRegister: () -> Unit, onBack: () -> Unit,
+) {
+    val c = HacimTheme.colors
+    HacimAuthScaffold(
+        title = "Tekrar hoş geldin.",
+        subtitle = "Kaldığın yerden devam edelim.",
+        onBack = onBack,
+        bottom = {
+            HacimButton("Giriş yap", onSubmit, Modifier.fillMaxWidth(), loading = loading)
+            HacimFooterLink("Hesabın yok mu?", "Kayıt ol", onRegister)
+        },
+    ) {
+        if (error != null) HacimBanner(HacimBannerType.Error, title = error)
+        HacimTextField(email, onEmailChange, "E-posta", placeholder = "ornek@eposta.com", keyboardType = KeyboardType.Email, enabled = !loading)
+        HacimTextField(
+            password, onPasswordChange, "Şifre", placeholder = "En az 8 karakter",
+            leadingIcon = HacimIcons.Lock, isPassword = true, isError = error != null, enabled = !loading,
+        )
+        Text("Şifremi unuttum", style = HacimType.bodyMStrong, color = c.textBrand, modifier = Modifier.clickable(onClick = onForgot))
     }
 }

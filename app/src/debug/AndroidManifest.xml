@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yalnızca debug: Figma ↔ Compose karşılaştırması için tasarım galerisi. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".debug.DesignGalleryActivity"
+            android:exported="true" />
+    </application>
+</manifest>

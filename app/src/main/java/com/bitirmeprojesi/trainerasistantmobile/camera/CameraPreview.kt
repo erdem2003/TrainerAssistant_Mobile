@@ -10,6 +10,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -135,6 +136,9 @@ fun CameraPreview(
     // ifade etmiyor. Silinmediler — ust bardaki sureye UZUN BASILINCA aciliyor
     // (bkz. WorkoutTopBar).
     var devMode by remember { mutableStateOf(false) }
+
+    // Figma `Oturum / Bitir onayı` (37:341): kapat ya da "Bitir" önce sorar.
+    var confirmFinish by remember { mutableStateOf(false) }
     var sessionStartMillis by remember { mutableStateOf<Long?>(null) }
     var elapsedSeconds by remember { mutableLongStateOf(0L) }
     val context = LocalContext.current
@@ -451,15 +455,24 @@ fun CameraPreview(
             exerciseId = exerciseId,
             state = readout.session,
             setupConfig = profile.setupConfig,
+            devMode = devMode,
         )
 
         // Ust bar: geri, oturum suresi, ses. Ses dugmesi eskiden ekranin
         // sagindaydi; tasarimda ust barda ve orada daha az yer kapliyor.
+        val sessionState = readout.session
         WorkoutTopBar(
-            elapsedSeconds = elapsedSeconds,
+            exerciseTitle = com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel(exerciseId),
+            status = when {
+                sessionState.phase != com.bitirmeprojesi.trainerasistant.core.session.SessionPhase.COUNTING -> "Hazırlanıyor"
+                sessionState.rest != null -> "Set ${(sessionState.setIndex - 1).coerceAtLeast(1)} tamam"
+                else -> "Set ${sessionState.setIndex}"
+            },
             voiceEnabled = voiceEnabled,
             devMode = devMode,
-            onBack = onBack,
+            onClose = {
+                if (sessionState.sessionReps > 0 || sessionState.repCount > 0) confirmFinish = true else onBack()
+            },
             onToggleVoice = {
                 voiceEnabled = !voiceEnabled
                 voiceCoach.enabled = voiceEnabled
@@ -467,7 +480,7 @@ fun CameraPreview(
             onToggleDevMode = { devMode = !devMode },
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 36.dp),
+                .padding(top = 52.dp),
         )
 
         // Konusma hizi yalnizca gelistirici modunda: sikca degistirilen bir
@@ -527,6 +540,7 @@ fun CameraPreview(
                 // kendini ters yone bakiyor gorurdu.
                 mirrorX = USE_FRONT_CAMERA,
                 onDismiss = { replayClip = null },
+                exerciseTitle = com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel(exerciseId),
             )
         }
 
@@ -537,6 +551,7 @@ fun CameraPreview(
                     cleanClip = cleanClip,
                     mirrorX = USE_FRONT_CAMERA,
                     onDismiss = { compareClip = null },
+                    exerciseId = exerciseId,
                 )
             }
         }
@@ -578,9 +593,37 @@ fun CameraPreview(
             com.bitirmeprojesi.trainerasistantmobile.ui.coworkout.PeerRepBadge(
                 peerReps = coWorkoutViewModel.peerReps,
                 peerJoined = coWorkoutViewModel.peerJoined,
+                // Figma 37:291: tekrar şeridinin altında, sol hizalı.
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 60.dp, end = 20.dp),
+                    .align(Alignment.TopStart)
+                    .padding(top = 330.dp, start = 20.dp),
+            )
+        }
+
+        val finishWorkout: () -> Unit = {
+                val record = session.finishWorkout(UUID.randomUUID().toString())
+                if (record != null) {
+                    finishedRecord = record
+                    // Oturum HEMEN sifirlaniyor, yanit beklenmeden: kullanici
+                    // yeni sete baslayabilmeli. Kaydin akibetini ViewModel
+                    // izliyor ve basarisiz olursa elinde tutuyor.
+                    uploadViewModel.upload(record)
+                    session.reset()
+                    feedbackEngine.reset()
+                    sessionStartMillis = null
+                    elapsedSeconds = 0L
+                }
+            }
+
+        if (confirmFinish) {
+            // `sessionReps` açık setin tekrarlarını da içeriyor; bitirmek açık seti de kapatıp kaydediyor.
+            com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimConfirmDialog(
+                title = "Antrenmanı bitir?",
+                body = "Toplam ${sessionState.sessionReps} tekrar kaydedilir ve oturum kapanır.",
+                confirmLabel = "Bitir ve kaydet",
+                dismissLabel = "Devam et",
+                onConfirm = { confirmFinish = false; finishWorkout() },
+                onDismiss = { confirmFinish = false },
             )
         }
 
@@ -615,24 +658,12 @@ fun CameraPreview(
                 }
                 feedbackEngine.startNewSet()
             },
-            onFinish = {
-                val record = session.finishWorkout(UUID.randomUUID().toString())
-                if (record != null) {
-                    finishedRecord = record
-                    // Oturum HEMEN sifirlaniyor, yanit beklenmeden: kullanici
-                    // yeni sete baslayabilmeli. Kaydin akibetini ViewModel
-                    // izliyor ve basarisiz olursa elinde tutuyor.
-                    uploadViewModel.upload(record)
-                    session.reset()
-                    feedbackEngine.reset()
-                    sessionStartMillis = null
-                    elapsedSeconds = 0L
-                }
-            },
+            onFinish = { confirmFinish = true },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 22.dp)
-                .padding(bottom = 56.dp),
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 32.dp),
         )
 
         // Kayit araci da gelistirici modunda: veri seti toplamak icin var,

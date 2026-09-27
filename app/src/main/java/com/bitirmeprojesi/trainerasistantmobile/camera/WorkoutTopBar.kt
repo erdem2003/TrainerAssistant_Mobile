@@ -8,115 +8,75 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 
 /**
- * Antrenman ekraninin ust bari — Figma "Workout · Canli Antrenman".
+ * Oturum üst çubuğu — Figma `Oturum üst çubuğu` (37:181): solda egzersiz + durum hapı,
+ * sağda ses ve kapat (44dp, %20 beyaz zemin).
  *
- * Uc oge: geri, oturum suresi, ses ac/kapa. Hepsi kullaniciya donuk.
- *
- * ★ GELISTIRICI KATMANLARI BURADAN ACILIYOR ★
- * FPS, gecikme yuzdelikleri (p50/p95) ve aci degerleri KULLANICIYA
- * GOSTERILMIYOR — antrenman yapan birine hicbir sey ifade etmiyorlar ve
- * ekranin en degerli kosesini kapliyorlardi.
- *
- * Ama silinmediler: bu bilgiler gelistirme sirasinda gercekten gerekli
- * (kare butcesi, siniflandirici guveni, esik ayari). SURENIN UZERINE UZUN
- * BASILINCA aciliyorlar. Gizli bir hareket cunku kullanicinin yanlislikla
- * bulmasi istenmiyor; gelistirici ise nerede oldugunu biliyor.
+ * ★ GELİŞTİRİCİ KATMANLARI BURADAN AÇILIYOR ★
+ * FPS, gecikme yüzdelikleri ve açı değerleri kullanıcıya gösterilmiyor; HAPIN ÜZERİNE UZUN
+ * BASINCA açılıyorlar. Gizli bir hareket çünkü kullanıcının yanlışlıkla bulması istenmiyor.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WorkoutTopBar(
-    elapsedSeconds: Long,
+    exerciseTitle: String,
+    /** "Set 2", "Hazırlanıyor", "Set 2 tamam" … */
+    status: String,
     voiceEnabled: Boolean,
     devMode: Boolean,
-    onBack: () -> Unit,
+    onClose: () -> Unit,
     onToggleVoice: () -> Unit,
     onToggleDevMode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val c = HacimTheme.colors
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 22.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier.fillMaxWidth().height(44.dp).padding(horizontal = HacimSpacing.screen),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(NabizColors.Card.copy(alpha = 0.4f))
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
+        Row(
+            Modifier.clip(RoundedCornerShape(HacimRadius.full))
+                .background(if (devMode) c.bgBrand else c.sessionTrack.copy(alpha = 0.2f))
+                .combinedClickable(onClick = {}, onLongClick = onToggleDevMode)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = "Geri",
-                tint = Color.White,
-                modifier = Modifier.size(16.dp),
-            )
+            Text(exerciseTitle, style = HacimType.bodyMStrong, color = c.sessionText, maxLines = 1)
+            Text(status, style = HacimType.bodyM, color = c.sessionText, modifier = Modifier.alpha(0.65f), maxLines = 1)
         }
-
-        Text(
-            text = formatElapsed(elapsedSeconds),
-            color = if (devMode) NabizColors.Accent else Color.White,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 17.sp,
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .combinedClickable(
-                    onClick = {},
-                    onLongClick = onToggleDevMode,
-                )
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(
-                    if (voiceEnabled) NabizColors.Accent
-                    else NabizColors.Card.copy(alpha = 0.4f)
-                )
-                .clickable(onClick = onToggleVoice),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (voiceEnabled) {
-                    Icons.AutoMirrored.Filled.VolumeUp
-                } else {
-                    Icons.AutoMirrored.Filled.VolumeOff
-                },
-                contentDescription = if (voiceEnabled) "Sesi kapat" else "Sesi aç",
-                tint = if (voiceEnabled) NabizColors.Background else NabizColors.Muted,
-                modifier = Modifier.size(20.dp),
-            )
+        Box(Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+            SessionIconButton(if (voiceEnabled) HacimIcons.Voice else HacimIcons.VoiceOff, if (voiceEnabled) "Sesi kapat" else "Sesi aç", onToggleVoice)
+            SessionIconButton(HacimIcons.Close, "Kapat", onClose)
         }
     }
 }
 
-private fun formatElapsed(seconds: Long): String =
-    "%d:%02d".format(seconds / 60, seconds % 60)
+@Composable
+private fun SessionIconButton(icon: ImageVector, cd: String, onClick: () -> Unit) {
+    val c = HacimTheme.colors
+    Box(
+        Modifier.size(44.dp).clip(RoundedCornerShape(HacimRadius.md)).background(c.sessionTrack.copy(alpha = 0.2f)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, cd, Modifier.size(22.dp), tint = c.sessionText) }
+}

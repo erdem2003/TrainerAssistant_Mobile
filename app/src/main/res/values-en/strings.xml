@@ -74,6 +74,15 @@
     <string name="replay_hint">Tap the larger dots to watch that rep</string>
     <string name="replay_truncated">The start of this rep is not in the buffer.</string>
     <string name="replay_close">Close</string>
+    <string name="compare_title">Clean rep vs rep %1$d</string>
+    <string name="compare_clean">Clean · rep %1$d</string>
+    <string name="compare_error">Faulty · rep %1$d</string>
+    <string name="replay_title_short">Rep %1$d</string>
+    <string name="replay_caption">Skeleton from joint data · on device</string>
+    <string name="replay_prev_frame">Previous frame</string>
+    <string name="replay_next_frame">Next frame</string>
+    <string name="replay_pause">Pause</string>
+    <string name="replay_play">Play</string>
 
     <!-- Provisional; real coaching lands with the Feedback Engine (ADIM 18). -->
     <string name="rep_too_fast">Slow down</string>
@@ -439,4 +448,9 @@ Record a set from the Camera tab and tap \"Finish workout\".</string>
     <string name="reminder_channel_name">Workout reminders</string>
     <string name="reminder_notification_title">AI Fitness Coach</string>
     <string name="reminder_notification_body">Your plan has %1$s</string>
+    <string name="success_reps">%1$d reps!</string>
+    <string name="success_plan_done">Today\'s plan is done.</string>
+    <string name="success_streak">Your streak is %1$d days — best %2$d.</string>
+    <string name="success_record">New record: %1$d-day streak</string>
+    <string name="success_home">Back to home</string>
 </resources>

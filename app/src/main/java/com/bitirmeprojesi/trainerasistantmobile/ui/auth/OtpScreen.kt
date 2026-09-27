@@ -1,27 +1,13 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.auth
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
 
-/**
- * Kod dogrulama — Figma "Nabız · 11 — Doğrulama Kodu" (node 72:13).
- *
- * IKI AKISTA DA AYNI EKRAN kullaniliyor ([OtpPurpose]) — eski davranis korundu.
- *
- * @param onDone dogrulama akisinda kod dogrulandiktan (ve token alindiktan)
- *   sonra, sifirlama akisinda kod bir sonraki ekrana tasinirken cagrilir.
- */
+/** Doğrulama kodu — Figma `04 — Auth / Doğrulama kodu`. */
 @Composable
 fun OtpScreen(
     email: String,
@@ -37,72 +23,41 @@ fun OtpScreen(
             onDone(viewModel.code)
         }
     }
-
-    NabizAuthBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = NabizDimens.ScreenPadding),
-        ) {
-            Spacer(Modifier.height(55.dp))
-            NabizBackButton(onClick = onBack)
-
-            Spacer(Modifier.height(21.dp))
-            NabizAuthTitle("Doğrulama\nkodu")
-
-            Spacer(Modifier.height(22.dp))
-            NabizBodyText("$email adresine 6 haneli bir kod gönderdik.")
-
-            Spacer(Modifier.height(30.dp))
-            NabizOtpRow(
-                code = viewModel.code,
-                onCodeChange = viewModel::onCodeChange,
-                length = OtpViewModel.CODE_LENGTH,
-                enabled = !viewModel.loading,
-                modifier = Modifier.height(60.dp),
-            )
-
-            NabizErrorText(viewModel.error, modifier = Modifier.padding(top = 12.dp))
-            NabizInfoText(viewModel.info, modifier = Modifier.padding(top = 12.dp))
-
-            Spacer(Modifier.height(28.dp))
-            NabizPillButton(
-                text = "DOĞRULA",
-                onClick = {
-                    when (purpose) {
-                        OtpPurpose.EMAIL_VERIFY -> viewModel.verify(email)
-                        // Sifirlamada kod BURADA DOGRULANMAZ — bkz. OtpPurpose.
-                        OtpPurpose.PASSWORD_RESET ->
-                            if (viewModel.codeComplete) onDone(viewModel.code)
-                    }
-                },
-                loading = viewModel.loading,
-            )
-
-            Spacer(Modifier.height(28.dp))
-            NabizFooterLink(
-                prefix = "Kodu almadın mı? ",
-                action = "Tekrar gönder",
-                onClick = { viewModel.resend(email, purpose) },
-            )
-
-            // NOT: bu ipucu EMAIL_VERIFY akışında HERKESE aynı şekilde gösterilir —
-            // e-postanın önceden kayıtlı olup olmadığına göre DEĞİŞMEZ. Backend
-            // kayıt ucu enumeration korumasi icin her durumda ayni yaniti donuyor
-            // (bkz. auth-service registrations.py); burada da durumu sızdırmayan,
-            // ama zaten hesabı olan kullanıcıyı boş bir kod ekranında sonsuza kadar
-            // bekletmek yerine çıkışa yönlendiren nötr bir metin gösteriliyor.
-            if (purpose == OtpPurpose.EMAIL_VERIFY) {
-                Spacer(Modifier.height(16.dp))
-                NabizFooterLink(
-                    prefix = "Bu e-postaya ait bir hesabın varsa ",
-                    action = "giriş yap",
-                    onClick = onLoginClick,
-                )
+    OtpContent(
+        email = email, code = viewModel.code, onCodeChange = viewModel::onCodeChange,
+        loading = viewModel.loading, error = viewModel.error, info = viewModel.info,
+        codeComplete = viewModel.codeComplete,
+        onVerify = {
+            when (purpose) {
+                OtpPurpose.EMAIL_VERIFY -> viewModel.verify(email)
+                OtpPurpose.PASSWORD_RESET -> if (viewModel.codeComplete) onDone(viewModel.code)
             }
+        },
+        onResend = { viewModel.resend(email, purpose) },
+        showLogin = purpose == OtpPurpose.EMAIL_VERIFY,
+        onLogin = onLoginClick, onBack = onBack,
+    )
+}
 
-            Spacer(Modifier.height(184.dp))
-        }
+@Composable
+fun OtpContent(
+    email: String, code: String, onCodeChange: (String) -> Unit,
+    loading: Boolean, error: String?, info: String?, codeComplete: Boolean,
+    onVerify: () -> Unit, onResend: () -> Unit, showLogin: Boolean, onLogin: () -> Unit, onBack: () -> Unit,
+    autoFocus: Boolean = true,
+) {
+    HacimAuthScaffold(
+        title = "Kodu gir.",
+        subtitle = "$email adresine 6 haneli kod gönderdik.",
+        onBack = onBack,
+        bottom = {
+            HacimButton("Doğrula", onVerify, Modifier.fillMaxWidth(), enabled = codeComplete, loading = loading)
+            if (showLogin) HacimFooterLink("Bu e-postayla hesabın var mı?", "Giriş yap", onLogin)
+        },
+    ) {
+        HacimOtpRow(code, onCodeChange, OtpViewModel.CODE_LENGTH, enabled = !loading, autoFocus = autoFocus)
+        HacimErrorText(error)
+        HacimInfoText(info)
+        HacimFooterLink("Kod gelmedi mi?", "Tekrar gönder", onResend)
     }
 }

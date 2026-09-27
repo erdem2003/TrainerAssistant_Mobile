@@ -5,8 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.bitirmeprojesi.trainerasistant.core.pose.LandmarkType
 import com.bitirmeprojesi.trainerasistant.core.pose.LandmarkType.LEFT_ANKLE
@@ -50,6 +52,8 @@ fun PoseOverlay(
      * kullanicinin ekrana BAKTIGI anda, oynatmada anlamli.
      */
     highlight: Set<LandmarkType> = emptySet(),
+    /** Renk/kalınlık. Canlı oturum varsayılanı kullanır; oynatıcı Hacim kobaltını. */
+    style: PoseStyle = PoseStyle.Live,
 ) {
     Canvas(modifier = modifier) {
         // State okumasi CIZIM ASAMASINDA yapiliyor.
@@ -70,9 +74,9 @@ fun PoseOverlay(
         )
         if (transform.scale <= 0f) return@Canvas
 
-        drawBones(pose, transform)
-        drawJoints(pose, transform)
-        if (highlight.isNotEmpty()) drawHighlight(pose, transform, highlight)
+        drawBones(pose, transform, style, highlight)
+        drawJoints(pose, transform, style)
+        if (highlight.isNotEmpty()) drawHighlight(pose, transform, highlight, style)
     }
 }
 
@@ -86,6 +90,7 @@ private fun DrawScope.drawHighlight(
     pose: PoseFrame,
     transform: ViewTransform,
     highlight: Set<LandmarkType>,
+    style: PoseStyle,
 ) {
     val radius = 13.dp.toPx()
     val stroke = 3.dp.toPx()
@@ -93,7 +98,7 @@ private fun DrawScope.drawHighlight(
     highlight.forEach { type ->
         val landmark = pose[type] ?: return@forEach
         drawCircle(
-            color = HIGHLIGHT_COLOR,
+            color = style.highlight,
             radius = radius,
             center = Offset(transform.mapX(landmark.x), transform.mapY(landmark.y)),
             style = Stroke(width = stroke),
@@ -101,8 +106,8 @@ private fun DrawScope.drawHighlight(
     }
 }
 
-private fun DrawScope.drawBones(pose: PoseFrame, transform: ViewTransform) {
-    val strokeWidth = 4.dp.toPx()
+private fun DrawScope.drawBones(pose: PoseFrame, transform: ViewTransform, style: PoseStyle, highlight: Set<LandmarkType>) {
+    val strokeWidth = style.boneWidth.toPx()
 
     SKELETON_BONES.forEach { (startType, endType) ->
         val start = pose[startType] ?: return@forEach
@@ -113,25 +118,53 @@ private fun DrawScope.drawBones(pose: PoseFrame, transform: ViewTransform) {
         val reliable = pose.areReliable(startType, endType)
 
         drawLine(
-            color = if (reliable) BONE_COLOR else WEAK_COLOR,
+            // Oynaticida hatali eklemleri birlestiren kemik de vurgu renginde
+            // (Figma 40:239: "govde one dustu" -> govde kemigi mercan).
+            color = when {
+                !reliable -> style.weak
+                style.highlightBones && startType in highlight && endType in highlight -> style.highlight
+                else -> style.bone
+            },
             start = Offset(transform.mapX(start.x), transform.mapY(start.y)),
             end = Offset(transform.mapX(end.x), transform.mapY(end.y)),
-            strokeWidth = strokeWidth
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round,
         )
     }
 }
 
-private fun DrawScope.drawJoints(pose: PoseFrame, transform: ViewTransform) {
-    val radius = 5.dp.toPx()
+private fun DrawScope.drawJoints(pose: PoseFrame, transform: ViewTransform, style: PoseStyle) {
+    val radius = style.jointRadius.toPx()
 
     LandmarkType.entries.forEach { type ->
         val landmark = pose[type] ?: return@forEach
 
         drawCircle(
-            color = if (pose.isReliable(type)) JOINT_COLOR else WEAK_COLOR,
+            color = if (pose.isReliable(type)) style.joint else style.weak,
             radius = radius,
             center = Offset(transform.mapX(landmark.x), transform.mapY(landmark.y))
         )
+    }
+}
+
+/**
+ * Iskelet cizim stili. Canli oturum ([Live]) kamera goruntusu ustunde yesil
+ * kemik kullanir; tekrar oynatici ([Replay]) Figma `Sonrasi / Tekrar oynatici`
+ * (40:239) kobalt kemik + mercan vurgu ister.
+ */
+data class PoseStyle(
+    val bone: Color,
+    val joint: Color,
+    val weak: Color,
+    val highlight: Color,
+    val boneWidth: Dp,
+    val jointRadius: Dp,
+    /** Iki ucu da vurgulu olan kemigi vurgu renginde ciz. */
+    val highlightBones: Boolean = false,
+) {
+    companion object {
+        val Live = PoseStyle(BONE_COLOR, JOINT_COLOR, WEAK_COLOR, HIGHLIGHT_COLOR, 4.dp, 5.dp)
+        val Replay = PoseStyle(Color(0xFF2F45FF), Color.White, Color(0x55FFFFFF), Color(0xFFFF6B4A), 16.dp, 5.dp, highlightBones = true)
     }
 }
 

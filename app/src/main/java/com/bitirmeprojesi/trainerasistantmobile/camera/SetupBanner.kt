@@ -1,26 +1,15 @@
 package com.bitirmeprojesi.trainerasistantmobile.camera
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bitirmeprojesi.trainerasistant.core.pose.PositionFeature
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupCheck
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupResult
 import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.R
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 
 /**
  * Kurulum koclugu bandi.
@@ -39,33 +28,11 @@ fun SetupBanner(
     modifier: Modifier = Modifier,
 ) {
     val issue = result.primaryIssue
-
-    if (issue == null) {
-        Text(
-            text = stringResource(R.string.setup_ready),
-            color = NabizColors.Background,
-            fontFamily = NabizBody,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(NabizColors.Accent)
-                .padding(horizontal = 20.dp, vertical = 8.dp)
-        )
-        return
-    }
-
-    Text(
-        text = stringResource(messageFor(issue, result, config, exerciseId)),
-        color = NabizColors.Accent,
-        fontFamily = NabizBody,
-        fontSize = 20.sp,
-        fontWeight = FontWeight.Medium,
-        textAlign = TextAlign.Center,
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(NabizColors.Accent.copy(alpha = 0.16f))
-            .padding(horizontal = 18.dp, vertical = 12.dp)
+    // Figma `Oturum / Kurulum kapısı` (37:129): kobalt SessionCue.
+    SessionCue(
+        text = stringResource(if (issue == null) R.string.setup_ready else messageFor(issue, result, config, exerciseId)),
+        kind = CueKind.Setup,
+        modifier = modifier,
     )
 }
 

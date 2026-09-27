@@ -71,7 +71,7 @@ class TokenAuthenticator @Inject constructor(
 
         if (pair == null) {
             // Yenileme basarisiz: oturum gercekten bitti.
-            runBlocking { tokenStore.clear() }
+            runBlocking { tokenStore.expire() }
             return null
         }
 

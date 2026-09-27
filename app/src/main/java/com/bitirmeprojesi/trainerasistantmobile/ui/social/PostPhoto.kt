@@ -2,11 +2,10 @@ package com.bitirmeprojesi.trainerasistantmobile.ui.social
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -16,7 +15,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.decodeBitmap
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
 import java.nio.ByteBuffer
 
 /**
@@ -32,11 +33,11 @@ fun PostPhoto(postId: String, viewModel: SocialViewModel, modifier: Modifier = M
     val bytes = viewModel.photoFor(postId)
 
     androidx.compose.foundation.layout.Box(
-        modifier = modifier.aspectRatio(4f / 3f).clip(RoundedCornerShape(14.dp)).background(NabizColors.Background),
+        modifier = modifier.height(200.dp).clip(RoundedCornerShape(HacimRadius.xl)).background(HacimTheme.colors.bgSurfaceMuted),
         contentAlignment = Alignment.Center,
     ) {
         if (bytes == null) {
-            CircularProgressIndicator(color = NabizColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+            androidx.compose.material3.Icon(HacimIcons.Photo, null, Modifier.size(32.dp), tint = HacimTheme.colors.iconSecondary)
         } else {
             val bitmap = remember(bytes) {
                 val source = android.graphics.ImageDecoder.createSource(ByteBuffer.wrap(bytes))

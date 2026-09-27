@@ -23,6 +23,8 @@ interface AnalyticsFeatureApi {
         @Query("from") from: String,
         @Query("to") to: String,
         @Query("tz_offset") tzOffsetMinutes: Int,
+        /** `null` = tüm egzersizler (Retrofit parametreyi hiç göndermez). */
+        @Query("exercise") exercise: String? = null,
     ): Response<ErrorDistributionDto>
 
     @GET("v1/analytics/badges")

@@ -2,55 +2,48 @@ package com.bitirmeprojesi.trainerasistantmobile.ui.workout
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.R
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.EXERCISE_OPTIONS
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizText
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTopBarBack
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 
 /**
- * "Kurulum Rehberi" — egzersiz secildikten, kamera acilmadan ONCE gosterilen
- * tam sayfa talimat ekrani.
- *
- * NEDEN CANLI KAMERA UZERINDE OVERLAY DEGIL:
- * Kullanici isteği acikti — telefonu nasil konumlandiracagini once, kamera
- * calismadan gormeli; sonra "Antrenmana Geç" ile canli oturuma gecmeli. Bu
- * ekran [CameraPreview]'in hicbir sey bilmedigi, saf bir yonlendirme adimi —
- * pose/kalibrasyon mantigina dokunmuyor, yalnizca navigasyonda ONCESINDE duruyor.
- *
- * Figma: node 43:2 (Kurulum·Şınav) / 82:2 (Kurulum·Mekik), dosya
- * hOOxyUPp8G1g50ctNlftwB, sayfa "07 · Redesign — Nabız".
+ * Kurulum — Figma `08 — Antrenman / Kurulum · Squat`.
+ * Telefonun konumu bir ürün kısıtı (CLAUDE.md §2): yan görüş, ~1,5 m, tüm vücut kadrajda.
+ * Squat görseli Blender karakteri (`docs/design-assets/exercise-demo`), diğerleri mevcut fotoğraflar.
  */
 @Composable
 fun WorkoutSetupScreen(
@@ -60,183 +53,77 @@ fun WorkoutSetupScreen(
     modifier: Modifier = Modifier,
 ) {
     val option = EXERCISE_OPTIONS.firstOrNull { it.id == exerciseId }
-    val eyebrow = option?.let { stringResource(it.titleRes) }?.uppercase() ?: exerciseId.uppercase()
-    val photoCredit = when (exerciseId) {
+    val title = option?.let { stringResource(it.titleRes) } ?: exerciseId
+    val photo = if (exerciseId == WorkoutRecord.SQUAT) R.drawable.setup_squat else option?.photoRes
+    val credit = when (exerciseId) {
         WorkoutRecord.PUSH_UP -> "Abdulrhman Alkady"
         WorkoutRecord.SIT_UP -> "Jonathan Borba"
         WorkoutRecord.DEADLIFT -> "Miguel González"
         WorkoutRecord.BENCH_PRESS -> "Zennis Se"
         else -> null
     }
+    WorkoutSetupContent(title, photo, credit, onProceed, onBack, modifier)
+}
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(NabizColors.Background)
-            .systemBarsPadding()
-            .padding(horizontal = NabizDimens.ScreenPadding),
-    ) {
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth()) {
-            Text(
-                "‹",
-                color = NabizColors.OnDark,
-                fontFamily = NabizDisplay,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 24.sp,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .clip(CircleShape)
-                    .clickable(onClick = onBack)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-            Text(
-                stringResource(R.string.workout_setup_eyebrow),
-                color = NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = NabizText.EyebrowSize,
-                letterSpacing = 2.sp,
-                modifier = Modifier.align(Alignment.Center),
-            )
-        }
-
-        Spacer(Modifier.height(8.dp))
-        Text(
-            eyebrow,
-            color = NabizColors.Accent,
-            fontFamily = NabizDisplay,
-            fontWeight = FontWeight.Bold,
-            fontSize = NabizText.EyebrowSize,
-            letterSpacing = 2.sp,
-        )
-
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.workout_setup_title),
-            color = NabizColors.OnDark,
-            fontFamily = NabizDisplay,
-            fontWeight = FontWeight.Black,
-            fontSize = NabizText.ScreenTitleSize,
-            lineHeight = 34.sp,
-        )
-
-        Spacer(Modifier.height(6.dp))
-        Text(
-            stringResource(R.string.workout_setup_subtitle),
-            color = NabizColors.Muted,
-            fontFamily = NabizBody,
-            fontSize = NabizText.BodySize,
-            lineHeight = 20.sp,
-        )
-
-        Spacer(Modifier.height(20.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .clip(RoundedCornerShape(NabizDimens.PhotoRadius)),
+@Composable
+fun WorkoutSetupContent(title: String, photoRes: Int?, photoCredit: String?, onProceed: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val c = HacimTheme.colors
+    HacimScreen(modifier) {
+        HacimTopBarBack("Kurulum · $title", onBack)
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = HacimSpacing.screen, vertical = HacimSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
         ) {
-            if (option?.photoRes != null) {
-                Image(
-                    painter = painterResource(option.photoRes),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                // Fotografi olmayan egzersiz (ör. squat) icin sade bir yer tutucu —
-                // ekran cokmemeli, sadece gorsel bos kalir.
-                Box(Modifier.fillMaxSize().background(NabizColors.Card))
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(12.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xD9141A1A))
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            ) {
-                Box(
-                    Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(NabizColors.Accent),
-                )
+            Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(HacimRadius.x2xl)).background(c.bgSurface)) {
+                if (photoRes != null) Image(painterResource(photoRes), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Text(
-                    stringResource(R.string.workout_setup_badge),
-                    color = NabizColors.OnDark,
-                    fontFamily = NabizDisplay,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
-                    letterSpacing = 0.5.sp,
+                    "YAN GÖRÜŞ", style = HacimType.label, color = c.textBrand,
+                    modifier = Modifier.align(Alignment.TopStart).padding(14.dp)
+                        .clip(RoundedCornerShape(HacimRadius.sm)).background(Color.White.copy(alpha = 0.92f)).padding(horizontal = 10.dp, vertical = 5.dp),
                 )
+                Row(
+                    Modifier.align(Alignment.BottomEnd).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm),
+                ) {
+                    DashedLine(Modifier.width(110.dp))
+                    Text(
+                        "~1,5 m", style = HacimType.label, color = c.textReward,
+                        modifier = Modifier.clip(RoundedCornerShape(HacimRadius.sm)).background(Color.White.copy(alpha = 0.92f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                    Box(Modifier.size(20.dp, 36.dp).clip(RoundedCornerShape(5.dp)).background(c.bgBrand).border(2.dp, Color.White, RoundedCornerShape(5.dp)))
+                }
             }
+            if (photoCredit != null) Text("Fotoğraf: $photoCredit / Unsplash", style = HacimType.caption, color = c.textDisabled)
+            Text("Telefonu yere, yan tarafına koy.", style = HacimType.h2, color = c.textPrimary)
+            CheckRow(true, "Telefon dik ve sabit, yere yakın")
+            CheckRow(true, "Başından ayağına tüm vücudun görünür")
+            CheckRow(true, "Yaklaşık 1,5 metre uzakta")
+            CheckRow(false, "Arkada güçlü ışık kaynağı olmasın")
         }
-
-        if (photoCredit != null) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.workout_setup_photo_credit, photoCredit),
-                color = NabizColors.Faint,
-                fontFamily = NabizBody,
-                fontSize = 9.sp,
-            )
-        }
-
-        Spacer(Modifier.height(if (photoCredit != null) 8.dp else 16.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            SetupCheckRow(stringResource(R.string.workout_setup_check_full_body))
-            SetupCheckRow(stringResource(R.string.workout_setup_check_angle))
-            SetupCheckRow(stringResource(R.string.workout_setup_check_light))
-        }
-
-        Spacer(Modifier.weight(1f))
-        Text(
-            stringResource(R.string.workout_setup_proceed).uppercase(),
-            color = NabizColors.Background,
-            fontFamily = NabizDisplay,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = NabizText.ButtonSize,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(NabizDimens.ButtonRadius))
-                .background(NabizColors.Accent)
-                .clickable(onClick = onProceed)
-                .padding(vertical = 19.dp),
+        HacimButton(
+            "Kamerayı aç", onProceed, icon = HacimIcons.Camera,
+            modifier = Modifier.fillMaxWidth().padding(start = HacimSpacing.screen, end = HacimSpacing.screen, top = HacimSpacing.sm, bottom = HacimSpacing.x3xl),
         )
-        Spacer(Modifier.height(24.dp))
     }
 }
 
 @Composable
-private fun SetupCheckRow(label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(NabizColors.Card),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                "✓",
-                color = NabizColors.Accent,
-                fontFamily = NabizDisplay,
-                fontWeight = FontWeight.Black,
-                fontSize = 13.sp,
-            )
+private fun CheckRow(ok: Boolean, text: String) {
+    val c = HacimTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(24.dp).clip(RoundedCornerShape(HacimRadius.sm)).background(if (ok) c.bgSuccessSubtle else c.bgWarningSubtle), contentAlignment = Alignment.Center) {
+            Icon(if (ok) HacimIcons.Check else HacimIcons.Info, null, Modifier.size(14.dp), tint = if (ok) c.textSuccess else c.textWarning)
         }
-        Spacer(Modifier.width(14.dp))
-        Text(
-            label,
-            color = NabizColors.OnDark,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.Medium,
-            fontSize = NabizText.BodySize,
-        )
+        Text(text, style = HacimType.bodyM, color = c.textPrimary)
+    }
+}
+
+@Composable
+private fun DashedLine(modifier: Modifier) {
+    val coral = HacimTheme.colors.bgReward
+    androidx.compose.foundation.Canvas(modifier.height(10.dp)) {
+        val y = size.height / 2
+        drawLine(coral, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f)))
     }
 }

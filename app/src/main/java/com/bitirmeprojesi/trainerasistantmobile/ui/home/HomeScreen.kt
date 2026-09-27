@@ -1,62 +1,94 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.home
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.bitirmeprojesi.trainerasistant.core.progress.ProgressStats
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bitirmeprojesi.trainerasistantmobile.R
-import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanDay
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanItem
 import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.DashboardViewModel
-import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.SectionTitle
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
-import java.time.format.TextStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimAvatar
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBadge
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBanner
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBannerType
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimEmptyState
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIconButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimSkeleton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimStatTile
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimStatTone
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTone
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.hacimCard
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Anasayfa — Nabız (Figma node 42:2).
+ * Bugün — Figma `06 — Bugün` (Normal · Yükleniyor · Boş · Hata).
  *
- * TASINAN YAPI FIGMA'YA GORE DEGISTI: onceki halde haftalik cizgi grafik +
- * ayri hedef karti + ayri "basla" satiri vardi. Nabiz tasariminda tek bir
- * dairesel gostergeli "hero" kart + 2x2 istatistik izgarasi + "bugunun
- * programi" listesi var — bu dosya o yapiyi birebir uyguluyor.
- *
- * SAYILAR UYDURULMUYOR: "ORT. SURE" Figma'da var ama ViewModel'de sureyi
- * hesaplayacak veri yok (workout ozetinde toplam aktif saniye var ama haftalik
- * ortalama turetilmiyor) — bu yuzden o hucre `—` gosteriyor, sahte bir sayi
- * degil. "EN IYI GUN" ve "BU HAFTA TEKRAR" gercek: `viewModel.totals`/`week`.
+ * Sayılar uydurulmuyor: yalnızca `DashboardViewModel`'in gerçekten bildiği değerler.
+ * Haftalık karşılaştırma verisi olmadığı için delta "son 7 gün" bağlamıyla yazılıyor
+ * (design-system §7: karşılaştırma yoksa birim ve bağlam).
  */
+data class HomeUi(
+    val date: LocalDate,
+    val greetingName: String?,
+    val initials: String,
+    val todayReps: Int,
+    val goalReps: Int,
+    val plan: List<PlanItem>?,
+    val weekReps: Int,
+    val streakDays: Int,
+    val loading: Boolean,
+    val error: String?,
+    /** Önceki 7 günün toplamı; karşılaştırma bağlamı (design-system §7). */
+    val previousWeekReps: Int? = null,
+    val bestStreak: Int = 0,
+    val waterMl: Int = 0,
+    /** Dün gece uyku; `null` = girilmedi. */
+    val sleepMinutes: Int? = null,
+    /** Sunucuya ulaşılamadı ama eldeki veri gösteriliyor — Figma 30:375 bandı. */
+    val offline: Boolean = false,
+)
+
 @Composable
 fun HomeScreen(
     onStartWorkout: () -> Unit,
@@ -64,333 +96,249 @@ fun HomeScreen(
     onEditPlan: () -> Unit,
     viewModel: DashboardViewModel,
     modifier: Modifier = Modifier,
+    onOpenProfile: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenTemplates: () -> Unit = {},
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(NabizColors.Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = NabizDimens.ScreenPadding),
-    ) {
-        Spacer(Modifier.height(36.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.home_greeting),
-                color = NabizColors.OnDark,
-                fontFamily = NabizDisplay,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 22.sp,
-            )
-            if (viewModel.totals.streakDays > 0) {
-                StreakBadge(days = viewModel.totals.streakDays)
-            }
-        }
-
-        Spacer(Modifier.height(20.dp))
-        GoalHero(
+    val name = viewModel.email?.substringBefore('@')?.replaceFirstChar { it.titlecase(Locale("tr")) }
+    val log: DailyLogViewModel = hiltViewModel()
+    var waterSheet by remember { mutableStateOf(false) }
+    var sleepSheet by remember { mutableStateOf(false) }
+    val today = LocalDate.now()
+    if (waterSheet) WaterSheet(
+        currentMl = log.waterMl, saving = log.saving,
+        onSave = { log.addWater(it) { waterSheet = false } },
+        onReset = { log.resetWater { waterSheet = false } },
+        onDismiss = { waterSheet = false },
+    )
+    if (sleepSheet) SleepSheet(
+        currentMinutes = log.sleepMinutes, weekAverage = log.sleepWeekAverage, saving = log.saving,
+        onSave = { log.setSleep(it) { sleepSheet = false } },
+        onDismiss = { sleepSheet = false },
+    )
+    HomeContent(
+        ui = HomeUi(
+            date = LocalDate.now(),
+            greetingName = name,
+            initials = (name ?: "?").take(2),
             todayReps = viewModel.todayReps,
             goalReps = viewModel.dailyGoalReps,
-            progress = viewModel.goalProgress,
-            exerciseNames = viewModel.todayPlan?.items
-                ?.map { exerciseLabel(it.exerciseId) }
-                ?.distinct()
-                .orEmpty(),
-            onClick = onEditGoal,
-        )
-
-        Spacer(Modifier.height(12.dp))
-        StatGrid(
+            plan = viewModel.todayPlan?.items,
             weekReps = viewModel.week.sumOf { it.reps },
             streakDays = viewModel.totals.streakDays,
-            bestDayLabel = viewModel.totals.bestDay?.date?.dayOfWeek
-                ?.getDisplayName(TextStyle.FULL, Locale.getDefault())
-                ?.replaceFirstChar { it.titlecase(Locale.getDefault()) },
-        )
-
-        Spacer(Modifier.height(28.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SectionTitle(stringResource(R.string.home_today_program))
-            Text(
-                text = stringResource(R.string.home_edit_plan),
-                color = NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-                modifier = Modifier.clickable(onClick = onEditPlan),
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        TodayProgramList(plan = viewModel.todayPlan, onStart = onStartWorkout)
-
-        viewModel.error?.let {
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = it,
-                color = NabizColors.Error,
-                fontFamily = NabizBody,
-                fontSize = 13.sp,
-                modifier = Modifier.clickable { viewModel.dismissError() },
-            )
-        }
-
-        Spacer(Modifier.height(24.dp))
-    }
+            loading = viewModel.loading && viewModel.todayPlan == null,
+            error = viewModel.error.takeIf { viewModel.todayPlan == null },
+            previousWeekReps = (7..13).sumOf { viewModel.repsByDate[today.minusDays(it.toLong())] ?: 0 },
+            bestStreak = ProgressStats.longestStreak(viewModel.repsByDate.filterValues { it > 0 }.keys.map { it.toEpochDay() }),
+            waterMl = log.waterMl,
+            sleepMinutes = log.sleepMinutes,
+            offline = viewModel.error != null && viewModel.todayPlan != null,
+        ),
+        onStartWorkout = onStartWorkout, onEditGoal = onEditGoal, onEditPlan = onEditPlan,
+        onOpenProfile = onOpenProfile, onOpenNotifications = onOpenNotifications, onOpenTemplates = onOpenTemplates,
+        onOpenWater = { waterSheet = true }, onOpenSleep = { sleepSheet = true },
+        modifier = modifier,
+    )
 }
 
 @Composable
-private fun StreakBadge(days: Int, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(NabizColors.Card)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.home_streak_badge, days),
-            color = NabizColors.Accent,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-        )
-    }
-}
-
-/** "BUGUNKU HEDEF" hero karti — dairesel gosterge + rakamlar. */
-@Composable
-private fun GoalHero(
-    todayReps: Int,
-    goalReps: Int,
-    progress: Float,
-    exerciseNames: List<String>,
-    onClick: () -> Unit,
+fun HomeContent(
+    ui: HomeUi,
+    onStartWorkout: () -> Unit,
+    onEditGoal: () -> Unit,
+    onEditPlan: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenTemplates: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenWater: () -> Unit = {},
+    onOpenSleep: () -> Unit = {},
 ) {
+    val c = HacimTheme.colors
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(NabizDimens.PhotoRadius))
-            .background(NabizColors.Card)
-            .clickable(onClick = onClick)
-            .padding(20.dp),
+        modifier
+            .fillMaxSize()
+            .background(c.bgCanvas)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(start = HacimSpacing.screen, end = HacimSpacing.screen, top = HacimSpacing.sm, bottom = HacimSpacing.x2xl),
+        verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
     ) {
-        Text(
-            text = stringResource(R.string.home_today_goal),
-            color = NabizColors.MutedMore,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
-            letterSpacing = 2.sp,
-        )
-        Spacer(Modifier.height(14.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GoalRing(progress = progress, modifier = Modifier.size(110.dp))
-            Spacer(Modifier.width(20.dp))
+        if (ui.offline) {
+            HacimBanner(HacimBannerType.Offline, "Çevrimdışısın", "Son alınan veriler gösteriliyor; bağlanınca yenilenir.")
+        }
+        Header(ui, onOpenProfile, onOpenNotifications)
+        when {
+            ui.loading -> LoadingBlocks()
+            ui.error != null -> HacimEmptyState(
+                R.drawable.ill3d_cloud_off, "Günün özeti yüklenemedi.",
+                "Sunucuya ulaşamadık. Antrenmanı yine de başlatabilirsin; kayıt cihazda tutulur.",
+                actionLabel = "Yine de antrenmana başla", onAction = onStartWorkout,
+            )
+            ui.plan.isNullOrEmpty() -> {
+                EmptyPlan(ui, onOpenTemplates, onStartWorkout)
+                DailyLogRow(ui, onOpenWater, onOpenSleep)
+            }
+            else -> {
+                GoalHero(ui, onEditGoal)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Bugünün planı", style = HacimType.h3, color = c.textPrimary)
+                    Text("Düzenle", style = HacimType.label, color = c.textBrand, modifier = Modifier.clickable(onClick = onEditPlan))
+                }
+                ui.plan.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+                        row.forEach { PlanCard(it, onStartWorkout, Modifier.weight(1f)) }
+                        if (row.size == 1) Box(Modifier.weight(1f))
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+                    HacimStatTile("${ui.weekReps}", "tekrar · bu hafta", weekDelta(ui), Modifier.weight(1f))
+                    HacimStatTile(
+                        if (ui.streakDays > 0) "${ui.streakDays} gün" else "—", "seri",
+                        if (ui.bestStreak > 0) "en iyisi ${ui.bestStreak} gün" else "ilk antrenmanla başlar",
+                        Modifier.weight(1f), tone = HacimStatTone.RewardSubtle,
+                    )
+                }
+                DailyLogRow(ui, onOpenWater, onOpenSleep)
+            }
+        }
+    }
+}
+
+/** Karşılaştırmasız sayı yasak (design-system §7). */
+private fun weekDelta(ui: HomeUi): String {
+    val prev = ui.previousWeekReps ?: return "son 7 gün"
+    if (prev == 0) return if (ui.weekReps == 0) "ilk haftan" else "geçen hafta antrenman yok"
+    val d = ui.weekReps - prev
+    return "${if (d >= 0) "+$d" else "−${-d}"} geçen haftaya göre"
+}
+
+/** Su ve uyku — elle girilen günlük kayıt (Figma 30:72). Dokununca ilgili sheet açılır. */
+@Composable
+private fun DailyLogRow(ui: HomeUi, onOpenWater: () -> Unit, onOpenSleep: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+        LogTile(HacimIcons.Drop, "${litres(ui.waterMl)} / ${litres(WATER_GOAL_ML)} L", "su · +250 ml", onOpenWater, Modifier.weight(1f))
+        LogTile(HacimIcons.Moon, ui.sleepMinutes?.let { sleepLabel(it) } ?: "—", if (ui.sleepMinutes != null) "uyku · dün gece" else "uyku · ekle", onOpenSleep, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun LogTile(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, label: String, onClick: () -> Unit, modifier: Modifier) {
+    val c = HacimTheme.colors
+    Row(
+        modifier.clip(RoundedCornerShape(HacimRadius.xl)).background(c.bgSurface).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = HacimSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = c.iconBrand)
+        Column {
+            Text(value, style = HacimType.bodyMStrong, color = c.textPrimary, maxLines = 1)
+            Text(label, style = HacimType.caption, color = c.textSecondary, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun Header(ui: HomeUi, onOpenProfile: () -> Unit, onOpenNotifications: () -> Unit) {
+    val c = HacimTheme.colors
+    val date = ui.date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale("tr"))).replaceFirstChar { it.titlecase(Locale("tr")) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable(onClick = onOpenProfile)) {
+            HacimAvatar(ui.initials)
             Column {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = todayReps.toString(),
-                        color = NabizColors.OnDark,
-                        fontFamily = NabizDisplay,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 44.sp,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.home_goal_of_target, goalReps),
-                    color = NabizColors.Muted,
-                    fontFamily = NabizBody,
-                    fontSize = 13.sp,
-                )
-                if (exerciseNames.isNotEmpty()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = exerciseNames.joinToString(" + "),
-                        color = NabizColors.Accent,
-                        fontFamily = NabizBody,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp,
-                    )
-                }
+                Text(date, style = HacimType.caption, color = c.textSecondary)
+                Text(if (ui.greetingName != null) "Selam ${ui.greetingName}" else "Selam", style = HacimType.h2, color = c.textPrimary)
             }
         }
+        HacimIconButton(HacimIcons.Bell, "Bildirimler", onOpenNotifications, size = 48.dp)
     }
 }
 
-@Composable
-private fun GoalRing(progress: Float, modifier: Modifier = Modifier) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = size.minDimension * 0.09f
-            val arcSize = Size(size.width - stroke, size.height - stroke)
-            val topLeft = Offset(stroke / 2f, stroke / 2f)
-            drawArc(
-                color = NabizColors.OnDark.copy(alpha = 0.12f),
-                startAngle = -90f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-            drawArc(
-                color = NabizColors.Accent,
-                startAngle = -90f,
-                sweepAngle = 360f * progress.coerceIn(0f, 1f),
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-        }
-        Text(
-            text = "${(progress.coerceIn(0f, 1f) * 100).toInt()}%",
-            color = NabizColors.OnDark,
-            fontFamily = NabizDisplay,
-            fontWeight = FontWeight.Black,
-            fontSize = 22.sp,
-        )
-    }
-}
-
-/** 2x2 istatistik izgarasi. */
-@Composable
-private fun StatGrid(
-    weekReps: Int,
-    streakDays: Int,
-    bestDayLabel: String?,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HomeStat(weekReps.toString(), stringResource(R.string.home_stat_week_reps), Modifier.weight(1f))
-            HomeStat(streakDays.toString(), stringResource(R.string.home_stat_streak), Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HomeStat(bestDayLabel ?: "—", stringResource(R.string.home_stat_best_day), Modifier.weight(1f))
-            HomeStat("—", stringResource(R.string.home_stat_avg_duration), Modifier.weight(1f))
-        }
-    }
-}
+private val HeroGradient = Brush.linearGradient(listOf(Color(0xFF4A5CFF), Color(0xFF2233E0)))
 
 @Composable
-private fun HomeStat(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(NabizDimens.CardRadius))
-            .background(NabizColors.NavBackground)
-            .padding(vertical = 14.dp, horizontal = 16.dp),
+private fun GoalHero(ui: HomeUi, onEditGoal: () -> Unit) {
+    val c = HacimTheme.colors
+    val shape = RoundedCornerShape(HacimRadius.x3xl)
+    val filled = if (ui.goalReps > 0) ((ui.todayReps.toFloat() / ui.goalReps) * 10).toInt().coerceIn(0, 10) else 0
+    val next = ui.plan?.firstOrNull { !it.completed }
+    Box(
+        Modifier.fillMaxWidth()
+            .shadow(14.dp, shape, ambientColor = c.bgBrand, spotColor = c.bgBrand)
+            .clip(shape).background(HeroGradient)
+            .clickable(onClick = onEditGoal),
     ) {
-        Text(
-            text = value,
-            color = NabizColors.OnDark,
-            fontFamily = NabizDisplay,
-            fontWeight = FontWeight.Black,
-            fontSize = 28.sp,
+        Image(
+            painterResource(R.drawable.ill3d_dumbbell), null,
+            Modifier.size(130.dp).align(Alignment.BottomEnd).offset(x = (-8).dp, y = (-24).dp).rotate(14f),
         )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = label,
-            color = NabizColors.MutedMore,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 10.sp,
-            letterSpacing = 1.sp,
-        )
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Günün hedefi", style = HacimType.bodyMStrong, color = c.textOnBrand)
+                Text("Düzenle", style = HacimType.label, color = c.textOnBrand.copy(alpha = 0.8f))
+            }
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${ui.todayReps}", style = HacimType.displayL, color = c.textOnBrand)
+                Text("/ ${ui.goalReps} tekrar", style = HacimType.bodyL, color = c.textOnBrand.copy(alpha = 0.8f), modifier = Modifier.padding(bottom = 10.dp))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(10) { i -> Box(Modifier.size(16.dp, 8.dp).clip(RoundedCornerShape(4.dp)).background(c.textOnBrand.copy(alpha = if (i < filled) 1f else 0.25f))) }
+            }
+            Text(
+                if (next != null) "Sırada: ${exerciseLabel(next.exerciseId)} · ${next.remaining} tekrar" + (next.scheduledTime?.let { " · $it" } ?: "")
+                else "Bugünün planı tamam",
+                style = HacimType.bodyMStrong, color = c.textOnBrand,
+            )
+        }
     }
 }
 
-/**
- * Bugunun programi — egzersiz basina bir satir + oynat dugmesi.
- *
- * YUKLENMEMIS ILE BOS AYRI: `plan == null` iken hicbir sey cizilmiyor (henuz
- * gelmedi). `plan.items` bossa "bugun icin plan yok" notu gosteriliyor —
- * Figma'daki ornek iki satir ("Sinav 20 · 07:30", "Mekik 15 · 19:00") burada
- * SABIT DEGIL, gercek `todayPlan`'dan geliyor.
- */
 @Composable
-private fun TodayProgramList(plan: PlanDay?, onStart: () -> Unit, modifier: Modifier = Modifier) {
-    if (plan == null) return
-
-    if (plan.items.isEmpty()) {
-        Text(
-            text = stringResource(R.string.plan_empty),
-            color = NabizColors.Muted,
-            fontFamily = NabizBody,
-            fontSize = 13.sp,
-            modifier = modifier,
-        )
-        return
-    }
-
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        plan.items.forEach { item ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(NabizDimens.CardRadius))
-                    .background(NabizColors.Card)
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(NabizColors.OnDark.copy(alpha = 0.08f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = exerciseLabel(item.exerciseId).take(1).uppercase(Locale.getDefault()),
-                        color = NabizColors.Accent,
-                        fontFamily = NabizDisplay,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 18.sp,
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = exerciseLabel(item.exerciseId),
-                        color = NabizColors.OnDark,
-                        fontFamily = NabizDisplay,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 17.sp,
-                    )
-                    Text(
-                        text = item.scheduledTime?.let {
-                            stringResource(R.string.home_plan_row_scheduled, item.targetReps, it.toString())
-                        } ?: stringResource(R.string.home_plan_row_unscheduled, item.targetReps),
-                        color = NabizColors.MutedMore,
-                        fontFamily = NabizBody,
-                        fontSize = 12.sp,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(NabizColors.Accent)
-                        .clickable(onClick = onStart),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "▶",
-                        color = NabizColors.Background,
-                        fontFamily = NabizDisplay,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+private fun PlanCard(item: PlanItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = HacimTheme.colors
+    Column(
+        modifier.hacimCard(HacimRadius.xl, c.bgSurface).clickable(onClick = onClick).padding(HacimSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(HacimSpacing.sm),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            when {
+                item.completed -> HacimBadge("Bitti", HacimTone.Success)
+                item.scheduledTime != null -> HacimBadge(item.scheduledTime.toString(), HacimTone.Reward)
+                else -> HacimBadge("Sırada", HacimTone.Neutral)
             }
+            if (item.completed) Icon(HacimIcons.Check, null, Modifier.size(18.dp), tint = c.textSuccess)
         }
+        Text(exerciseLabel(item.exerciseId), style = HacimType.h3, color = c.textPrimary)
+        Text("${item.doneReps} / ${item.targetReps} tekrar", style = HacimType.caption, color = c.textSecondary)
     }
+}
+
+@Composable
+private fun EmptyPlan(ui: HomeUi, onOpenTemplates: () -> Unit, onFreeWorkout: () -> Unit) {
+    val c = HacimTheme.colors
+    Column(
+        Modifier.fillMaxWidth().hacimCard(HacimRadius.x3xl, c.bgSurface).padding(horizontal = HacimSpacing.x2xl, vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+    ) {
+        Image(painterResource(R.drawable.ill3d_calendar), null, Modifier.size(160.dp))
+        Text("Bugün için plan yok.", style = HacimType.h2, color = c.textPrimary)
+        Text("Hazır bir şablon seç ya da serbest antrenmanla başla. İlk setten sonra sayılar burada dolar.", style = HacimType.bodyM, color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        HacimButton("Program şablonları", onOpenTemplates, Modifier.fillMaxWidth(), icon = HacimIcons.ArrowRight)
+        HacimButton("Serbest antrenman", onFreeWorkout, Modifier.fillMaxWidth(), style = HacimButtonStyle.Ghost)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+        HacimStatTile("${ui.weekReps}", "tekrar · bu hafta", if (ui.weekReps == 0) "ilk haftan" else "son 7 gün", Modifier.weight(1f))
+        HacimStatTile(if (ui.streakDays > 0) "${ui.streakDays} gün" else "—", "seri", "ilk antrenmanla başlar", Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun LoadingBlocks() {
+    HacimSkeleton(Modifier.fillMaxWidth().height(200.dp), HacimRadius.x3xl)
+    Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+        HacimSkeleton(Modifier.weight(1f).height(108.dp), HacimRadius.xl)
+        HacimSkeleton(Modifier.weight(1f).height(108.dp), HacimRadius.xl)
+    }
+    HacimSkeleton(Modifier.fillMaxWidth().height(72.dp), HacimRadius.xl)
 }

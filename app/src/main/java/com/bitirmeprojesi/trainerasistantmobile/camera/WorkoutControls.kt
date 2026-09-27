@@ -1,31 +1,27 @@
 package com.bitirmeprojesi.trainerasistantmobile.camera
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bitirmeprojesi.trainerasistantmobile.R
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonSize
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 
 /**
  * Antrenman kontrolleri — Figma "Workout · Canli Antrenman (birlesik)".
@@ -62,98 +58,31 @@ fun WorkoutControls(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Figma oturum ekranlarında kontrol satırı çizilmemiş (set kapanışı sesle/otomatik
+    // varsayılmış); uygulamada seti kapatmanın yolu bu düğmeler, o yüzden oturum moduna
+    // uygun, sade bir satır olarak duruyorlar: tek dolu (birincil) düğme "Bitir".
     val setInProgress = currentSetReps > 0
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        // Oturum toplami: sayac yalnizca AKTIF seti gosteriyor. Ikisi farkli
-        // sorular — "su an kacinci tekrar" ve "bu antrenmanda toplam kac yaptim".
-        if (sessionReps > 0) {
-            Text(
-                text = stringResource(R.string.workout_session_reps, sessionReps),
-                color = Color.White.copy(alpha = 0.75f),
-                fontFamily = NabizBody,
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(NabizColors.Card.copy(alpha = 0.6f))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            ControlButton(
-                text = stringResource(R.string.workout_finish_set),
-                onClick = onFinishSet,
-                enabled = setInProgress,
-            )
-            ControlButton(
-                text = stringResource(R.string.workout_new_set),
-                onClick = onNewSet,
-                enabled = !setInProgress,
-            )
-            ControlButton(
-                text = stringResource(R.string.workout_finish),
-                onClick = onFinish,
-                enabled = sessionReps > 0,
-                primary = true,
-            )
-        }
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+        SessionPill(
+            if (setInProgress) stringResource(R.string.workout_finish_set) else stringResource(R.string.workout_new_set),
+            if (setInProgress) onFinishSet else onNewSet,
+            enabled = setInProgress || sessionReps > 0,
+            modifier = Modifier.weight(1f),
+        )
+        HacimButton(
+            stringResource(R.string.workout_finish), onFinish,
+            Modifier.weight(1f), size = HacimButtonSize.M, enabled = sessionReps > 0 || setInProgress,
+        )
     }
 }
 
-/**
- * Tasarimdaki pill buton: h=62, r=31.
- *
- * [primary] dolu beyaz, digerleri cerceveli. Devre disiyken ikisi de soluyor
- * ama GIZLENMIYOR: kaybolan bir dugme, yerini digerlerine kaydirir ve kullanici
- * her durum degisiminde dugmelerin yerini yeniden ogrenmek zorunda kalirdi.
- */
 @Composable
-private fun RowScope.ControlButton(
-    text: String,
-    onClick: () -> Unit,
-    enabled: Boolean,
-    primary: Boolean = false,
-) {
-    val alpha = if (enabled) 1f else 0.35f
-
+private fun SessionPill(text: String, onClick: () -> Unit, enabled: Boolean, modifier: Modifier) {
+    val c = HacimTheme.colors
     Box(
-        modifier = Modifier
-            .weight(1f)
-            .height(62.dp)
-            .clip(RoundedCornerShape(31.dp))
-            .background(
-                if (primary) NabizColors.Accent.copy(alpha = alpha)
-                else NabizColors.Card.copy(alpha = 0.6f * alpha)
-            )
-            .then(
-                if (primary) Modifier
-                else Modifier.border(
-                    1.dp,
-                    Color.White.copy(alpha = 0.35f * alpha),
-                    RoundedCornerShape(31.dp),
-                )
-            )
+        modifier.height(44.dp).clip(RoundedCornerShape(HacimRadius.lg))
+            .background(c.sessionTrack.copy(alpha = if (enabled) 0.2f else 0.1f))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = if (primary) {
-                NabizColors.Background.copy(alpha = alpha)
-            } else {
-                Color.White.copy(alpha = alpha)
-            },
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-        )
-    }
+    ) { Text(text, style = HacimType.bodyMStrong, color = c.sessionText.copy(alpha = if (enabled) 1f else 0.4f)) }
 }

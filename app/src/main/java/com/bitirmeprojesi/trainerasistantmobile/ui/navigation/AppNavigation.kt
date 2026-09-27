@@ -2,6 +2,7 @@ package com.bitirmeprojesi.trainerasistantmobile.ui.navigation
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -29,10 +30,13 @@ import com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.OnboardingViewMode
 import com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.SexStep
 import com.bitirmeprojesi.trainerasistantmobile.ui.onboarding.WeightStep
 import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.MainShell
+import com.bitirmeprojesi.trainerasistantmobile.ui.states.SessionExpiredContent
 import com.bitirmeprojesi.trainerasistantmobile.ui.success.SuccessScreen
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
 import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutDetailScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutHistoryScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutScreen
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Gezinme grafigi.
@@ -51,6 +55,9 @@ import com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutScreen
 object Routes {
     const val WELCOME = "welcome"
     const val LOGIN = "login"
+
+    /** Yenileme reddedilince gosterilen "Guvenlik icin tekrar giris yap" ekrani. */
+    const val SESSION_EXPIRED = "session-expired"
 
     /** Kimlik dogrulandiktan sonraki yol ayrimi — bkz. `AuthGateScreen`. */
     const val GATE = "gate"
@@ -104,6 +111,12 @@ object Routes {
 
     fun workoutSetup(exerciseId: String) = "$WORKOUT_SETUP_BASE/$exerciseId"
 
+    /** Kurulumdan önce doğru formu gösteren rehber (Blender animasyonu). */
+    private const val FORM_GUIDE_BASE = "workout/form-guide"
+    const val FORM_GUIDE = "$FORM_GUIDE_BASE/{exerciseId}"
+
+    fun formGuide(exerciseId: String) = "$FORM_GUIDE_BASE/$exerciseId"
+
     private const val WORKOUT_SESSION_BASE = "workout/session"
     const val WORKOUT_SESSION = "$WORKOUT_SESSION_BASE/{exerciseId}"
 
@@ -133,12 +146,57 @@ object Routes {
         "$RESET_BASE/${Uri.encode(email)}/$code"
 }
 
+/**
+ * Oturum gerektirmeyen rotalar. Bunlarin disindaki her ekran gecerli bir
+ * oturum varsayar.
+ */
+private val PUBLIC_ROUTES = setOf(
+    Routes.WELCOME,
+    Routes.SESSION_EXPIRED,
+    Routes.LOGIN,
+    Routes.REGISTER,
+    Routes.FORGOT_PASSWORD,
+    Routes.OTP,
+    Routes.RESET_PASSWORD,
+)
+
 @Composable
 fun AppNavigation(
     startDestination: String,
+    isLoggedIn: Flow<Boolean>,
+    sessionExpired: () -> Boolean,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
+    // Oturum HERHANGI bir yerden bitebilir: `TokenAuthenticator` yenileme
+    // reddedilince token'lari siliyor (refresh token'in suresi dolmus ya da
+    // aile iptal edilmis). Bu gozlemci olmadan kullanici o an hangi ekrandaysa
+    // orada kaliyordu — ornegin kapida "Profil bilgin alinamadi" ile, "Tekrar
+    // dene" her seferinde yine 401 alarak. Kural: oturum yoksa ve korumali bir
+    // ekrandaysak karsilamaya don.
+    //
+    // Baslangic rotasi yine `RootViewModel`'de BIR KEZ okunuyor (bkz. oradaki
+    // not) — burasi grafigi sifirlamiyor, yalnizca gezinme yapiyor. Acik cikista
+    // (`onLoggedOut`) ikinci bir `toWelcome()` gelir; `popUpTo(0)` +
+    // `launchSingleTop` ile zararsiz.
+    LaunchedEffect(navController, isLoggedIn) {
+        isLoggedIn.collect { loggedIn ->
+            val route = navController.currentDestination?.route
+            if (!loggedIn && route != null && route !in PUBLIC_ROUTES) {
+                // Sure dolduysa nedenini soyleyen ekran (Figma 51:108); kendi
+                // cikisinda dogrudan karsilama.
+                if (sessionExpired()) {
+                    navController.navigate(Routes.SESSION_EXPIRED) {
+                        popUpTo(0) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                } else {
+                    navController.toWelcome()
+                }
+            }
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -147,6 +205,16 @@ fun AppNavigation(
         // Grafigin koku (oturum yoksa). Login ve Register buradan aciliyor, bu
         // yuzden o ekranlarda geri tusu artik uygulamadan CIKMIYOR — Welcome'a
         // donuyor.
+        composable(Routes.SESSION_EXPIRED) {
+            HacimTheme {
+                // Karsilama altta kalsin: girisin geri tusu uygulamadan cikmasin.
+                SessionExpiredContent(onLogin = {
+                    navController.toWelcome()
+                    navController.navigate(Routes.LOGIN)
+                })
+            }
+        }
+
         composable(Routes.WELCOME) {
             WelcomeScreen(
                 onLoginClick = { navController.navigate(Routes.LOGIN) },
@@ -341,7 +409,11 @@ fun AppNavigation(
         // Ayri tutuldugunda ayni egzersiz listesi iki ekranda duruyordu.
         composable(Routes.FEED) {
             MainShell(
-                onStartWorkout = { id -> navController.navigate(Routes.workoutSetup(id)) },
+                onStartWorkout = { id ->
+                    // Rehberi olan egzersizde önce doğru form gösterilir, sonra kurulum.
+                    val route = if (com.bitirmeprojesi.trainerasistantmobile.ui.workout.hasFormGuide(id)) Routes.formGuide(id) else Routes.workoutSetup(id)
+                    navController.navigate(route)
+                },
                 onOpenHistory = { navController.navigate(Routes.WORKOUT_HISTORY) },
                 onLoggedOut = { navController.toWelcome() },
                 onOpenErrorDistribution = { navController.navigate(Routes.ERROR_DISTRIBUTION) },
@@ -402,6 +474,9 @@ fun AppNavigation(
                 peerUserId = Uri.decode(entry.arguments?.getString("peerUserId").orEmpty()),
                 peerDisplayName = Uri.decode(entry.arguments?.getString("peerDisplayName").orEmpty()),
                 onBack = { navController.popBackStack() },
+                onOpenLiveWorkout = { sessionId, peerUserId, exerciseId ->
+                    navController.navigate(Routes.liveWorkoutSession(exerciseId, sessionId, peerUserId))
+                },
             )
         }
 
@@ -420,6 +495,7 @@ fun AppNavigation(
         composable(Routes.CALIBRATION) {
             com.bitirmeprojesi.trainerasistantmobile.ui.settings.CalibrationScreen(
                 onBack = { navController.popBackStack() },
+                onStartWorkout = { id -> navController.navigate(Routes.workoutSession(id)) },
             )
         }
 
@@ -434,6 +510,24 @@ fun AppNavigation(
                 onBack = { navController.popBackStack() },
                 onApplied = { navController.popBackStack() },
             )
+        }
+
+        composable(
+            route = Routes.FORM_GUIDE,
+            arguments = listOf(navArgument("exerciseId") { type = NavType.StringType }),
+        ) { entry ->
+            val exerciseId = entry.arguments?.getString("exerciseId").orEmpty()
+            com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme {
+                com.bitirmeprojesi.trainerasistantmobile.ui.workout.FormGuideScreen(
+                    exerciseId = exerciseId,
+                    onProceed = {
+                        navController.navigate(Routes.workoutSetup(exerciseId)) {
+                            popUpTo(Routes.FORM_GUIDE) { inclusive = true }
+                        }
+                    },
+                    onBack = { navController.popBackStack() },
+                )
+            }
         }
 
         composable(

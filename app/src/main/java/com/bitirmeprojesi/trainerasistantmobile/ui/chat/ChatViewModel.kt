@@ -162,18 +162,49 @@ class ChatViewModel @Inject constructor(
         if (insertAt == -1) messages.add(message) else messages.add(insertAt, message)
     }
 
-    fun send(body: String) {
+    /** Gönderilemeyen mesajlar — balon altında "Gönderilemedi · tekrar dene". */
+    var failed = mutableStateListOf<FailedMessage>()
+        private set
+
+    /**
+     * Arkadaşlık bitti: sunucu yazmayı 422 ile reddediyor (geçmiş okunabilir kalır).
+     * İstemci boş/uzun gövdeyi zaten göndermediği için gönderimde 422'nin tek
+     * anlamı bu — mesaja göre değil HTTP durumuna göre dallanılıyor.
+     */
+    var friendshipEnded by mutableStateOf(false)
+        private set
+
+    fun send(body: String) = send(FailedMessage(UUID.randomUUID().toString(), body.trim(), System.currentTimeMillis()))
+
+    /** Aynı id ile yeniden gönderir — sunucu idempotent (aynı id+içerik = 200). */
+    fun retry(message: FailedMessage) {
+        failed.remove(message)
+        send(message)
+    }
+
+    private fun send(message: FailedMessage) {
         val cid = conversationId ?: return
-        if (body.isBlank() || sending) return
+        if (message.body.isBlank() || sending) return
         sending = true
 
         viewModelScope.launch {
-            when (val result = repository.sendMessage(cid, UUID.randomUUID().toString(), body)) {
+            when (val result = repository.sendMessage(cid, message.id, message.body)) {
                 is ApiResult.Success -> appendIfNew(result.data)
-                is ApiResult.Failure -> error = result.message
-                is ApiResult.NetworkError -> error = "Bağlantı kurulamadı."
+                is ApiResult.Failure -> if (result.httpStatus == 422) friendshipEnded = true else failed.add(message)
+                is ApiResult.NetworkError -> failed.add(message)
             }
             sending = false
+        }
+    }
+
+    /** Birlikte antrenman daveti (ADR 0014, Faz S7) — sohbet başlığındaki alev. */
+    fun inviteLive(peerUserId: String, exerciseId: String, onReady: (sessionId: String) -> Unit) {
+        viewModelScope.launch {
+            when (val result = repository.inviteLiveSession(peerUserId, exerciseId)) {
+                is ApiResult.Success -> onReady(result.data)
+                is ApiResult.Failure -> if (result.httpStatus == 422 || result.httpStatus == 403) friendshipEnded = true else error = result.message
+                is ApiResult.NetworkError -> error = "Bağlantı kurulamadı."
+            }
         }
     }
 
@@ -193,3 +224,6 @@ private fun RealtimeFrame.Message.toDomain() = ChatMessage(
     redacted = false,
     createdAtEpochMs = createdAtEpochMs,
 )
+
+/** Sunucuya ulaşmamış mesaj; `id` yeniden denemede aynı kalır. */
+data class FailedMessage(val id: String, val body: String, val createdAtEpochMs: Long)

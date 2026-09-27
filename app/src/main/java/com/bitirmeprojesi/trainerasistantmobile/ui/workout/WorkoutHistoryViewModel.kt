@@ -108,6 +108,13 @@ class WorkoutDetailViewModel @Inject constructor(
     var shareError by mutableStateOf<String?>(null)
         private set
 
+    /**
+     * Aynı egzersizin bir önceki antrenmanı — detaydaki kartların karşılaştırma
+     * bağlamı (design-system §7). Bulunamazsa `null`, kart "ilk kez" der.
+     */
+    var previous by mutableStateOf<WorkoutSummaryDto?>(null)
+        private set
+
     private var loadedId: String? = null
 
     /**
@@ -124,7 +131,14 @@ class WorkoutDetailViewModel @Inject constructor(
 
         viewModelScope.launch {
             when (val result = repository.detail(id)) {
-                is ApiResult.Success -> workout = result.data
+                is ApiResult.Success -> {
+                    workout = result.data
+                    // Karşılaştırma isteğe bağlı: hata olursa kartlar bağlamsız kalmaz, "ilk kez" yazar.
+                    val page = repository.history(limit = PREVIOUS_LOOKUP)
+                    previous = (page as? ApiResult.Success)?.data?.items
+                        ?.filter { it.exerciseId == result.data.exerciseId && it.startedAt < result.data.startedAt }
+                        ?.maxByOrNull { it.startedAt }
+                }
                 is ApiResult.NetworkError ->
                     error = "Sunucuya ulaşılamıyor. İnternet bağlantını kontrol et."
                 is ApiResult.Failure ->
@@ -169,5 +183,10 @@ class WorkoutDetailViewModel @Inject constructor(
 
     fun dismissShareError() {
         shareError = null
+    }
+
+    private companion object {
+        /** Son 50 antrenman; aynı egzersizin öncekini bulmaya yeter. */
+        const val PREVIOUS_LOOKUP = 50
     }
 }

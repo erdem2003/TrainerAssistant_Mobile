@@ -1,42 +1,35 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.schedule
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.bitirmeprojesi.trainerasistantmobile.R
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanDay
@@ -44,478 +37,195 @@ import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanDayMark
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanItem
 import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.DashboardViewModel
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
-import java.time.DayOfWeek
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBadge
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimEmptyState
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIconButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimSkeleton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTone
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.hacimCard
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.TextStyle
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Schedule sekmesi — gun gun program ve gerceklesen.
+ * Program — Figma `07 — Program` (hafta · tamamlanan gün · kaçırılan · boş · yükleniyor).
  *
- * ★ TEK ACIK TEMALI EKRAN ★
- * Uygulamanin geri kalani koyu ([NabizColors.Background] = #262135) ama referans
- * tasarim burada bilincli bir kirilma yapiyor: ustte koyu baslik + gun seridi,
- * altta beyaz yuvarlak panel. Kullanici bu gorunumu sectigi icin oldugu gibi
- * uygulaniyor. Panelin renkleri [ScheduleColors] altinda YEREL tutuluyor —
- * `FigmaColors`'a eklemek, koyu palete ait olmayan degerleri oraya sizdirirdi.
- *
- * ★ GUNU TAMAMLANMA ISARETI ★
- * Serit uzerindeki dolgu "o gun program TAMAMLANDI" demek, "o gun antrenman
- * yapildi" demek degil. Ikisi farkli: hedefin altinda kalan bir gun antrenman
- * gormus ama tamamlanmamistir ve seritte bunu basari gibi gostermek yanlis olurdu.
+ * Gün tamamlanması SAKLANMAZ, kayıtlardan türetilir (ADR 0012) — ekran yalnızca
+ * `PlanDay.completed` / `PlanDayMark`'ı gösterir, kendi hesaplamaz.
  */
+data class ScheduleUi(
+    val today: LocalDate,
+    val selected: LocalDate,
+    val weekStart: LocalDate,
+    val marks: Map<LocalDate, PlanDayMark>,
+    val day: PlanDay?,
+    val error: String?,
+)
+
 @Composable
 fun ScheduleScreen(
     dashboard: DashboardViewModel,
     modifier: Modifier = Modifier,
     viewModel: ScheduleViewModel = hiltViewModel(),
+    onAddExercise: () -> Unit = {},
+    onOpenTemplates: () -> Unit = {},
 ) {
     val today = remember { LocalDate.now() }
-
-    // Sekmeye her girişte yeniden okunuyor. [ScheduleViewModel] kendi program
-    // kopyasini tutuyor ve Anasayfa'da yapilan degisikligi bilmiyor; yalnizca
-    // `init`'te okumak, hedefi 30'a cikardiktan sonra burada 20 gostermek demekti.
+    // Sekmeye her girişte yeniden okunuyor: Bugün'de yapılan değişikliği bilmesi için.
     LaunchedEffect(Unit) { viewModel.refresh() }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(NabizColors.Background),
-    ) {
-        // --- Koyu baslik ---
-        Column(Modifier.padding(horizontal = NabizDimens.ScreenPadding)) {
-            Spacer(Modifier.height(26.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        // "BUGÜN" YALNIZCA GERCEKTEN BUGUNSE. Referans tasarimda
-                        // sabit "TODAY IS" yaziyor ama orada gun secimi yok; burada
-                        // gecmis bir gune bakarken "BUGÜN / 16 Ağustos" yazmak
-                        // duz yanlis bilgi olurdu.
-                        text = if (viewModel.selected == today) {
-                            stringResource(R.string.schedule_today_is)
-                        } else {
-                            viewModel.selected.dayOfWeek
-                                .getDisplayName(TextStyle.FULL, Locale.getDefault())
-                                .uppercase(Locale.getDefault())
-                        },
-                        color = NabizColors.Muted,
-                        fontFamily = NabizDisplay,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = formatLongDate(viewModel.selected),
-                        color = NabizColors.OnDark,
-                        fontFamily = NabizDisplay,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    WeekArrow(
-                        pointsLeft = true,
-                        contentDescription = stringResource(R.string.calendar_prev_month),
-                        onClick = { viewModel.shiftWeeks(-1) },
-                    )
-                    WeekArrow(
-                        pointsLeft = false,
-                        contentDescription = stringResource(R.string.calendar_next_month),
-                        onClick = { viewModel.shiftWeeks(1) },
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-            DayStrip(
-                start = viewModel.windowStart,
-                selected = viewModel.selected,
-                today = today,
-                marks = viewModel.marks,
-                onSelect = viewModel::select,
-            )
-            Spacer(Modifier.height(20.dp))
-        }
-
-        // --- Acik panel ---
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
-                .background(ScheduleColors.Sheet)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Spacer(Modifier.height(12.dp))
-            // Tutamak cizgisi — referansta panelin "cekilebilir" oldugunu
-            // ima ediyor. Burada cekilmiyor ama panelin nerede basladigini
-            // gosteren gorsel isaret olarak duruyor.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .width(72.dp)
-                    .height(5.dp)
-                    .clip(CircleShape)
-                    .background(ScheduleColors.Handle),
-            )
-
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.schedule_your_plan),
-                color = ScheduleColors.OnSheet,
-                fontFamily = NabizDisplay,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-
-            Spacer(Modifier.height(20.dp))
-            PlanTimeline(
-                plan = viewModel.day,
-                selected = viewModel.selected,
-                today = today,
-                repsThatDay = dashboard.repsByDate[viewModel.selected] ?: 0,
-            )
-
-            Spacer(Modifier.height(28.dp))
-        }
-    }
-}
-
-/**
- * 14 gunluk serit — iki satir, pazartesi baslangicli.
- *
- * Gun basliklari (Pzt/Sal/...) YALNIZCA BIR KEZ, en ustte: iki satir da ayni
- * sutun duzenini paylasiyor, tekrarlamak gereksiz gurultu olurdu.
- */
-@Composable
-private fun DayStrip(
-    start: LocalDate,
-    selected: LocalDate,
-    today: LocalDate,
-    marks: Map<LocalDate, PlanDayMark>,
-    onSelect: (LocalDate) -> Unit,
-) {
-    Column {
-        Row(Modifier.fillMaxWidth()) {
-            repeat(7) { index ->
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = start.plusDays(index.toLong()).dayOfWeek
-                            .getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                        color = NabizColors.Muted,
-                        fontFamily = NabizDisplay,
-                        fontSize = 11.sp,
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
-        repeat(2) { week ->
-            Row(Modifier.fillMaxWidth()) {
-                repeat(7) { column ->
-                    val date = start.plusDays((week * 7 + column).toLong())
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1f)
-                            .padding(3.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        DayCircle(
-                            date = date,
-                            isSelected = date == selected,
-                            isToday = date == today,
-                            mark = marks[date],
-                            onClick = { onSelect(date) },
-                        )
-                    }
-                }
-            }
-            if (week == 0) Spacer(Modifier.height(4.dp))
-        }
-    }
-}
-
-@Composable
-private fun DayCircle(
-    date: LocalDate,
-    isSelected: Boolean,
-    isToday: Boolean,
-    mark: PlanDayMark?,
-    onClick: () -> Unit,
-) {
-    val planCompleted = mark?.completed == true
-    val hasPlan = mark != null && mark.itemCount > 0
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(CircleShape)
-            .background(
-                when {
-                    // Secili gun her zaman en gucIu vurgu: nerede oldugunu
-                    // bilmek, o gunun durumundan once gelir.
-                    isSelected -> ScheduleColors.SelectedDay
-                    planCompleted -> ScheduleColors.CompletedDay
-                    else -> Color.Transparent
-                },
-            )
-            .then(
-                when {
-                    isSelected -> Modifier
-                    isToday -> Modifier.border(1.dp, NabizColors.OnDark, CircleShape)
-                    // Programi olan ama tamamlanmayan gun: yalnizca kenarlik.
-                    hasPlan -> Modifier.border(1.dp, NabizColors.Muted, CircleShape)
-                    else -> Modifier.border(1.dp, ScheduleColors.EmptyDayBorder, CircleShape)
-                },
-            )
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = date.dayOfMonth.toString(),
-            color = when {
-                isSelected || planCompleted -> NabizColors.Background
-                else -> NabizColors.Muted
-            },
-            fontFamily = NabizDisplay,
-            fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
-            fontSize = 12.sp,
-        )
-    }
-}
-
-/**
- * Zaman cizgisi — sol ray + kalem basina kart.
- *
- * RAY KARTLARIN SOLUNDA VE SUREKLI: kalemleri birbirine bagladigi icin "bunlar
- * ayni gunun sirasi" bilgisini tasiyor. Ayri ayri kartlar bunu soylemezdi.
- */
-@Composable
-private fun PlanTimeline(
-    plan: PlanDay?,
-    selected: LocalDate,
-    today: LocalDate,
-    repsThatDay: Int,
-) {
-    // Yuklenmemis durum: hicbir sey cizilmiyor. "Program yok" yazmak, henuz
-    // gelmemis veriyi yokluk gibi gosterirdi.
-    if (plan == null) return
-
-    if (plan.items.isEmpty()) {
-        Column(Modifier.padding(horizontal = 28.dp)) {
-            Text(
-                text = stringResource(
-                    if (selected.isBefore(today)) R.string.schedule_no_plan_past
-                    else R.string.schedule_no_plan,
-                ),
-                color = ScheduleColors.MutedOnSheet,
-                fontFamily = NabizDisplay,
-                fontSize = 13.sp,
-            )
-            // Plansiz da olsa yapilan is gorunur kalmali: aksi halde kullanici
-            // "antrenman yaptim ama hicbir yerde yok" der.
-            if (repsThatDay > 0) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.schedule_done_without_plan, repsThatDay),
-                    color = ScheduleColors.OnSheet,
-                    fontFamily = NabizDisplay,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                )
-            }
-        }
-        return
-    }
-
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        plan.items.forEachIndexed { index, item ->
-            Row(Modifier.fillMaxWidth()) {
-                RailNode(
-                    completed = item.completed,
-                    // Son kalemde ray asagi devam etmiyor: bitmeyen bir cizgi
-                    // "devami var" der ve yoktur.
-                    drawTail = index < plan.items.lastIndex,
-                )
-                Spacer(Modifier.width(14.dp))
-                PlanCard(item = item, tone = index % TONE_COUNT)
-            }
-        }
-    }
-}
-
-/** Ray uzerindeki tek dugum — tamamlandiysa tik, degilse bos daire. */
-@Composable
-private fun RailNode(completed: Boolean, drawTail: Boolean) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(32.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(
-                    if (completed) ScheduleColors.CompletedDay else ScheduleColors.PendingNode,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (completed) {
-                Text(
-                    text = "✓",
-                    color = ScheduleColors.OnSheet,
-                    fontFamily = NabizDisplay,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                )
-            }
-        }
-        if (drawTail) {
-            Box(
-                modifier = Modifier
-                    .width(2.dp)
-                    // Kart yuksekligi + aralik kadar; kartlar sabit yukseklikte
-                    // olmadigi icin bu deger yaklasik ve fazlasi kirpiliyor.
-                    .height(RAIL_TAIL_HEIGHT)
-                    .background(ScheduleColors.Rail),
-            )
-        }
-    }
-}
-
-/**
- * Program kalemi karti.
- *
- * PASTEL RENKLER SIRAYLA DONUYOR ve ANLAM TASIMIYOR — referans tasarimda da
- * boyle. Renge anlam verilseydi (ornegin kirmizi = eksik) tamamlanma bilgisi iki
- * yerde birden anlatilirdi; o bilgi soldaki tikte duruyor.
- */
-@Composable
-private fun PlanCard(item: PlanItem, tone: Int) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 14.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(ScheduleColors.tones[tone])
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-    ) {
-        item.scheduledTime?.let { time ->
-            Text(
-                text = formatTime(time),
-                color = ScheduleColors.OnSheet,
-                fontFamily = NabizDisplay,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-            )
-            Spacer(Modifier.height(6.dp))
-        }
-        Text(
-            text = exerciseLabel(item.exerciseId),
-            color = ScheduleColors.OnSheet,
-            fontFamily = NabizDisplay,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 17.sp,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.schedule_reps_of, item.doneReps, item.targetReps),
-            color = ScheduleColors.OnSheetSoft,
-            fontFamily = NabizDisplay,
-            fontSize = 13.sp,
-        )
-    }
-}
-
-@Composable
-private fun WeekArrow(
-    pointsLeft: Boolean,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(13.dp)) {
-            val w = size.width
-            val h = size.height
-            val stroke = w * 0.18f
-            val tipX = if (pointsLeft) w * 0.25f else w * 0.75f
-            val backX = if (pointsLeft) w * 0.7f else w * 0.3f
-            drawLine(
-                NabizColors.OnDark, Offset(backX, 0f), Offset(tipX, h / 2f),
-                stroke, StrokeCap.Round,
-            )
-            drawLine(
-                NabizColors.OnDark, Offset(tipX, h / 2f), Offset(backX, h),
-                stroke, StrokeCap.Round,
-            )
-        }
-    }
-}
-
-/**
- * "17 Ağustos 2026".
- *
- * Referans "11,December 2022" yaziyor; virgul-bosluk duzeltildi cunku o bir
- * tasarim dizgi hatasi, taklit edilecek bir bicim degil.
- */
-private fun formatLongDate(date: LocalDate): String {
-    val month = date.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
-    return "${date.dayOfMonth} $month ${date.year}"
-}
-
-private fun formatTime(time: LocalTime): String =
-    "%02d:%02d".format(time.hour, time.minute)
-
-/**
- * Acik panelin renkleri.
- *
- * `FigmaColors`'a EKLENMEDI: o nesne uygulamanin koyu paletini tanimliyor ve
- * buraya ait acik tonlari oraya koymak, baska ekranlarda yanlislikla
- * kullanilmalarina davetiye olurdu. Bu tonlar tek bir ekrana ait.
- */
-private object ScheduleColors {
-    val Sheet = Color(0xFFFBFAFA)
-    val Handle = Color(0xFFE0DEE4)
-    val Rail = Color(0xFFE8E6EC)
-    val OnSheet = Color(0xFF262135)
-    val OnSheetSoft = Color(0xFF5C5670)
-    val MutedOnSheet = Color(0xFF8A8397)
-
-    /** Seritte secili gun — referanstaki pembe. */
-    val SelectedDay = Color(0xFFF9C8DE)
-
-    /** Programi tamamlanan gun ve tamamlanan kalem dugumu. */
-    val CompletedDay = Color(0xFFEDEBB0)
-
-    val PendingNode = Color(0xFFDDDAE2)
-    val EmptyDayBorder = Color(0x33FFFFFF)
-
-    /** Kart tonlari, sirayla. Anlam tasimazlar. */
-    val tones = listOf(
-        Color(0xFFFAD0E3),
-        Color(0xFFEDEBB0),
-        Color(0xFFCFE9E4),
+    ScheduleContent(
+        ui = ScheduleUi(today, viewModel.selected, viewModel.windowStart, viewModel.marks, viewModel.day, viewModel.error),
+        onSelect = viewModel::select,
+        onShiftWeek = viewModel::shiftWeeks,
+        onAddExercise = onAddExercise,
+        onOpenTemplates = onOpenTemplates,
+        modifier = modifier,
     )
 }
 
-private val TONE_COUNT = ScheduleColors.tones.size
+@Composable
+fun ScheduleContent(
+    ui: ScheduleUi,
+    onSelect: (LocalDate) -> Unit,
+    onShiftWeek: (Long) -> Unit,
+    onAddExercise: () -> Unit,
+    onOpenTemplates: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = HacimTheme.colors
+    val tr = Locale("tr")
+    Column(
+        modifier.fillMaxSize().background(c.bgCanvas).statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(start = HacimSpacing.screen, end = HacimSpacing.screen, bottom = HacimSpacing.x2xl),
+        verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
+    ) {
+        Row(Modifier.fillMaxWidth().height(72.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Program", style = HacimType.h1, color = c.textPrimary, modifier = Modifier.weight(1f))
+            HacimIconButton(HacimIcons.ChevronLeft, "Önceki hafta", { onShiftWeek(-1) })
+            Box(Modifier.width(HacimSpacing.sm))
+            HacimIconButton(HacimIcons.ChevronRight, "Sonraki hafta", { onShiftWeek(1) })
+        }
+        WeekStrip(ui, onSelect)
 
-/** Ray kuyrugu — kart yuksekligine yakin bir yaklasiklik. */
-private val RAIL_TAIL_HEIGHT = 96.dp
+        val dayTitle = (if (ui.selected == ui.today) "Bugün · " else "") +
+            ui.selected.format(DateTimeFormatter.ofPattern(if (ui.selected == ui.today) "d MMMM" else "d MMMM · EEEE", tr))
+        val day = ui.day
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(dayTitle, style = HacimType.h2, color = c.textPrimary)
+            if (day != null && day.items.isNotEmpty()) Text("${day.items.count { it.completed }} / ${day.items.size} tamam", style = HacimType.label, color = c.textBrand)
+        }
+
+        when {
+            day == null && ui.error == null -> repeat(3) { HacimSkeleton(Modifier.fillMaxWidth().height(72.dp), HacimRadius.xl) }
+            day == null -> HacimEmptyState(R.drawable.ill3d_cloud_off, "Program yüklenemedi.", "Bağlantını kontrol edip tekrar dene.", actionLabel = "Tekrar dene", onAction = { onSelect(ui.selected) }, secondaryAction = true)
+            day.items.isEmpty() -> HacimEmptyState(
+                R.drawable.ill3d_calendar, "${ui.selected.format(DateTimeFormatter.ofPattern("d MMMM", tr))} için plan yok.",
+                "Dinlenme günü de bir plandır. İstersen bir egzersiz ekleyebilirsin.",
+                actionLabel = "Egzersiz ekle", onAction = onAddExercise,
+            )
+            else -> {
+                if (day.completed) CompletedBanner(ui.selected, day)
+                day.items.forEach { PlanRow(it, missed = ui.selected.isBefore(ui.today) && !it.completed) }
+                if (ui.selected.isBefore(ui.today) && !day.completed) {
+                    Text("Bu günün antrenmanı tamamlanmadı. Plan kaydırılmaz — seri yarın kaldığın yerden devam eder.", style = HacimType.bodyM, color = c.textSecondary)
+                }
+                if (!ui.selected.isBefore(ui.today)) HacimButton("Egzersiz ekle", onAddExercise, Modifier.fillMaxWidth(), style = HacimButtonStyle.Secondary, icon = HacimIcons.Plus)
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(HacimRadius.xl)).background(c.bgBrandSubtle).clickable(onClick = onOpenTemplates).padding(HacimSpacing.lg),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Hazır program şablonları", style = HacimType.bodyMStrong, color = c.textBrand)
+                Text("Başlangıç · Dayanıklılık · Form odaklı", style = HacimType.caption, color = c.textBrand)
+            }
+            Icon(HacimIcons.ChevronRight, null, Modifier.size(20.dp), tint = c.iconBrand)
+        }
+    }
+}
+
+private val DAY_LETTERS = listOf("P", "S", "Ç", "P", "C", "C", "P")
+
+@Composable
+private fun WeekStrip(ui: ScheduleUi, onSelect: (LocalDate) -> Unit) {
+    val c = HacimTheme.colors
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        for (i in 0 until 7) {
+            val d = ui.weekStart.plusDays(i.toLong())
+            val on = d == ui.selected
+            val shape = RoundedCornerShape(HacimRadius.lg)
+            val mark = ui.marks[d]
+            val dot: Color? = when {
+                mark == null || mark.itemCount == 0 -> null
+                mark.completed -> if (on) c.textOnBrand else c.textSuccess
+                d.isBefore(ui.today) -> c.bgReward
+                else -> if (on) c.textOnBrand else c.bgBrand.copy(alpha = 0.5f)
+            }
+            Column(
+                Modifier.width(44.dp)
+                    .then(if (on) Modifier.shadow(8.dp, shape, ambientColor = c.bgBrand, spotColor = c.bgBrand) else Modifier)
+                    .clip(shape).background(if (on) c.bgBrand else c.bgSurface)
+                    .clickable { onSelect(d) }
+                    .padding(vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(DAY_LETTERS[i], style = HacimType.label, color = if (on) c.textOnBrand else c.textSecondary)
+                Text("${d.dayOfMonth}", style = HacimType.h3, color = if (on) c.textOnBrand else c.textPrimary)
+                Box(Modifier.size(6.dp).clip(CircleShape).background(dot ?: Color.Transparent))
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompletedBanner(date: LocalDate, day: PlanDay) {
+    val c = HacimTheme.colors
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(HacimRadius.xl)).background(c.bgSuccessSubtle).padding(HacimSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+    ) {
+        Image(painterResource(R.drawable.ill3d_medal), null, Modifier.size(56.dp))
+        Column {
+            Text("${date.format(DateTimeFormatter.ofPattern("d MMMM", Locale("tr")))} programı tamamlandı", style = HacimType.bodyMStrong, color = c.textSuccess)
+            Text("Kayıtlardan hesaplandı · ${day.items.size}/${day.items.size} egzersiz", style = HacimType.caption, color = c.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun PlanRow(item: PlanItem, missed: Boolean) {
+    val c = HacimTheme.colors
+    Row(
+        Modifier.fillMaxWidth().hacimCard(HacimRadius.xl, c.bgSurface).padding(HacimSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(item.scheduledTime?.toString() ?: "—", style = HacimType.h3, color = c.textPrimary)
+            Text("saat", style = HacimType.caption, color = c.textSecondary)
+        }
+        Box(Modifier.width(2.dp).height(40.dp).background(c.borderDefault))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(exerciseLabel(item.exerciseId), style = HacimType.h3, color = c.textPrimary)
+            Text("${item.targetReps} tekrar hedef · ${item.doneReps} yapıldı", style = HacimType.caption, color = c.textSecondary)
+        }
+        when {
+            item.completed -> HacimBadge("Bitti", HacimTone.Success)
+            missed -> HacimBadge("Kaçırıldı", HacimTone.Reward)
+            else -> HacimBadge("Sırada", HacimTone.Neutral)
+        }
+    }
+}

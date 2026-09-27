@@ -4,6 +4,8 @@ import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.AcceptedDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.LoginRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.LogoutRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.MeDto
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.AccountDeleteRequest
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.PasswordChangeRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.PasswordResetConfirmRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.PasswordResetRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.RefreshRequest
@@ -16,6 +18,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.HTTP
 import retrofit2.http.POST
+import retrofit2.http.PUT
 
 /**
  * auth-service uclari.
@@ -55,6 +58,14 @@ interface AuthApi {
     suspend fun confirmPasswordReset(
         @Body body: PasswordResetConfirmRequest,
     ): Response<TokenPairDto>
+
+    /** Oturum açıkken parola değiştirme — tüm oturumlar kapanır, yeni çift döner. */
+    @PUT("v1/auth/password")
+    suspend fun changePassword(@Body body: PasswordChangeRequest): Response<TokenPairDto>
+
+    /** Hesabı kalıcı siler; parola doğrulaması ister. */
+    @HTTP(method = "DELETE", path = "v1/auth/account", hasBody = true)
+    suspend fun deleteAccount(@Body body: AccountDeleteRequest): Response<Unit>
 
     @GET("v1/auth/me")
     suspend fun me(): Response<MeDto>

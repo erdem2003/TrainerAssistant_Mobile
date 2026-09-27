@@ -1,5 +1,11 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.settings
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,18 +16,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,44 +37,65 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.bitirmeprojesi.trainerasistant.core.feedback.FeedbackIntensity
 import com.bitirmeprojesi.trainerasistant.core.health.FitnessGoal
-import com.bitirmeprojesi.trainerasistant.core.health.Sex
+import com.bitirmeprojesi.trainerasistant.core.progress.ProgressStats
 import com.bitirmeprojesi.trainerasistantmobile.R
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.Post
 import com.bitirmeprojesi.trainerasistantmobile.reminder.rememberNotificationPermissionState
 import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.DashboardViewModel
-import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.InfoCard
-import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.ScreenHeader
-import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.SectionTitle
-import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.ValueRow
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimAvatar
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimAvatarSize
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBanner
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBannerType
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonSize
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimChip
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimConfirmDialog
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimFullScreenDialog
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIconButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimListGroup
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimListItem
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimSheet
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimStatTile
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimStatTone
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimSwitch
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTextField
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTopBarBack
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.hacimCard
+import com.bitirmeprojesi.trainerasistantmobile.ui.social.PostCard
+import com.bitirmeprojesi.trainerasistantmobile.ui.stats.badgeImage
+import com.bitirmeprojesi.trainerasistantmobile.ui.states.NotificationPermissionContent
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.Appearance
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.ThemeMode
 import com.bitirmeprojesi.trainerasistantmobile.voice.CoachCharacter
 import com.bitirmeprojesi.trainerasistantmobile.voice.VoiceOption
 import com.bitirmeprojesi.trainerasistantmobile.voice.VoiceSettingsStore
 import com.bitirmeprojesi.trainerasistantmobile.voice.queryAvailableVoices
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
+private enum class Page { PROFILE, SETTINGS, EDIT }
+
 /**
- * Ayarlar sekmesi.
- *
- * VUCUT BILGILERI SIMDILIK SALT OKUNUR. Duzenlenebilir olmasi icin cetvel/tekerlek
- * secicileri olan bir profil duzenleme akisi gerekiyor; onboarding'de bu bilesenler
- * var ([com.bitirmeprojesi.trainerasistantmobile.ui.onboarding]) ama oradaki akis
- * "ilk kurulum" icin yazilmis, tek alani degistirmek icin degil. Yarim bir metin
- * alani koymak yerine deger gosteriliyor — kullanici en azindan ne kaydettigini
- * goruyor.
- *
- * GUNLUK HEDEF ISE DUZENLENEBILIR cunku bileseni (artir/azalt diyalogu) zaten var
- * ve ana ekranda kullaniliyor.
+ * Avatardan açılan alt sayfa: Profilim (50:2) → çark → Ayarlar (50:235),
+ * "Profili düzenle" → düzenleme (50:111). Geri tuşu bir üst sayfaya döner;
+ * Profilim'den geri kabukta Bugün'e döner (`MainShell`).
  */
 @Composable
 fun SettingsScreen(
@@ -77,436 +105,428 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onOpenCalibration: () -> Unit = {},
     onOpenMeasurements: () -> Unit = {},
+    onOpenBadges: () -> Unit = {},
+    onBack: () -> Unit = {},
+    account: AccountViewModel = hiltViewModel(),
 ) {
-    var logoutDialog by remember { mutableStateOf(false) }
-    val profile = viewModel.profile
-    val unset = stringResource(R.string.value_unset)
-    val notificationPermission = rememberNotificationPermissionState()
-
-    // Faz 13 — sesli kocluk tercihleri. VoiceCoach BURADA YOK (aktif oturum
-    // yok); dogrudan ayni SharedPreferences kaynagindan (VoiceSettingsStore)
-    // okunup yaziliyor. Degisiklik bir sonraki antrenman oturumunda uygulanir
-    // (bkz. VoiceSettingsStore KDoc).
     val context = LocalContext.current
-    val voiceSettings = remember { VoiceSettingsStore(context) }
-    var coachCharacter by remember { mutableStateOf(voiceSettings.character) }
-    var feedbackIntensity by remember { mutableStateOf(voiceSettings.intensity) }
+    var page by remember { mutableStateOf(Page.PROFILE) }
+    BackHandler(enabled = page != Page.PROFILE) { page = if (page == Page.EDIT) Page.PROFILE else Page.PROFILE }
 
+    when (page) {
+        Page.PROFILE -> ProfileContent(
+            profileUi(viewModel, account),
+            onBack = onBack,
+            onSettings = { page = Page.SETTINGS },
+            onEdit = { page = Page.EDIT },
+            onOpenBadges = onOpenBadges,
+            modifier = modifier,
+        )
+        Page.EDIT -> {
+            LaunchedEffect(account.profileSaved) { if (account.profileSaved) page = Page.PROFILE }
+            EditProfileContent(
+                initialName = account.socialProfile?.displayName.orEmpty(),
+                initialUsername = account.socialProfile?.username.orEmpty(),
+                state = account.usernameState,
+                suggestions = account.suggestions,
+                saving = account.savingProfile,
+                onUsernameChange = account::checkUsername,
+                onSave = account::saveProfile,
+                onBack = { page = Page.PROFILE },
+                modifier = modifier,
+            )
+        }
+        Page.SETTINGS -> {
+            val permission = rememberNotificationPermissionState()
+            var askPermission by remember { mutableStateOf(false) }
+            var asked by remember { mutableStateOf(false) }
+            var passwordSheet by remember { mutableStateOf(false) }
+            var voiceSheet by remember { mutableStateOf(false) }
+            var themeSheet by remember { mutableStateOf(false) }
+            var deleteDialog by remember { mutableStateOf(false) }
+            var logoutDialog by remember { mutableStateOf(false) }
+            val theme by Appearance.mode.collectAsState()
+
+            SettingsContent(
+                SettingsUi(
+                    email = viewModel.email,
+                    weightKg = viewModel.profile?.weightKg,
+                    remindersEnabled = viewModel.remindersEnabled,
+                    dailyGoal = viewModel.dailyGoalReps,
+                    theme = theme,
+                    language = Locale.getDefault().getDisplayLanguage(Locale.getDefault()).replaceFirstChar { it.titlecase(Locale.getDefault()) },
+                    error = viewModel.error,
+                ),
+                onBack = { page = Page.PROFILE },
+                onPassword = { account.resetPasswordState(); passwordSheet = true },
+                onMeasurements = onOpenMeasurements,
+                onCalibration = onOpenCalibration,
+                onVoice = { voiceSheet = true },
+                onReminders = { enabled ->
+                    // Android 13+: izin yoksa alarm kurulur ama bildirim görünmez —
+                    // önce neden istendiğini anlatan ekran (Figma 51:2).
+                    if (enabled && !permission.granted) askPermission = true
+                    viewModel.updateRemindersEnabled(enabled)
+                },
+                onGoal = onEditGoal,
+                onTheme = { themeSheet = true },
+                onLanguage = {
+                    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    } else {
+                        Intent(Settings.ACTION_LOCALE_SETTINGS)
+                    }
+                    runCatching { context.startActivity(intent) }
+                },
+                onDelete = { account.clearDeleteError(); deleteDialog = true },
+                onLogout = { logoutDialog = true },
+                onDismissError = viewModel::dismissError,
+                modifier = modifier,
+            )
+
+            if (askPermission) {
+                HacimFullScreenDialog({ askPermission = false }, lightBars = HacimTheme.colors == com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimLightColors) {
+                    NotificationPermissionContent(
+                        denied = asked && !permission.granted,
+                        onAllow = { asked = true; permission.request() },
+                        onOpenSettings = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                                )
+                            }
+                        },
+                        onLater = { askPermission = false },
+                    )
+                }
+                LaunchedEffect(permission.granted) { if (permission.granted) askPermission = false }
+            }
+            if (passwordSheet) PasswordSheet(account, onDismiss = { passwordSheet = false })
+            if (voiceSheet) VoiceSheet(onDismiss = { voiceSheet = false })
+            if (themeSheet) {
+                HacimSheet({ themeSheet = false }) {
+                    Text("Tema", style = HacimType.h2, color = HacimTheme.colors.textPrimary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+                        ThemeMode.entries.forEach { m -> HacimChip(m.label, m == theme, { Appearance.set(context, m) }) }
+                    }
+                    Text("Koyu tema şu an Ayarlar ve temel ekranlarda doğrulandı.", style = HacimType.caption, color = HacimTheme.colors.textSecondary)
+                }
+            }
+            if (deleteDialog) {
+                DeleteAccountDialog(account.deleting, account.deleteError, onConfirm = account::deleteAccount, onDismiss = { deleteDialog = false })
+            }
+            if (logoutDialog) {
+                HacimConfirmDialog(
+                    stringResource(R.string.settings_logout_title), stringResource(R.string.settings_logout_message),
+                    stringResource(R.string.settings_logout),
+                    onConfirm = { logoutDialog = false; viewModel.logout(onLoggedOut) },
+                    onDismiss = { logoutDialog = false },
+                )
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ Profilim (50:2)
+
+data class ProfileUi(
+    val displayName: String,
+    val username: String?,
+    val goal: String?,
+    val weekReps: Int,
+    val weekDelta: Int?,
+    val streak: Int,
+    val bestStreak: Int,
+    val badgesUnlocked: Int,
+    val badgesTotal: Int,
+    val badgeImages: List<Int>,
+    val posts: List<Post>,
+)
+
+@Composable
+private fun profileUi(dashboard: DashboardViewModel, account: AccountViewModel): ProfileUi {
+    val today = LocalDate.now()
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val days = dashboard.repsByDate
+    fun sum(from: LocalDate, to: LocalDate) = days.filterKeys { !it.isBefore(from) && !it.isAfter(to) }.values.sum()
+    val active = days.filterValues { it > 0 }.keys.map { it.toEpochDay() }
+    val social = account.socialProfile
+    return ProfileUi(
+        displayName = social?.displayName?.takeIf { it.isNotBlank() } ?: dashboard.email?.substringBefore('@') ?: "Profil",
+        username = social?.username?.takeIf { social.socialEnabled },
+        goal = dashboard.profile?.goal?.let { stringResource(goalLabel(it)) },
+        weekReps = sum(monday, today),
+        weekDelta = if (days.isEmpty()) null else sum(monday, today) - sum(monday.minusWeeks(1), today.minusWeeks(1)),
+        streak = ProgressStats.currentStreak(activeDays = active, today = today.toEpochDay()),
+        bestStreak = ProgressStats.longestStreak(active),
+        badgesUnlocked = account.badges.count { it.unlocked },
+        badgesTotal = account.badges.size,
+        badgeImages = account.badges.filter { it.unlocked }.map { badgeImage(it.id) }.take(4),
+        posts = account.myPosts,
+    )
+}
+
+@Composable
+internal fun ProfileContent(
+    ui: ProfileUi,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    onEdit: () -> Unit,
+    onOpenBadges: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = HacimTheme.colors
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(NabizColors.Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = NabizDimens.ScreenPadding),
+        modifier.fillMaxSize().background(c.bgCanvas).statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = HacimSpacing.screen),
+        verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
     ) {
-        Spacer(Modifier.height(28.dp))
-        ScreenHeader(title = stringResource(R.string.tab_settings))
-
-        Spacer(Modifier.height(22.dp))
-        SectionTitle(stringResource(R.string.settings_account))
-        Spacer(Modifier.height(10.dp))
-        InfoCard {
-            ValueRow(
-                label = stringResource(R.string.settings_email),
-                value = viewModel.email ?: unset,
-            )
+        Row(Modifier.fillMaxWidth().padding(top = HacimSpacing.sm)) {
+            HacimIconButton(HacimIcons.ChevronLeft, "Geri", onBack)
+            Spacer(Modifier.weight(1f))
+            HacimIconButton(HacimIcons.Settings, "Ayarlar", onSettings)
         }
-
-        Spacer(Modifier.height(20.dp))
-        SectionTitle(stringResource(R.string.settings_training))
-        Spacer(Modifier.height(10.dp))
-        InfoCard {
-            ValueRow(
-                label = stringResource(R.string.profile_daily_goal),
-                value = stringResource(R.string.unit_reps_per_day, viewModel.dailyGoalReps),
-                hint = stringResource(R.string.settings_edit_hint),
-                onClick = onEditGoal,
-            )
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(HacimSpacing.xs)) {
+            HacimAvatar(initials(ui.displayName), size = HacimAvatarSize.XL)
+            Text(ui.displayName, style = HacimType.h1, color = c.textPrimary, textAlign = TextAlign.Center)
+            val sub = listOfNotNull(ui.username?.let { "@$it" }, ui.goal).joinToString(" · ")
+            if (sub.isNotEmpty()) Text(sub, style = HacimType.bodyM, color = c.textSecondary)
+            HacimButton("Profili düzenle", onEdit, Modifier.padding(top = HacimSpacing.sm), style = HacimButtonStyle.Secondary, size = HacimButtonSize.M, icon = HacimIcons.Edit)
         }
-
-        Spacer(Modifier.height(20.dp))
-        SectionTitle("Bildirimler")
-        Spacer(Modifier.height(10.dp))
-        InfoCard {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "Antrenman hatırlatmaları",
-                    color = NabizColors.OnDark,
-                    fontFamily = NabizBody,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
-                )
-                Switch(
-                    checked = viewModel.remindersEnabled,
-                    onCheckedChange = { enabled ->
-                        viewModel.updateRemindersEnabled(enabled)
-                        // Android 13+: alarm dogru kurulur ama bildirim izni
-                        // yoksa hic gorunmez. Anahtar acilirken bir kez sorulur.
-                        if (enabled && !notificationPermission.granted) {
-                            notificationPermission.request()
-                        }
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = NabizColors.Accent,
-                        checkedThumbColor = NabizColors.Background,
-                    ),
-                )
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HacimStatTile(
+                "${ui.weekReps}", "tekrar · bu hafta",
+                ui.weekDelta?.let { if (it >= 0) "+$it" else "$it" } ?: "ilk haftan", Modifier.weight(1f),
+            )
+            HacimStatTile("${ui.streak} gün", "seri", "en iyisi ${ui.bestStreak}", Modifier.weight(1f), tone = HacimStatTone.RewardSubtle)
+            HacimStatTile("${ui.badgesUnlocked}", "rozet", if (ui.badgesTotal > 0) "/${ui.badgesTotal}" else "—", Modifier.weight(1f), tone = HacimStatTone.BrandSubtle)
         }
-
-        Spacer(Modifier.height(20.dp))
-        SectionTitle(stringResource(R.string.voice_settings_title))
-        Spacer(Modifier.height(10.dp))
-        InfoCard {
-            Text(
-                stringResource(R.string.voice_settings_character),
-                color = NabizColors.OnDark,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CoachCharacter.entries.forEach { character ->
-                    SettingsChip(
-                        label = stringResource(characterLabelRes(character)),
-                        selected = character == coachCharacter,
-                        onClick = {
-                            coachCharacter = character
-                            voiceSettings.character = character
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            Text(
-                stringResource(characterDescRes(coachCharacter)),
-                color = NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontSize = 11.sp,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-
-            Spacer(Modifier.height(18.dp))
-            Text(
-                stringResource(R.string.voice_settings_intensity),
-                color = NabizColors.OnDark,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FeedbackIntensity.entries.forEach { intensity ->
-                    SettingsChip(
-                        label = stringResource(intensityLabelRes(intensity)),
-                        selected = intensity == feedbackIntensity,
-                        onClick = {
-                            feedbackIntensity = intensity
-                            voiceSettings.intensity = intensity
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            Text(
-                stringResource(intensityDescRes(feedbackIntensity)),
-                color = NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontSize = 11.sp,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-
-            Spacer(Modifier.height(18.dp))
-            Text(
-                stringResource(R.string.voice_settings_system_voice),
-                color = NabizColors.OnDark,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
-            )
-            Spacer(Modifier.height(10.dp))
-            SystemVoicePicker(voiceSettings = voiceSettings)
-        }
-
-        Spacer(Modifier.height(20.dp))
-        SectionTitle("Ölçüm ve kalibrasyon")
-        Spacer(Modifier.height(10.dp))
-        InfoCard {
-            ValueRow(
-                label = "Vücut ölçüsü geçmişi",
-                value = "",
-                hint = "Görüntüle",
-                onClick = onOpenMeasurements,
-            )
-            ValueRow(
-                label = "Kalibrasyon",
-                value = "",
-                hint = "Görüntüle",
-                onClick = onOpenCalibration,
-            )
-        }
-
-        Spacer(Modifier.height(20.dp))
-        SectionTitle(stringResource(R.string.settings_body))
-        Spacer(Modifier.height(10.dp))
-        InfoCard {
-            ValueRow(
-                label = stringResource(R.string.settings_sex),
-                value = profile?.sex?.let { stringResource(sexLabel(it)) } ?: unset,
-            )
-            ValueRow(
-                label = stringResource(R.string.settings_age),
-                value = profile?.age?.let { stringResource(R.string.unit_years, it) } ?: unset,
-            )
-            ValueRow(
-                label = stringResource(R.string.profile_weight),
-                value = profile?.weightKg?.let { formatted(it) } ?: unset,
-            )
-            ValueRow(
-                label = stringResource(R.string.profile_height),
-                value = profile?.heightCm?.let { formatted(it) } ?: unset,
-            )
-            ValueRow(
-                label = stringResource(R.string.settings_goal),
-                value = profile?.goal?.let { stringResource(goalLabel(it)) } ?: unset,
-            )
-        }
-
-        Spacer(Modifier.height(28.dp))
-        LogoutButton(onClick = { logoutDialog = true })
-
-        viewModel.error?.let {
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = it,
-                color = NabizColors.Error,
-                fontFamily = NabizBody,
-                fontSize = 13.sp,
-                modifier = Modifier.clickable { viewModel.dismissError() },
-            )
-        }
-
-        Spacer(Modifier.height(24.dp))
-    }
-
-    if (logoutDialog) {
-        ConfirmDialog(
-            title = stringResource(R.string.settings_logout_title),
-            message = stringResource(R.string.settings_logout_message),
-            confirmLabel = stringResource(R.string.settings_logout),
-            onConfirm = {
-                logoutDialog = false
-                viewModel.logout(onLoggedOut)
-            },
-            onDismiss = { logoutDialog = false },
-        )
-    }
-}
-
-/**
- * Cikis dugmesi.
- *
- * VURGU RENGI DEGIL HATA RENGI: vurgu ([NabizColors.Accent]) bu uygulamada
- * "devam et / basla" demek. Cikisi ayni renge boyamak, en cok tiklanan eylemle
- * en az tiklanmasi gereken eylemi ayni gorunume sokardi.
- */
-@Composable
-private fun LogoutButton(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(NabizDimens.CardRadius))
-            .background(NabizColors.Card)
-            .clickable(onClick = onClick)
-            .padding(vertical = 15.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.settings_logout),
-            color = NabizColors.Error,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 15.sp,
-        )
-    }
-}
-
-/**
- * Onay diyalogu.
- *
- * Material3'un `AlertDialog`'u yerine elle cizildi: `DailyGoalDialog` da boyle ve
- * ikisi ayni akista yan yana aciliyor. Biri Material varsayilanlariyla, digeri
- * uygulamanin renkleriyle gorunse tasarim iki parcaya bolunurdu.
- */
-@Composable
-private fun ConfirmDialog(
-    title: String,
-    message: String,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(NabizColors.Card)
-                .padding(22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Row(
+            Modifier.fillMaxWidth().hacimCard(HacimRadius.xl, c.bgSurface).clickable(onClick = onOpenBadges).padding(horizontal = HacimSpacing.lg, vertical = HacimSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = title,
-                color = NabizColors.OnDark,
-                fontFamily = NabizDisplay,
-                fontWeight = FontWeight.Black,
-                fontSize = 18.sp,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = message,
-                color = NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center,
-            )
+            if (ui.badgeImages.isEmpty()) {
+                Text("Henüz rozet yok", style = HacimType.bodyM, color = c.textSecondary, modifier = Modifier.weight(1f))
+            } else {
+                ui.badgeImages.forEach { Image(painterResource(it), null, Modifier.size(52.dp)) }
+                Spacer(Modifier.weight(1f))
+            }
+            Text("Tümünü gör", style = HacimType.bodyMStrong, color = c.textBrand)
+        }
+        Text("Gönderilerim", style = HacimType.h2, color = c.textPrimary)
+        if (ui.posts.isEmpty()) {
+            Text("Akışta gönderin yok. Sosyal sekmesinden paylaşabilirsin.", style = HacimType.bodyM, color = c.textSecondary)
+        }
+        ui.posts.forEach { p -> PostCard(p, false, onLike = {}, onOpen = {}, onPlayClip = {}, onOpenAuthor = {}) }
+        Spacer(Modifier.height(HacimSpacing.x3xl))
+    }
+}
 
-            Spacer(Modifier.height(22.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                DialogAction(
-                    label = stringResource(R.string.action_cancel),
-                    textColor = NabizColors.OnDark,
-                    background = NabizColors.NavBackground,
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
+// ------------------------------------------------------------------ Profili düzenle (50:111, 50:176)
+
+@Composable
+internal fun EditProfileContent(
+    initialName: String,
+    initialUsername: String,
+    state: UsernameState,
+    suggestions: List<String>,
+    saving: Boolean,
+    onUsernameChange: (String) -> Unit,
+    onSave: (username: String, displayName: String) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = HacimTheme.colors
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    var username by remember(initialUsername) { mutableStateOf(initialUsername) }
+    Column(modifier.fillMaxSize().background(c.bgCanvas).statusBarsPadding().imePadding()) {
+        HacimTopBarBack("Profili düzenle", onBack)
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = HacimSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
+        ) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+                HacimAvatar(initials(name.ifBlank { "?" }), size = HacimAvatarSize.XL)
+                Text("Baş harflerinden oluşur · fotoğraf yüklenmez", style = HacimType.caption, color = c.textSecondary)
+            }
+            HacimTextField(name, { name = it.take(60) }, "Görünen ad", leadingIcon = HacimIcons.User)
+            HacimTextField(
+                username, { username = it.trim().lowercase().take(20); onUsernameChange(username) }, "Kullanıcı adı",
+                leadingIcon = HacimIcons.User,
+                isError = state == UsernameState.TAKEN || state == UsernameState.INVALID,
+                helper = when (state) {
+                    UsernameState.AVAILABLE -> "✓ Kullanılabilir · 3–20 karakter, harf/rakam/alt çizgi"
+                    UsernameState.TAKEN -> "Bu kullanıcı adı alınmış. Öneriler:"
+                    UsernameState.INVALID -> "3–20 karakter; yalnız küçük harf, rakam ve alt çizgi"
+                    UsernameState.CHECKING -> "Kontrol ediliyor…"
+                    UsernameState.IDLE -> "3–20 karakter, harf/rakam/alt çizgi"
+                },
+            )
+            if (state == UsernameState.TAKEN && suggestions.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+                    suggestions.forEach { s -> HacimChip(s, false, { username = s; onUsernameChange(s) }) }
+                }
+            }
+        }
+        HacimButton(
+            "Kaydet", { onSave(username, name) },
+            Modifier.fillMaxWidth().padding(HacimSpacing.screen),
+            enabled = name.isNotBlank() && state != UsernameState.TAKEN && state != UsernameState.INVALID && state != UsernameState.CHECKING && username.length >= 3,
+            loading = saving,
+        )
+    }
+}
+
+// ------------------------------------------------------------------ Ayarlar (50:235, 50:387)
+
+data class SettingsUi(
+    val email: String?,
+    val weightKg: Float?,
+    val remindersEnabled: Boolean,
+    val dailyGoal: Int,
+    val theme: ThemeMode,
+    val language: String,
+    val error: String? = null,
+)
+
+@Composable
+internal fun SettingsContent(
+    ui: SettingsUi,
+    onBack: () -> Unit,
+    onPassword: () -> Unit,
+    onMeasurements: () -> Unit,
+    onCalibration: () -> Unit,
+    onVoice: () -> Unit,
+    onReminders: (Boolean) -> Unit,
+    onGoal: () -> Unit,
+    onTheme: () -> Unit,
+    onLanguage: () -> Unit,
+    onDelete: () -> Unit,
+    onLogout: () -> Unit,
+    onDismissError: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = HacimTheme.colors
+    Column(modifier.fillMaxSize().background(c.bgCanvas).statusBarsPadding()) {
+        HacimTopBarBack("Ayarlar", onBack)
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = HacimSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+        ) {
+            if (ui.error != null) HacimBanner(HacimBannerType.Error, "Bir şey ters gitti", ui.error, onClose = onDismissError)
+            HacimListGroup("Hesap") {
+                HacimListItem("E-posta", subtitle = ui.email ?: "—", leadingIcon = HacimIcons.Mail)
+                HacimListItem("Şifreyi değiştir", leadingIcon = HacimIcons.Lock, onClick = onPassword)
+            }
+            HacimListGroup("Vücut ve kalibrasyon") {
+                HacimListItem(
+                    "Kilo", subtitle = "Ölçüm geçmişi", leadingIcon = HacimIcons.Target, onClick = onMeasurements,
+                    trailing = { Text(ui.weightKg?.let { "${formatted(it)} kg" } ?: "—", style = HacimType.bodyMStrong, color = c.textBrand) },
                 )
-                DialogAction(
-                    label = confirmLabel,
-                    textColor = NabizColors.Background,
-                    background = NabizColors.Error,
-                    onClick = onConfirm,
-                    modifier = Modifier.weight(1f),
+                HacimListItem("Vücut ölçüleri", subtitle = "Kilo, bel, kol · geçmiş", leadingIcon = HacimIcons.Edit, onClick = onMeasurements)
+                HacimListItem("Kalibrasyon", subtitle = "Eşikler sana göre ayarlı", leadingIcon = HacimIcons.Target, onClick = onCalibration)
+            }
+            HacimListGroup("Antrenman") {
+                HacimListItem("Sesli koç", subtitle = "Karakter, ayrıntı, ses", leadingIcon = HacimIcons.Voice, onClick = onVoice)
+                HacimListItem(
+                    "Hatırlatmalar", subtitle = "Programındaki saatlerde", leadingIcon = HacimIcons.Bell,
+                    onClick = { onReminders(!ui.remindersEnabled) },
+                    trailing = { HacimSwitch(ui.remindersEnabled, onReminders) },
+                )
+                HacimListItem(
+                    "Günlük hedef", leadingIcon = HacimIcons.Target, onClick = onGoal,
+                    trailing = { Text("${ui.dailyGoal} tekrar", style = HacimType.bodyMStrong, color = c.textBrand) },
                 )
             }
+            HacimListGroup("Görünüm") {
+                HacimListItem("Tema", leadingIcon = HacimIcons.Moon, onClick = onTheme, trailing = { Text(ui.theme.label, style = HacimType.bodyMStrong, color = c.textBrand) })
+                HacimListItem("Dil", leadingIcon = HacimIcons.Info, onClick = onLanguage, trailing = { Text(ui.language, style = HacimType.bodyMStrong, color = c.textBrand) })
+            }
+            HacimListGroup {
+                HacimListItem("Hesabı sil", subtitle = "Tüm verilerin kalıcı olarak silinir", leadingIcon = HacimIcons.Trash, onClick = onDelete, destructive = true)
+            }
+            HacimButton("Çıkış yap", onLogout, Modifier.fillMaxWidth(), style = HacimButtonStyle.Secondary, icon = HacimIcons.Logout)
+            Spacer(Modifier.height(HacimSpacing.x3xl))
         }
     }
 }
 
 @Composable
-private fun DialogAction(
-    label: String,
-    textColor: androidx.compose.ui.graphics.Color,
-    background: androidx.compose.ui.graphics.Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(background)
-            .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = textColor,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-        )
-    }
-}
-
-/**
- * Secim cipi — [DailyGoalDialog]'daki `PresetChip` ile AYNI gorsel dilde
- * (secili: lime dolgu, koyu metin; degil: kart zemin, soluk metin) ama burada
- * ozel tutuldu: o dosyanin `private` fonksiyonu disariya acilmiyor ve ikinci
- * bir kopya yerine kucuk, tek-amacli bir bilesen yazmak daha basit.
- */
-@Composable
-private fun SettingsChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) NabizColors.Accent else NabizColors.NavBackground)
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (selected) NabizColors.Background else NabizColors.Muted,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 12.sp,
-        )
-    }
-}
-
-/**
- * Sistem sesi listesi — ASENKRON yukleniyor (bkz. `queryAvailableVoices`).
- *
- * Bos durumda ("bu cihazda baska ses yok") kullanicinin ozelligin bozuk
- * oldugunu sanmamasi icin acikca bir mesaj gosteriliyor — sessiz bos alan
- * "yukleniyor mu, hic mi yok" belirsizligi birakirdi.
- */
-@Composable
-private fun SystemVoicePicker(voiceSettings: VoiceSettingsStore) {
-    val context = LocalContext.current
-    var voices by remember { mutableStateOf<List<VoiceOption>?>(null) }
-    var selected by remember { mutableStateOf(voiceSettings.selectedVoiceName) }
-
-    LaunchedEffect(Unit) {
-        voices = queryAvailableVoices(context)
-    }
-
-    when (val list = voices) {
-        null -> CircularProgressIndicator(
-            color = NabizColors.Accent,
-            strokeWidth = 2.dp,
-            modifier = Modifier.size(20.dp),
-        )
-
-        else -> if (list.isEmpty()) {
-            Text(
-                stringResource(R.string.voice_settings_no_alt_voices),
-                color = NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontSize = 12.sp,
-            )
+private fun PasswordSheet(account: AccountViewModel, onDismiss: () -> Unit) {
+    var current by remember { mutableStateOf("") }
+    var new by remember { mutableStateOf("") }
+    HacimSheet(onDismiss) {
+        val c = HacimTheme.colors
+        Text("Şifreyi değiştir", style = HacimType.h2, color = c.textPrimary)
+        if (account.passwordChanged) {
+            Text("Şifren değişti. Diğer cihazlardaki oturumlar kapandı.", style = HacimType.bodyM, color = c.textSuccess)
+            HacimButton("Tamam", onDismiss, Modifier.fillMaxWidth())
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                VoiceRow(
-                    label = stringResource(R.string.voice_settings_system_voice_default),
-                    selected = selected == null,
-                    onClick = {
-                        selected = null
-                        voiceSettings.selectedVoiceName = null
-                    },
-                )
-                list.forEach { voice ->
-                    VoiceRow(
-                        label = voice.label,
-                        selected = selected == voice.name,
-                        onClick = {
-                            selected = voice.name
-                            voiceSettings.selectedVoiceName = voice.name
-                        },
-                    )
+            HacimTextField(current, { current = it }, "Mevcut şifre", leadingIcon = HacimIcons.Lock, isPassword = true)
+            HacimTextField(
+                new, { new = it }, "Yeni şifre", leadingIcon = HacimIcons.Lock, isPassword = true,
+                helper = account.passwordError ?: "En az 8 karakter", isError = account.passwordError != null,
+            )
+            HacimButton("Değiştir", { account.changePassword(current, new) }, Modifier.fillMaxWidth(), enabled = current.isNotEmpty() && new.length >= 8, loading = account.changingPassword)
+        }
+    }
+}
+
+/** Figma `Ayarlar / Hesabı sil` (50:678) — sunucu parola doğrulaması istediği için parola alanı var. */
+@Composable
+internal fun DeleteAccountDialog(deleting: Boolean, error: String?, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    val c = HacimTheme.colors
+    var password by remember { mutableStateOf("") }
+    Dialog(onDismissRequest = { if (!deleting) onDismiss() }) {
+        Column(
+            Modifier.fillMaxWidth().hacimCard(HacimRadius.x3xl, c.bgSurface).padding(HacimSpacing.x2xl),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+        ) {
+            Text("Hesabın silinsin mi?", style = HacimType.h2, color = c.textPrimary)
+            Text("Antrenmanların, gönderilerin ve mesajların kalıcı olarak silinir. Bu işlem geri alınamaz.", style = HacimType.bodyM, color = c.textSecondary)
+            HacimTextField(password, { password = it }, "Şifren", leadingIcon = HacimIcons.Lock, isPassword = true, helper = error, isError = error != null)
+            HacimButton("Hesabı kalıcı olarak sil", { onConfirm(password) }, Modifier.fillMaxWidth(), style = HacimButtonStyle.Reward, enabled = password.isNotEmpty(), loading = deleting)
+            HacimButton("Vazgeç", onDismiss, Modifier.fillMaxWidth(), style = HacimButtonStyle.Ghost, enabled = !deleting)
+        }
+    }
+}
+
+/** Sesli koç tercihleri — oturum dışında aynı SharedPreferences'tan (VoiceSettingsStore). */
+@Composable
+private fun VoiceSheet(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember { VoiceSettingsStore(context) }
+    var character by remember { mutableStateOf(store.character) }
+    var intensity by remember { mutableStateOf(store.intensity) }
+    var voices by remember { mutableStateOf<List<VoiceOption>?>(null) }
+    var selected by remember { mutableStateOf(store.selectedVoiceName) }
+    LaunchedEffect(Unit) { voices = queryAvailableVoices(context) }
+    HacimSheet(onDismiss) {
+        val c = HacimTheme.colors
+        Text(stringResource(R.string.voice_settings_title), style = HacimType.h2, color = c.textPrimary)
+        Text(stringResource(R.string.voice_settings_character), style = HacimType.bodyMStrong, color = c.textPrimary)
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+            CoachCharacter.entries.forEach { ch ->
+                HacimChip(stringResource(characterLabelRes(ch)), ch == character, { character = ch; store.character = ch })
+            }
+        }
+        Text(stringResource(characterDescRes(character)), style = HacimType.caption, color = c.textSecondary)
+        Text(stringResource(R.string.voice_settings_intensity), style = HacimType.bodyMStrong, color = c.textPrimary)
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+            FeedbackIntensity.entries.forEach { i ->
+                HacimChip(stringResource(intensityLabelRes(i)), i == intensity, { intensity = i; store.intensity = i })
+            }
+        }
+        Text(stringResource(intensityDescRes(intensity)), style = HacimType.caption, color = c.textSecondary)
+        Text(stringResource(R.string.voice_settings_system_voice), style = HacimType.bodyMStrong, color = c.textPrimary)
+        when (val list = voices) {
+            null -> CircularProgressIndicator(Modifier.size(20.dp), color = c.textBrand, strokeWidth = 2.dp)
+            else -> if (list.isEmpty()) {
+                Text(stringResource(R.string.voice_settings_no_alt_voices), style = HacimType.caption, color = c.textSecondary)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(HacimSpacing.xs)) {
+                    VoiceRow(stringResource(R.string.voice_settings_system_voice_default), selected == null) { selected = null; store.selectedVoiceName = null }
+                    list.forEach { v -> VoiceRow(v.label, selected == v.name) { selected = v.name; store.selectedVoiceName = v.name } }
                 }
             }
         }
@@ -515,30 +535,22 @@ private fun SystemVoicePicker(voiceSettings: VoiceSettingsStore) {
 
 @Composable
 private fun VoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    val c = HacimTheme.colors
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(HacimRadius.sm)).clickable(onClick = onClick).padding(vertical = HacimSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            color = if (selected) NabizColors.OnDark else NabizColors.Muted,
-            fontFamily = NabizBody,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            fontSize = 13.sp,
-        )
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(NabizColors.Accent),
-            )
-        }
+        Text(label, style = if (selected) HacimType.bodyMStrong else HacimType.bodyM, color = if (selected) c.textPrimary else c.textSecondary, modifier = Modifier.weight(1f))
+        if (selected) Icon(HacimIcons.Check, null, Modifier.size(20.dp), tint = c.textBrand)
+    }
+}
+
+private fun initials(name: String): String {
+    val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return when {
+        words.isEmpty() -> "?"
+        words.size == 1 -> words[0].take(2).uppercase()
+        else -> (words[0].take(1) + words[1].take(1)).uppercase()
     }
 }
 
@@ -566,12 +578,6 @@ private fun intensityDescRes(intensity: FeedbackIntensity): Int = when (intensit
     FeedbackIntensity.DETAILED -> R.string.voice_intensity_detailed_desc
 }
 
-private fun sexLabel(sex: Sex): Int = when (sex) {
-    Sex.FEMALE -> R.string.sex_female
-    Sex.MALE -> R.string.sex_male
-    Sex.UNSPECIFIED -> R.string.sex_unspecified
-}
-
 private fun goalLabel(goal: FitnessGoal): Int = when (goal) {
     FitnessGoal.MUSCLE_GAIN -> R.string.goal_muscle_gain
     FitnessGoal.FAT_LOSS_HIIT -> R.string.goal_fat_loss_hiit
@@ -579,14 +585,6 @@ private fun goalLabel(goal: FitnessGoal): Int = when (goal) {
     FitnessGoal.FUNCTIONAL -> R.string.goal_functional
 }
 
-/**
- * Olcu bicimi.
- *
- * BIRIM ETIKETI BURADA YOK, etiket satirinda var (`profile_weight` = "Kilo (kg)").
- * Iki yere birden yazmak "Kilo (kg)  72 kg" gibi bir satir uretirdi.
- *
- * Tam sayiysa ondalik gosterilmiyor: 72 kg "72,0 kg" olarak yazilmamali.
- */
-private fun formatted(value: Float): String =
-    if (value % 1f == 0f) value.toInt().toString()
-    else String.format(Locale.getDefault(), "%.1f", value)
+/** 72 → "72", 72.4 → "72,4". */
+internal fun formatted(value: Float): String =
+    if (value % 1f == 0f) value.toInt().toString() else String.format(Locale("tr"), "%.1f", value)

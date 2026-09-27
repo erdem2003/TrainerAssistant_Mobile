@@ -1,15 +1,17 @@
 package com.bitirmeprojesi.trainerasistantmobile.camera
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,159 +19,101 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.ceil
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
 import com.bitirmeprojesi.trainerasistant.core.ml.PhaseClass
 import com.bitirmeprojesi.trainerasistant.core.pose.FormError
-import com.bitirmeprojesi.trainerasistant.core.pose.FormSeverity
 import com.bitirmeprojesi.trainerasistant.core.pose.RepOutcome
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
 import com.bitirmeprojesi.trainerasistant.core.session.SessionPhase
 import com.bitirmeprojesi.trainerasistant.core.session.SessionState
 import com.bitirmeprojesi.trainerasistantmobile.R
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
+import kotlin.math.ceil
 
 /**
- * Oturum arayuzu — ekranda ne gosterilecegini oturumun FAZI belirler.
+ * Oturum arayüzü — Figma `08 — Antrenman / Oturum` (Kurulum kapısı 37:129 · Sayıyor 37:166 ·
+ * Form uyarısı 37:210 · Dinlenme 37:259).
  *
- * Karar verilmiyor, yalnizca ciziliyor: hangi asamada olundugu, tekrarin sayilip
- * sayilmadigi, kurulumun neyi eksik oldugu — hepsi `:core`'dan geliyor. Bu ayrim
- * sayesinde ayni akis emulator olmadan, kayitli pose sekanslariyla test edilebiliyor.
+ * Karar verilmiyor, yalnız çiziliyor: hangi aşamada olunduğu, tekrarın sayılıp sayılmadığı,
+ * kurulumun neyi eksik olduğu — hepsi `:core`'dan geliyor.
  *
- * SETUP        -> kurulum koclugu (alt bant)
- * CALIBRATING  -> talimat + ilerleme
- * COUNTING     -> buyuk sayac + son tekrarin sonucu
+ * Oturum modu kuralı (design-system §1): aynı anda en fazla 3 bilgi — üst çubuk (egzersiz/set),
+ * sayaç + ilerleme, tek uyarı ([SessionCue]). Sayaç sol üstte: kullanıcı telefondan 1,5 m uzakta
+ * ve üst scrim sayacı kamera görüntüsünden ayırıyor.
+ *
+ * SETUP        → soluk sayaç + "sayım kurulum doğrulanınca başlar" + kobalt kurulum mesajı
+ * CALIBRATING  → soluk sayaç + kalibrasyon ilerlemesi + kobalt talimat
+ * COUNTING     → sayaç + tekrar şeridi + (sayılmayan tekrar ya da form) mesajı
+ * dinlenme     → karartılmış tam ekran geri sayım
  */
 @Composable
 fun SessionHud(
     state: SessionState,
     setupConfig: SetupConfig,
-    /** Kurulum talimatinin hangi egzersizi anlatacagini belirler. */
+    /** Kurulum talimatının hangi egzersizi anlatacağını belirler. */
     exerciseId: String,
     modifier: Modifier = Modifier,
+    /** Geliştirici modu: modelin faz kararı ve güveni de gösterilir. */
+    devMode: Boolean = false,
+    /** Alttaki kontrol düğmelerinin kapladığı yükseklik — mesaj onların üstünde durur. */
+    bottomInset: Dp = CUE_BOTTOM_INSET,
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    val rest = state.rest
+    Box(modifier.fillMaxSize()) {
+        if (state.phase == SessionPhase.COUNTING && rest != null) {
+            RestOverlay(
+                remainingSeconds = rest.remainingSeconds,
+                isComplete = rest.isComplete,
+                nextSetIndex = state.setIndex,
+            )
+            return@Box
+        }
+        Scrims()
+        Column(Modifier.padding(start = HacimSpacing.screen, end = HacimSpacing.screen, top = COUNTER_TOP)) {
+            when (state.phase) {
+                SessionPhase.SETUP -> {
+                    Counter(0, dim = true)
+                    Text("Sayım, kurulum doğrulanınca başlar.", style = HacimType.bodyL, color = HacimTheme.colors.sessionText.copy(alpha = 0.7f))
+                }
+                SessionPhase.CALIBRATING -> {
+                    Counter(state.calibrationProgress?.completedReps ?: 0, dim = true)
+                    Text(
+                        stringResource(R.string.calibration_progress, state.calibrationProgress?.completedReps ?: 0, state.calibrationProgress?.targetReps ?: 0),
+                        style = HacimType.bodyL, color = HacimTheme.colors.sessionText.copy(alpha = 0.7f),
+                    )
+                }
+                SessionPhase.COUNTING -> {
+                    Counter(state.repCount, dim = false)
+                    RepStrip(count = state.repCount, errorReps = state.repClips.map { it.repIndex }.toSet())
+                    if (devMode) PhaseBadge(state.displayPhase, state.classifierOutput?.confidence)
+                }
+            }
+        }
+        val cueModifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = HacimSpacing.screen).padding(bottom = bottomInset)
         when (state.phase) {
-            SessionPhase.SETUP -> SetupBanner(
-                result = state.setup,
-                config = setupConfig,
-                exerciseId = exerciseId,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = HINT_BOTTOM_INSET)
-            )
-
-            SessionPhase.CALIBRATING -> CalibrationPanel(
-                completed = state.calibrationProgress?.completedReps ?: 0,
-                target = state.calibrationProgress?.targetReps ?: 0,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = HINT_BOTTOM_INSET)
-            )
-
-            SessionPhase.COUNTING -> {
-                val rest = state.rest
-
-                // ★ DINLENIRKEN EKRAN TAMAMEN DEGISIYOR ★
-                // Set kapandiginda tekrar sayaci artik "0" gosterirdi ve faz
-                // rozeti kullanicinin sandalyede oturusunu yorumlamaya calisirdi
-                // — ikisi de o anda anlamsiz. Dinlenme kendi ekranini hak ediyor.
-                if (rest != null) {
-                    RestPanel(
-                        remainingSeconds = rest.remainingSeconds,
-                        progress = rest.progress,
-                        isComplete = rest.isComplete,
-                        nextSetIndex = state.setIndex,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(bottom = 40.dp),
-                    )
-                    return@Box
-                }
-
-                // SAYAC VE FAZ ORTADA, ALT ALTA — tasarim boyle (Figma
-                // "Workout · Canli Antrenman").
-                //
-                // Onceden sayac sag ustte, faz sol ustteydi. Kullanici yerde ve
-                // telefondan 1-2 metre uzakta; gozu ekranin ORTASINDA oluyor.
-                // Bilgiyi iki koseye dagitmak, bakisin iki noktada gezinmesini
-                // gerektiriyordu.
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(bottom = 40.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    RepCounter(count = state.repCount)
-
-                    Spacer(Modifier.height(28.dp))
-
-                    // Faz rozeti: modelin o an ne gordugu. Sayac "kac tane" der,
-                    // rozet "su an neredesin" der. Sayacin artmadigi anlarda
-                    // sistemin gercekten calistigini gosteren sey bu.
-                    PhaseBadge(
-                        phase = state.displayPhase,
-                        confidence = state.classifierOutput?.confidence,
-                    )
-                }
-
-                // Kurulum sayim sirasinda bozulursa uyari yine one cikmali:
-                // o anda sayim durmus durumda ve kullanicinin bunu bilmesi gerekir.
-                if (!state.setup.isReady) {
-                    SetupBanner(
-                        result = state.setup,
-                        config = setupConfig,
-                        exerciseId = exerciseId,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = 24.dp)
-                    .padding(bottom = HINT_BOTTOM_INSET)
-                    )
-                } else {
-                    // Oncelik: sayilmayan tekrarin sebebi > form uyarisi.
-                    // Tekrar hic sayilmadiysa kullaniciya once ONU soylemek gerekir;
-                    // "kollarini tam ac" demek, sayacin neden artmadigini aciklamaz.
-                    val sayilmayan = state.lastRep?.takeIf { !it.isCounted }
+            SessionPhase.SETUP -> SetupBanner(state.setup, setupConfig, exerciseId, cueModifier)
+            SessionPhase.CALIBRATING -> SessionCue(stringResource(R.string.calibration_instruction), CueKind.Setup, cueModifier)
+            SessionPhase.COUNTING -> when {
+                // Kurulum sayım sırasında bozulursa önce o: sayım o anda durmuş durumda.
+                !state.setup.isReady -> SetupBanner(state.setup, setupConfig, exerciseId, cueModifier)
+                else -> {
+                    // Öncelik: sayılmayan tekrarın sebebi > form uyarısı. Tekrar hiç sayılmadıysa
+                    // "kollarını tam aç" demek, sayacın neden artmadığını açıklamaz.
+                    val notCounted = state.lastRep?.takeIf { !it.isCounted }
                     val form = state.formFindings.firstOrNull()
-
                     when {
-                        sayilmayan != null -> RepHint(
-                            messageRes = hintFor(sayilmayan.outcome),
-                            accent = HINT_AMBER,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(horizontal = 24.dp)
-                    .padding(bottom = HINT_BOTTOM_INSET)
-                        )
-
-                        form != null -> RepHint(
-                            messageRes = messageFor(form.error),
-                            // Emniyet hatalari kirmizi: bel ve omuz icin gercek
-                            // yaralanma riski, verimsizlikle ayni renkte olmamali.
-                            accent = if (form.error.severity == FormSeverity.SAFETY) {
-                                HINT_RED
-                            } else {
-                                HINT_AMBER
-                            },
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(horizontal = 24.dp)
-                    .padding(bottom = HINT_BOTTOM_INSET)
-                        )
+                        notCounted != null -> SessionCue(stringResource(hintFor(notCounted.outcome)), CueKind.Setup, cueModifier)
+                        form != null -> SessionCue(stringResource(messageFor(form.error)), CueKind.Form, cueModifier)
                     }
                 }
             }
@@ -177,258 +121,96 @@ fun SessionHud(
     }
 }
 
+/** Figma'daki üst ve alt kontrast scrim'leri — kamera görüntüsü üstünde metin okunur kalsın. */
+@Composable
+private fun BoxScope.Scrims() {
+    val dark = Color(0xFF0A0914)
+    Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(400.dp).background(Brush.verticalGradient(listOf(dark.copy(alpha = 0.78f), Color.Transparent))))
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(260.dp).background(Brush.verticalGradient(listOf(Color.Transparent, dark.copy(alpha = 0.7f)))))
+}
+
+/** `Display/Counter` — Unbounded Black 150. Kurulum/kalibrasyonda %20 soluk. */
+@Composable
+private fun Counter(count: Int, dim: Boolean) {
+    Text(
+        count.toString(), style = HacimType.displayCounter, color = HacimTheme.colors.sessionText,
+        modifier = Modifier.alpha(if (dim) 0.2f else 1f), maxLines = 1,
+    )
+}
+
 /**
- * `UP` / `DOWN` / `NOT PUSHUP` rozeti.
- *
- * NEDEN INGILIZCE VE CEVRILMIYOR:
- * Bunlar kullaniciya soylenen bir cumle degil, MODELIN SINIF ADLARI. `PhaseClass`
- * enum'unun, egitim CSV'sinin ve `pose_classifier_meta.json`'un tasidigi ayni
- * etiketler. Cevirmek, ekranda gorulen degerle log/rapor/veri seti arasindaki
- * baglantiyi koparirdi. Kullaniciya donuk metinler (kurulum koclugu, tekrar
- * ipuclari) TR birincil olarak `strings.xml`'de duruyor.
- *
- * @param confidence Modelin bu karardaki olasiligi; kural tabanli yolda `null`.
+ * Tekrar şeridi: her SAYILAN tekrar bir parça; hatalı tekrar mercan.
+ * Set başına hedef tekrar oturumda tanımlı değil, o yüzden "boş" parçalar çizilmiyor.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RepStrip(count: Int, errorReps: Set<Int>) {
+    if (count <= 0) return
+    val c = HacimTheme.colors
+    FlowRow(Modifier.padding(top = HacimSpacing.md), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        for (i in 1..count) {
+            Box(Modifier.size(17.dp, 10.dp).clip(RoundedCornerShape(HacimRadius.sm)).background(if (i in errorReps) c.sessionCue else c.sessionText))
+        }
+    }
+}
+
+/**
+ * Modelin faz kararı — yalnız geliştirici modunda (oturum modunda 3 bilgi sınırı).
+ * Sınıf adları çevrilmiyor: bunlar kullanıcı cümlesi değil, modelin etiketleri.
  */
 @Composable
-private fun PhaseBadge(
-    phase: PhaseClass?,
-    confidence: Float?,
-    modifier: Modifier = Modifier,
-) {
+private fun PhaseBadge(phase: PhaseClass?, confidence: Float?) {
     if (phase == null) return
+    val label = stringResource(
+        when (phase) {
+            PhaseClass.START -> R.string.phase_start
+            PhaseClass.PEAK -> R.string.phase_peak
+            PhaseClass.OTHER -> R.string.phase_other
+        },
+    )
+    Text(
+        label + (confidence?.let { " · %${(it * 100).toInt()}" } ?: ""),
+        style = HacimType.bodyMStrong, color = HacimTheme.colors.sessionText,
+        modifier = Modifier.padding(top = HacimSpacing.md).clip(RoundedCornerShape(HacimRadius.full))
+            .background(HacimTheme.colors.sessionTrack.copy(alpha = 0.2f)).padding(horizontal = 16.dp, vertical = 10.dp),
+    )
+}
 
-    // Metinler egzersizden bagimsiz: hareketteki ROL'u soyluyorlar, yonu degil.
-    // "UP"/"DOWN" push-up'a gore yazilmisti ve mekikte ters okunuyordu — orada
-    // baslangic noktasi yerde yatmak.
-    val (labelRes, accent) = when (phase) {
-        PhaseClass.START -> R.string.phase_start to PHASE_UP
-        PhaseClass.PEAK -> R.string.phase_peak to PHASE_DOWN
-        PhaseClass.OTHER -> R.string.phase_other to PHASE_IDLE
-    }
-    val label = stringResource(labelRes)
-
-    // Yan yana bir "pill" — tasarimdaki hali. Alt alta iki satir yerine tek
-    // satirda durmasi, ortadaki sayacin altinda daha az dikey yer kapliyor.
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(NabizColors.Card.copy(alpha = 0.85f))
-            .padding(horizontal = 22.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = label,
-            color = accent,
-            fontFamily = NabizDisplay,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        // Guven degeri gosteriliyor cunku "%51 ile UP" ile "%99 ile UP" arasindaki
-        // fark, sayac yanlis saydiginda bakilacak ilk sey.
-        confidence?.let {
+/**
+ * Setler arası dinlenme — Figma 37:259. Karartma %82, büyük geri sayım.
+ *
+ * Figma'daki "+15 sn" / "Hemen başla" düğmeleri yok: çekirdekte dinlenme pasif bir
+ * ölçüm (son sayılan tekrardan beri geçen süre) ve bir sonraki tekrar seti kendiliğinden
+ * başlatıyor. Uzatma/atlama olmayan bir işlemi düğmeyle vaat etmiyoruz.
+ */
+@Composable
+private fun RestOverlay(remainingSeconds: Float, isComplete: Boolean, nextSetIndex: Int) {
+    val c = HacimTheme.colors
+    Box(Modifier.fillMaxSize().background(Color(0xFF0A0914).copy(alpha = 0.82f))) {
+        Column(Modifier.padding(start = HacimSpacing.screen, end = HacimSpacing.screen, top = 130.dp), verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg)) {
+            Text(if (isComplete) "Hazırsın" else "Dinlen", style = HacimType.h2, color = c.sessionText.copy(alpha = 0.7f))
+            val secs = ceil(remainingSeconds).toInt()
             Text(
-                text = "%${(it * 100).toInt()}",
-                color = Color.White.copy(alpha = 0.7f),
-                fontFamily = NabizBody,
-                fontSize = 15.sp,
+                if (isComplete) "0:00" else "%d:%02d".format(secs / 60, secs % 60),
+                style = HacimType.displayCounter.copy(fontSize = 120.sp, lineHeight = 130.sp),
+                color = c.sessionText, maxLines = 1,
             )
-        }
-    }
-}
-
-/**
- * Setler arasi dinlenme paneli.
- *
- * ★ GERI SAYIM SIFIRDA DURMUYOR, EKRAN DEGISIYOR ★
- * Sure dolunca sayac kaybolup yerini "hazir oldugunda basla"ya birakiyor.
- * Sifirda donmus bir "0 sn" hem bilgi tasimaz hem de bitmis bir sayaci
- * bozulmus gibi gosterir.
- *
- * ★ SURE HALKAYLA BIRLIKTE VERILIYOR ★
- * Kullanici telefondan 1-2 metre uzakta ve yorgun. Rakami okumak icin odaklanmak
- * gerekiyor; halkanin ne kadar doldugu tek bakista anlasiliyor. Rakam yine de
- * duruyor cunku "40 saniye mi 20 saniye mi" farki halkadan okunmuyor.
- */
-@Composable
-private fun RestPanel(
-    remainingSeconds: Float,
-    progress: Float,
-    isComplete: Boolean,
-    nextSetIndex: Int,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(NabizColors.Card.copy(alpha = 0.92f))
-            .padding(horizontal = 32.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.rest_title),
-            color = REST_ACCENT,
-            fontFamily = NabizDisplay,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-        )
-
-        Box(contentAlignment = Alignment.Center) {
-            Canvas(modifier = Modifier.size(REST_RING_SIZE)) {
-                val stroke = REST_RING_STROKE.toPx()
-                val inset = stroke / 2f
-                val arcSize = Size(size.width - stroke, size.height - stroke)
-
-                drawArc(
-                    color = Color.White.copy(alpha = 0.18f),
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round),
-                )
-                // Tepeden basliyor ve saat yonunde doluyor — analog saatin
-                // okunma yonu; ogrenmeyi gerektirmiyor.
-                drawArc(
-                    color = if (isComplete) REST_DONE else REST_ACCENT,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progress,
-                    useCenter = false,
-                    topLeft = Offset(inset, inset),
-                    size = arcSize,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round),
-                )
-            }
-
-            if (!isComplete) {
-                Text(
-                    // Yukari yuvarlama: 0.4 saniye kalmisken "0 sn" yazip sonra
-                    // bir kare daha beklemek, sayacin takildigi izlenimi verir.
-                    text = stringResource(
-                        R.string.rest_remaining,
-                        ceil(remainingSeconds).toInt(),
-                    ),
-                    color = Color.White,
-                    fontFamily = NabizDisplay,
-                    fontSize = 40.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.rest_next_set, nextSetIndex),
-                    color = REST_DONE,
-                    fontFamily = NabizDisplay,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(HacimSpacing.xs)) {
+                Text("Sıradaki: Set $nextSetIndex", style = HacimType.h3, color = c.sessionText)
+                Text(stringResource(R.string.rest_ready), style = HacimType.bodyM, color = c.sessionText.copy(alpha = 0.65f))
             }
         }
-
         Text(
-            text = if (isComplete) {
-                stringResource(R.string.rest_ready)
-            } else {
-                stringResource(R.string.rest_next_set, nextSetIndex)
-            },
-            color = Color.White.copy(alpha = 0.75f),
-            fontFamily = NabizBody,
-            fontSize = 16.sp,
-            textAlign = TextAlign.Center,
+            "Hazır olduğunda başla; ilk tekrarla yeni set kendiliğinden açılır.",
+            style = HacimType.caption, color = c.sessionText.copy(alpha = 0.5f),
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = HacimSpacing.screen, end = HacimSpacing.screen, bottom = CUE_BOTTOM_INSET),
         )
     }
 }
 
 /**
- * Sayac — tasarimda 120sp.
- *
- * 72sp'den buyutuldu: kullanici yerde ve telefondan 1-2 metre uzakta. Normal
- * mobil tipografi bu mesafede okunmuyor; ekranin en buyuk ogesi bu olmali.
- */
-@Composable
-private fun RepCounter(count: Int, modifier: Modifier = Modifier) {
-    Text(
-        text = count.toString(),
-        color = Color.White,
-        fontFamily = NabizDisplay,
-        fontSize = 120.sp,
-        fontWeight = FontWeight.Black,
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(NabizColors.Card.copy(alpha = 0.85f))
-            .padding(horizontal = 24.dp, vertical = 8.dp)
-    )
-}
-
-@Composable
-private fun CalibrationPanel(
-    completed: Int,
-    target: Int,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(NabizColors.Card.copy(alpha = 0.9f))
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.calibration_title),
-            color = CALIBRATION_ACCENT,
-            fontFamily = NabizDisplay,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = stringResource(R.string.calibration_instruction),
-            color = Color.White,
-            fontFamily = NabizBody,
-            fontSize = 19.sp,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = stringResource(R.string.calibration_progress, completed, target),
-            color = Color.White.copy(alpha = 0.75f),
-            fontFamily = NabizBody,
-            fontSize = 16.sp,
-        )
-    }
-}
-
-@Composable
-private fun RepHint(
-    @StringRes messageRes: Int,
-    accent: Color,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = stringResource(messageRes),
-        color = Color.White,
-        fontFamily = NabizBody,
-        fontSize = 18.sp,
-        fontWeight = FontWeight.Medium,
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(accent.copy(alpha = 0.85f))
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-    )
-}
-
-/**
- * GECICI eslestirme. Gercek kocluk onceligi, cooldown ve "rep basina en fazla bir
- * cue" kurali ADIM 18'deki Feedback Engine'e ait. Burada yalnizca son tekrarin neden
- * sayilmadigi gorunsun diye duruyor.
- */
-/**
- * Form hatasi -> metin. Metinler `pushup.md` `errors` bolumundeki `feedback_tr`
- * alanlarindan geliyor; spec tek dogruluk kaynagi.
- *
- * NOT: burada yalnizca GOSTERIM var. Oncelik, cooldown ve "tekrar basina en fazla
- * bir cue" kurallari ADIM 18'deki Feedback Engine'e ait.
+ * Form hatası → metin. Metinler egzersiz spec'lerindeki `feedback_tr` alanlarından.
+ * Burada yalnız GÖSTERİM var; öncelik ve cooldown FeedbackEngine'de.
  */
 @StringRes
 private fun messageFor(error: FormError): Int = when (error) {
@@ -436,10 +218,6 @@ private fun messageFor(error: FormError): Int = when (error) {
     FormError.HIP_PIKE -> R.string.form_hip_pike
     FormError.INSUFFICIENT_DEPTH -> R.string.form_insufficient_depth
     FormError.PARTIAL_LOCKOUT -> R.string.form_partial_lockout
-    // EKRANDA egzersize gore ayrisma YAPILMIYOR (sesli kanalin aksine):
-    // "Daha kontrollu in" yaziyi okuyan kullanici zaten hangi egzersizi
-    // yaptigini biliyor. Sesli kanalda ise mekik yapan kullanici ekrani
-    // goremiyor ve yon bilgisi tek ipucu — orada ayrisiyor.
     FormError.TOO_FAST -> R.string.form_too_fast
     FormError.INSUFFICIENT_FLEXION -> R.string.form_insufficient_flexion
     FormError.INCOMPLETE_RETURN -> R.string.form_incomplete_return
@@ -456,32 +234,11 @@ private fun hintFor(outcome: RepOutcome): Int = when (outcome) {
     RepOutcome.INSUFFICIENT_ROM -> R.string.rep_insufficient_rom
     RepOutcome.SIGNAL_LOST -> R.string.rep_signal_lost
     RepOutcome.TIMED_OUT -> R.string.rep_timed_out
-    RepOutcome.COUNTED -> R.string.rep_too_fast   // ulasilmaz: cagiran taraf eliyor
+    RepOutcome.COUNTED -> R.string.rep_too_fast   // ulaşılmaz: çağıran taraf eliyor
 }
 
-private val CALIBRATION_ACCENT = NabizColors.Cyan
+/** Üst çubuğun (52 + 44) altından başlar — Figma'da sayaç y=118. */
+private val COUNTER_TOP = 118.dp
 
-// Faz renkleri: yesil = tepede, turuncu = dipte, gri = sinav yapmiyor.
-private val PHASE_UP = Color(0xFF5BE07A)
-private val PHASE_DOWN = Color(0xFFFFA24D)
-private val PHASE_IDLE = Color(0xFFB0B0B0)
-private val HINT_AMBER = Color(0xFF8A5A00)
-private val HINT_RED = Color(0xFF8C1D18)
-
-// Dinlenme: mavi = suruyor, yesil = hazir. Yesil, faz rozetindeki "tepede"
-// yesiliyle ayni — ikisi de "iyi durumdasin" demek.
-private val REST_ACCENT = NabizColors.Cyan
-private val REST_DONE = Color(0xFF5BE07A)
-private val REST_RING_SIZE = 148.dp
-private val REST_RING_STROKE = 10.dp
-
-/**
- * Alt kenara yaslanan tum ipuclarinin (kurulum koclugu, kalibrasyon, tekrar
- * uyarisi) alttan bosluğu.
- *
- * NEDEN BU KADAR BUYUK: kontrol dugmeleri (62dp) + oturum rozeti + alt bosluk
- * ekranin alt ~150dp'sini kapliyor. Onceden bu deger 24dp'ydi ve yazi
- * dugmelerin uzerine biniyordu — ozellikle "govden tam gorunmeli" gibi uzun
- * kurulum metinleri okunmaz haldeydi.
- */
-private val HINT_BOTTOM_INSET = 168.dp
+/** Alt kontrol satırı (44dp) + boşluk: mesaj onun üstünde. */
+internal val CUE_BOTTOM_INSET = 96.dp

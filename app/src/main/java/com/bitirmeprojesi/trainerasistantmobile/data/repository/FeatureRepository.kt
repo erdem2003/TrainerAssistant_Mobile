@@ -24,6 +24,7 @@ private fun localTzOffsetMinutes(): Int =
 data class ErrorDistribution(
     val totalReps: Int,
     val errors: List<ErrorCountDto>,
+    val repsWithErrors: Int = 0,
 )
 
 /**
@@ -45,14 +46,15 @@ class FeatureRepository @Inject constructor(
     suspend fun errorDistribution(
         from: LocalDate,
         to: LocalDate,
+        exerciseId: String? = null,
     ): ApiResult<ErrorDistribution> =
         when (
             val result = safeApiCall(gson) {
-                analyticsApi.errors(from.toString(), to.toString(), localTzOffsetMinutes())
+                analyticsApi.errors(from.toString(), to.toString(), localTzOffsetMinutes(), exerciseId)
             }
         ) {
             is ApiResult.Success -> ApiResult.Success(
-                ErrorDistribution(result.data.totalReps, result.data.errors),
+                ErrorDistribution(result.data.totalReps, result.data.errors, result.data.repsWithErrors),
             )
             is ApiResult.Failure -> result
             is ApiResult.NetworkError -> result

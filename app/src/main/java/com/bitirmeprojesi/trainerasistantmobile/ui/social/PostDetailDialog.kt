@@ -3,299 +3,219 @@ package com.bitirmeprojesi.trainerasistantmobile.ui.social
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.Comment
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.InitialsAvatar
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.Post
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimAvatar
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimAvatarSize
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimFullScreenDialog
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIconButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIconButtonStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimSkeleton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTopBarBack
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 
 /**
- * Gönderi detayı — Twitter/X'teki "tweet'e bas, tüm yanıtları gör" ekranı
- * (Faz S13). Önceden yorumlar `PostCard` içinde aç/kapa küçük bir bölümdü;
- * sahip "Twitter'daki gibi tüm yorumları görebileyim, yoruma yorum da olsun"
- * istedi. Tam ekran diyalog (mevcut `MotivationComposerScreen`/
- * `RepReplayDialog` desenindeki gibi — ayrı bir nav hedefi değil, ViewModel
- * durumuyla açılıp kapanıyor).
- *
- * ★ TEK SEVİYE YANIT ★ Backend yalnızca yorum -> yanıt derinliğine izin
- * veriyor (migration 008). Bir YANITA "Yanıtla" basmak da o yanıtın ait
- * olduğu ÜST yoruma yanıt yazar — [topLevel] parametresi bunu garanti eder.
+ * Gönderi detayı — Figma `Sosyal / Gönderi detayı` (45:537). Twitter'ın tweet
+ * sayfası gibi: kart + tüm yorumlar + yoruma yanıt (TEK seviye; yanıtın yanıtı
+ * sunucuda 404, bu yüzden yanıt her zaman üst yoruma bağlanıyor).
  */
 @Composable
-fun PostDetailDialog(viewModel: SocialViewModel) {
+fun PostDetailDialog(viewModel: SocialViewModel, photo: @Composable (Post) -> Unit = {}) {
     val post = viewModel.openPostDetail ?: return
+    HacimFullScreenDialog(viewModel::closePostDetail, lightBars = true) {
+        PostDetailContent(
+            post = post,
+            comments = viewModel.detailComments,
+            loading = viewModel.detailCommentsLoading,
+            error = viewModel.detailCommentsError,
+            hasMore = viewModel.detailNextCursor != null,
+            repliesFor = viewModel::repliesFor,
+            loadingReplies = viewModel::isLoadingReplies,
+            replyingTo = viewModel.replyingTo,
+            posting = viewModel.postingDetailComment,
+            loadingClip = viewModel.loadingClip,
+            onBack = viewModel::closePostDetail,
+            onLike = { viewModel.toggleLike(post) },
+            onPlayClip = { viewModel.playClip(post.id) },
+            onLoadMore = { viewModel.loadDetailComments(reset = false) },
+            onToggleReplies = viewModel::toggleReplies,
+            onReply = viewModel::startReplyTo,
+            onCancelReply = viewModel::cancelReply,
+            onSubmit = viewModel::submitDetailComment,
+            photo = { photo(post) },
+        )
+    }
+}
 
-    Dialog(
-        onDismissRequest = viewModel::closePostDetail,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(NabizColors.Background)
-                .statusBarsPadding(),
+@Composable
+internal fun PostDetailContent(
+    post: Post,
+    comments: List<Comment>,
+    loading: Boolean,
+    error: String?,
+    hasMore: Boolean,
+    repliesFor: (String) -> List<Comment>?,
+    loadingReplies: (String) -> Boolean,
+    replyingTo: Comment?,
+    posting: Boolean,
+    loadingClip: Boolean,
+    onBack: () -> Unit,
+    onLike: () -> Unit,
+    onPlayClip: () -> Unit,
+    onLoadMore: () -> Unit,
+    onToggleReplies: (String) -> Unit,
+    onReply: (Comment) -> Unit,
+    onCancelReply: () -> Unit,
+    onSubmit: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    photo: @Composable () -> Unit = {},
+) {
+    val c = HacimTheme.colors
+    Column(modifier.fillMaxSize().background(c.bgCanvas).statusBarsPadding()) {
+        HacimTopBarBack("Gönderi", onBack)
+        LazyColumn(
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(start = HacimSpacing.screen, end = HacimSpacing.screen, top = HacimSpacing.xs, bottom = HacimSpacing.x2xl),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = NabizDimens.ScreenPadding, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "✕",
-                    color = NabizColors.OnDark,
-                    fontSize = 18.sp,
-                    modifier = Modifier.clickable(onClick = viewModel::closePostDetail).padding(end = 12.dp),
-                )
-                Text(
-                    text = "Gönderi",
-                    color = NabizColors.OnDark,
-                    fontFamily = NabizBody,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                )
+            item {
+                PostCard(post, loadingClip, onLike = onLike, onOpen = {}, onPlayClip = onPlayClip, onOpenAuthor = {}, photo = photo)
             }
-
-            Box(modifier = Modifier.weight(1f)) {
-                when {
-                    viewModel.detailCommentsLoading && viewModel.detailComments.isEmpty() -> CircularProgressIndicator(
-                        color = NabizColors.Accent,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.align(Alignment.Center).size(28.dp),
-                    )
-
-                    else -> LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = NabizDimens.ScreenPadding, vertical = 8.dp),
-                    ) {
-                        item {
-                            PostSummaryHeader(post)
-                            Spacer(Modifier.height(16.dp))
+            item { Text("Yorumlar · ${post.commentCount}", style = HacimType.h2, color = c.textPrimary, modifier = Modifier.padding(top = HacimSpacing.sm)) }
+            when {
+                comments.isEmpty() && loading -> items(3) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+                        HacimSkeleton(Modifier.size(44.dp), HacimRadius.md)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+                            HacimSkeleton(Modifier.fillMaxWidth(0.4f).height(12.dp))
+                            HacimSkeleton(Modifier.fillMaxWidth(0.9f).height(12.dp))
                         }
-
-                        if (viewModel.detailComments.isEmpty() && !viewModel.detailCommentsLoading) {
-                            item {
-                                Text(
-                                    text = "Henüz yorum yok. İlk yorumu sen yaz.",
-                                    color = NabizColors.MutedMore,
-                                    fontFamily = NabizBody,
-                                    fontSize = 13.sp,
-                                )
+                    }
+                }
+                comments.isEmpty() -> item {
+                    Text("Henüz yorum yok. İlk yorumu sen yaz.", style = HacimType.bodyM, color = c.textSecondary)
+                }
+                else -> items(comments, key = { it.id }) { comment ->
+                    Column(verticalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+                        CommentRow(comment, HacimAvatarSize.M) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.xs)) {
+                                Text("Yanıtla", style = HacimType.label, color = c.textBrand, modifier = Modifier.clickable { onReply(comment) })
+                                if (comment.replyCount > 0) {
+                                    val open = repliesFor(comment.id) != null
+                                    Text("·", style = HacimType.label, color = c.textBrand)
+                                    Text(
+                                        when {
+                                            loadingReplies(comment.id) -> "Yükleniyor…"
+                                            open -> "Yanıtları gizle"
+                                            else -> "${comment.replyCount} yanıtı göster"
+                                        },
+                                        style = HacimType.label, color = c.textBrand,
+                                        modifier = Modifier.clickable(enabled = !loadingReplies(comment.id)) { onToggleReplies(comment.id) },
+                                    )
+                                }
                             }
                         }
-
-                        items(viewModel.detailComments, key = { it.id }) { comment ->
-                            CommentThread(comment = comment, viewModel = viewModel)
-                            Spacer(Modifier.height(4.dp))
-                        }
-
-                        if (viewModel.detailNextCursor != null) {
-                            item {
-                                Text(
-                                    text = if (viewModel.detailCommentsLoading) "Yükleniyor…" else "Daha fazla yorum",
-                                    color = NabizColors.Muted,
-                                    fontFamily = NabizBody,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(enabled = !viewModel.detailCommentsLoading) {
-                                            viewModel.loadDetailComments(reset = false)
-                                        }
-                                        .padding(vertical = 14.dp),
-                                )
-                            }
+                        repliesFor(comment.id)?.forEach { reply ->
+                            CommentRow(reply, HacimAvatarSize.S, Modifier.padding(start = 56.dp))
                         }
                     }
                 }
             }
-
-            CommentComposer(
-                replyingTo = viewModel.replyingTo,
-                posting = viewModel.postingDetailComment,
-                error = viewModel.detailCommentsError,
-                onCancelReply = viewModel::cancelReply,
-                onSubmit = viewModel::submitDetailComment,
-            )
-        }
-    }
-}
-
-@Composable
-private fun PostSummaryHeader(post: com.bitirmeprojesi.trainerasistantmobile.data.repository.Post) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
-            .background(NabizColors.Card)
-            .padding(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            InitialsAvatar(displayName = post.authorDisplayName, avatarSeed = post.authorAvatarSeed)
-            Spacer(Modifier.width(10.dp))
-            Text(post.authorDisplayName, color = NabizColors.OnDark, fontFamily = NabizBody, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-        }
-        if (post.note.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(post.note, color = NabizColors.OnDark, fontFamily = NabizBody, fontSize = 13.sp)
-        }
-    }
-}
-
-/** Bir üst yorum + (açıksa) altındaki yanıtlar. */
-@Composable
-private fun CommentThread(comment: Comment, viewModel: SocialViewModel) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        CommentRow(comment = comment, topLevel = comment, viewModel = viewModel)
-
-        if (comment.replyCount > 0) {
-            val replies = viewModel.repliesFor(comment.id)
-            Text(
-                text = when {
-                    viewModel.isLoadingReplies(comment.id) -> "…"
-                    replies != null -> "Yanıtları gizle"
-                    else -> "${comment.replyCount} yanıtı göster"
-                },
-                color = NabizColors.Accent,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .padding(start = 44.dp, top = 4.dp)
-                    .clickable(enabled = !viewModel.isLoadingReplies(comment.id)) { viewModel.toggleReplies(comment.id) },
-            )
-            replies?.forEach { reply ->
-                Spacer(Modifier.height(6.dp))
-                CommentRow(comment = reply, topLevel = comment, viewModel = viewModel, indented = true)
+            if (hasMore) item {
+                HacimButton(if (loading) "Yükleniyor…" else "Daha fazla yorum", onLoadMore, Modifier.fillMaxWidth(), style = HacimButtonStyle.Ghost, enabled = !loading)
             }
         }
+        CommentComposer(replyingTo, posting, error, onCancelReply, onSubmit)
     }
 }
 
 @Composable
-private fun CommentRow(comment: Comment, topLevel: Comment, viewModel: SocialViewModel, indented: Boolean = false) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = if (indented) 34.dp else 0.dp, top = 10.dp),
-    ) {
-        InitialsAvatar(displayName = comment.authorDisplayName, avatarSeed = comment.authorAvatarSeed, size = 28.dp)
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(comment.authorDisplayName, color = NabizColors.OnDark, fontFamily = NabizBody, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                Spacer(Modifier.width(6.dp))
-                Text(formatRelative(comment.createdAtEpochMs), color = NabizColors.Muted, fontFamily = NabizBody, fontSize = 10.sp)
+private fun CommentRow(comment: Comment, size: HacimAvatarSize, modifier: Modifier = Modifier, footer: @Composable () -> Unit = {}) {
+    val c = HacimTheme.colors
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+        HacimAvatar(initialsOf(comment.authorDisplayName), size = size)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(HacimSpacing.xs)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                Text(comment.authorDisplayName, style = HacimType.bodyMStrong, color = c.textPrimary)
+                Text(timeAgo(comment.createdAtEpochMs), style = HacimType.caption, color = c.textSecondary)
             }
-            Text(comment.body, color = NabizColors.OnDark, fontFamily = NabizBody, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-            Text(
-                text = "Yanıtla",
-                color = NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp,
-                modifier = Modifier
-                    .padding(top = 4.dp)
-                    .clickable { viewModel.startReplyTo(topLevel) },
-            )
+            Text(comment.body, style = HacimType.bodyM, color = c.textPrimary)
+            footer()
         }
     }
 }
 
+/** Alt yorum çubuğu: yanıt hedefi (varsa) + alan + gönder. */
 @Composable
-private fun CommentComposer(
-    replyingTo: Comment?,
-    posting: Boolean,
-    error: String?,
-    onCancelReply: () -> Unit,
-    onSubmit: (String) -> Unit,
-) {
+private fun CommentComposer(replyingTo: Comment?, posting: Boolean, error: String?, onCancelReply: () -> Unit, onSubmit: (String) -> Unit) {
+    val c = HacimTheme.colors
     var draft by remember { mutableStateOf("") }
-
     Column(
-        modifier = Modifier
+        Modifier
             .fillMaxWidth()
-            .background(NabizColors.Card)
-            .padding(horizontal = NabizDimens.ScreenPadding, vertical = 10.dp),
+            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .background(c.bgSurface)
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = HacimSpacing.screen, vertical = HacimSpacing.md),
     ) {
-        if (replyingTo != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                Text(
-                    text = "${replyingTo.authorDisplayName}'e yanıt yazıyorsun",
-                    color = NabizColors.Muted,
-                    fontFamily = NabizBody,
-                    fontSize = 11.sp,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = "✕",
-                    color = NabizColors.Muted,
-                    fontSize = 12.sp,
-                    modifier = Modifier.clickable(onClick = onCancelReply),
+        if (error != null) Text(error, style = HacimType.caption, color = c.textError, modifier = Modifier.padding(bottom = HacimSpacing.xs))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+            Column(Modifier.weight(1f)) {
+                if (replyingTo != null) {
+                    Text(
+                        "${replyingTo.authorDisplayName}’ya yanıt · vazgeç",
+                        style = HacimType.label, color = c.textBrand,
+                        modifier = Modifier.clickable(onClick = onCancelReply),
+                    )
+                }
+                BasicTextField(
+                    draft, { draft = it },
+                    textStyle = HacimType.bodyM.copy(color = c.textPrimary),
+                    cursorBrush = SolidColor(c.textBrand),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = HacimSpacing.xs),
+                    decorationBox = { inner ->
+                        if (draft.isEmpty()) Text(if (replyingTo != null) "Yanıtını yaz…" else "Yorum yaz…", style = HacimType.bodyM, color = c.textDisabled)
+                        inner()
+                    },
                 )
             }
-        }
-        if (error != null) {
-            Text(error, color = NabizColors.Error, fontFamily = NabizBody, fontSize = 11.sp, modifier = Modifier.padding(bottom = 6.dp))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextField(
-                value = draft,
-                onValueChange = { draft = it },
-                placeholder = { Text(if (replyingTo != null) "Yanıt yaz…" else "Yorum yaz…", fontSize = 12.sp) },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = NabizColors.Background,
-                    unfocusedContainerColor = NabizColors.Background,
-                    focusedTextColor = NabizColors.OnDark,
-                    unfocusedTextColor = NabizColors.OnDark,
-                    cursorColor = NabizColors.Accent,
-                    focusedIndicatorColor = NabizColors.Accent,
-                    unfocusedIndicatorColor = NabizColors.IconInactive,
-                ),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = if (posting) "…" else "Gönder",
-                color = if (draft.isBlank() || posting) NabizColors.IconInactive else NabizColors.Accent,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                modifier = Modifier.clickable(enabled = draft.isNotBlank() && !posting) {
-                    onSubmit(draft)
-                    draft = ""
-                },
+            HacimIconButton(
+                HacimIcons.Send, "Gönder",
+                { if (draft.isNotBlank() && !posting) { onSubmit(draft.trim()); draft = "" } },
+                size = 48.dp, style = HacimIconButtonStyle.Brand,
             )
         }
     }

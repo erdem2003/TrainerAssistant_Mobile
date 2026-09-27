@@ -19,6 +19,8 @@ data class ErrorCountDto(
 
 data class ErrorDistributionDto(
     @SerializedName("total_reps") val totalReps: Int,
+    /** En az bir hatası olan tekrar — eski sunucu göndermezse 0. */
+    @SerializedName("reps_with_errors") val repsWithErrors: Int = 0,
     @SerializedName("errors") val errors: List<ErrorCountDto>,
 )
 

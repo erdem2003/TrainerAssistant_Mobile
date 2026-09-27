@@ -187,6 +187,7 @@ class SocialViewModel @Inject constructor(
     }
 
     private fun loadSocialGraph() {
+        if (notifications.isEmpty()) loadNotifications()
         viewModelScope.launch {
             when (val result = repository.friends()) {
                 is ApiResult.Success -> friends = result.data
@@ -254,6 +255,17 @@ class SocialViewModel @Inject constructor(
      * anında yansıyor (relationshipStatus güncellenir, buton "İstek
      * gönderildi"ye döner) — `loadSocialGraph()`'ın tamamlanmasını beklemeye
      * gerek yok, (b) hata `error` banner'ında görünür oluyor. */
+    /** Son başarısız isteğin hedefi — arama ekranındaki "Tekrar dene" bunu yeniden gönderir. */
+    var lastFailedRequestTo by mutableStateOf<String?>(null)
+        private set
+
+    fun retryFailedRequest() {
+        val target = lastFailedRequestTo ?: return
+        error = null
+        lastFailedRequestTo = null
+        sendFriendRequest(target)
+    }
+
     fun sendFriendRequest(targetUserId: String) {
         if (targetUserId in sendingRequestTo) return
         sendingRequestTo = sendingRequestTo + targetUserId
@@ -264,16 +276,18 @@ class SocialViewModel @Inject constructor(
                     searchResults = searchResults.map {
                         if (it.userId == targetUserId) it.copy(relationshipStatus = newStatus) else it
                     }
+                    openedProfile = openedProfile?.let { if (it.userId == targetUserId) it.copy(relationshipStatus = newStatus) else it }
                     loadSocialGraph()
                 }
-                is ApiResult.Failure -> error = result.message
-                is ApiResult.NetworkError -> error = NETWORK_MESSAGE
+                is ApiResult.Failure -> { error = result.message; lastFailedRequestTo = targetUserId }
+                is ApiResult.NetworkError -> { error = NETWORK_MESSAGE; lastFailedRequestTo = targetUserId }
             }
             sendingRequestTo = sendingRequestTo - targetUserId
         }
     }
 
     fun acceptRequest(requesterId: String) {
+        openedProfile = openedProfile?.let { if (it.userId == requesterId) it.copy(relationshipStatus = "FRIENDS") else it }
         viewModelScope.launch {
             repository.acceptFriendRequest(requesterId)
             loadSocialGraph()
@@ -281,6 +295,7 @@ class SocialViewModel @Inject constructor(
     }
 
     fun rejectRequest(requesterId: String) {
+        openedProfile = openedProfile?.let { if (it.userId == requesterId) it.copy(relationshipStatus = "NONE") else it }
         viewModelScope.launch {
             repository.rejectFriendRequest(requesterId)
             loadSocialGraph()
@@ -288,10 +303,34 @@ class SocialViewModel @Inject constructor(
     }
 
     fun removeFriend(friendId: String) {
+        openedProfile = openedProfile?.let { if (it.userId == friendId) it.copy(relationshipStatus = "NONE") else it }
         viewModelScope.launch {
             repository.removeFriend(friendId)
             loadSocialGraph()
         }
+    }
+
+    /** Açık kullanıcı profili (Figma 46:1456). `null` = kapalı. */
+    var openedProfile by mutableStateOf<SocialProfileSummary?>(null)
+        private set
+
+    fun openProfile(userId: String) {
+        val known = friends.firstOrNull { it.userId == userId }?.let { SocialProfileSummary(it.userId, it.username, it.displayName, it.avatarSeed, "FRIENDS") }
+            ?: searchResults.firstOrNull { it.userId == userId }
+            ?: incomingRequests.firstOrNull { it.userId == userId }?.let { SocialProfileSummary(it.userId, it.username, it.displayName, it.avatarSeed, "PENDING_INCOMING") }
+            ?: feed.firstOrNull { it.authorUserId == userId }?.let { SocialProfileSummary(it.authorUserId, it.authorUsername, it.authorDisplayName, it.authorAvatarSeed) }
+        openedProfile = known ?: SocialProfileSummary(userId, "", "", userId)
+        if (leaderboard.isEmpty()) loadLeaderboard()
+        viewModelScope.launch {
+            val result = repository.profile(userId)
+            if (result is ApiResult.Success && openedProfile?.userId == userId) {
+                openedProfile = result.data.let { fresh -> if (fresh.relationshipStatus == null) fresh.copy(relationshipStatus = known?.relationshipStatus) else fresh }
+            }
+        }
+    }
+
+    fun closeProfile() {
+        openedProfile = null
     }
 
     fun dismissError() {
@@ -599,7 +638,28 @@ class SocialViewModel @Inject constructor(
     /** Bildirimler bölümü açıldığında çağrılır. Sunucudaki `read_at`
      * ANINDA yazılır; yerel liste de aynı anda güncellenir ki kullanıcı
      * "okundu" durumunun sunucudan geri gelmesini beklemesin. */
+    /** Bu ziyarette okunmamış olarak görülen bildirimler — "Yeni" başlığı altında kalır. */
+    var freshNotificationIds by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    /** Bildirimler bölümü açıldı: liste yoksa önce yükle, SONRA okundu işaretle. */
+    fun openNotifications() {
+        viewModelScope.launch {
+            if (notifications.isEmpty()) {
+                notificationsLoading = true
+                when (val result = repository.notifications()) {
+                    is ApiResult.Success -> { notifications.clear(); notifications.addAll(result.data.items) }
+                    is ApiResult.Failure -> notificationsError = result.message
+                    is ApiResult.NetworkError -> notificationsError = NETWORK_MESSAGE
+                }
+                notificationsLoading = false
+            }
+            markAllNotificationsRead()
+        }
+    }
+
     fun markAllNotificationsRead() {
+        freshNotificationIds = notifications.filter { !it.read }.map { it.id }.toSet()
         if (notifications.none { !it.read }) return
         for (i in notifications.indices) {
             if (!notifications[i].read) notifications[i] = notifications[i].copy(read = true)

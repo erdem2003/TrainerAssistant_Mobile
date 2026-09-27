@@ -3,45 +3,48 @@ package com.bitirmeprojesi.trainerasistantmobile.ui.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.bitirmeprojesi.trainerasistantmobile.R
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.Conversation
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.BackButton
-import com.bitirmeprojesi.trainerasistantmobile.ui.components.InitialsAvatar
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimAvatar
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimEmptyState
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimSkeleton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimSystemBars
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTopBarBack
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /**
- * Konuşma listesi (ADR 0014, Faz S6).
- *
- * Sosyal sekmesinden farklı bir ekran — arkadaş listesi/feed/skor tablosunun
- * bulunduğu sekmeden bilinçli AYRI, çünkü sohbet kendi gezinme derinliğine
- * sahip (liste → tek sohbet), diğer üçü tek ekranda kalıyor.
+ * Konuşma listesi (ADR 0014, Faz S6) — Figma `Mesajlar / Liste` (48:2) ve boş (48:58).
+ * Sohbet kendi gezinme derinliğine sahip (liste → tek sohbet), Sosyal sekmesinden ayrı.
  */
 @Composable
 fun ConversationListScreen(
@@ -50,113 +53,81 @@ fun ConversationListScreen(
     modifier: Modifier = Modifier,
     viewModel: ConversationListViewModel = hiltViewModel(),
 ) {
-    Column(modifier = modifier.fillMaxSize().background(NabizColors.Background)) {
-        Column(modifier = Modifier.padding(horizontal = NabizDimens.ScreenPadding, vertical = 28.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BackButton(onClick = onBack)
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = "Sohbetler",
-                color = NabizColors.OnDark,
-                fontFamily = NabizDisplay,
-                fontWeight = FontWeight.Black,
-                fontSize = 26.sp,
-            )
-        }
+    ConversationListContent(
+        viewModel.conversations, viewModel.loading, viewModel.error,
+        onOpen = { onOpenConversation(it.id, it.peerUserId, it.peerDisplayName, it.peerAvatarSeed) },
+        onBack = onBack, onRetry = viewModel::refresh, modifier = modifier,
+    )
+}
 
+@Composable
+internal fun ConversationListContent(
+    conversations: List<Conversation>,
+    loading: Boolean,
+    error: String?,
+    onOpen: (Conversation) -> Unit,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    today: LocalDate = LocalDate.now(),
+) {
+    HacimSystemBars(lightBars = true)
+    Column(modifier.fillMaxSize().background(HacimTheme.colors.bgCanvas).statusBarsPadding()) {
+        HacimTopBarBack("Mesajlar", onBack)
         when {
-            viewModel.loading && viewModel.conversations.isEmpty() -> Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(color = NabizColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(32.dp))
-            }
-
-            viewModel.error != null && viewModel.conversations.isEmpty() -> Box(
-                modifier = Modifier.fillMaxSize().padding(horizontal = NabizDimens.ScreenPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(viewModel.error.orEmpty(), color = NabizColors.Muted, fontFamily = NabizBody, fontSize = 13.sp)
-            }
-
-            viewModel.conversations.isEmpty() -> Box(
-                modifier = Modifier.fillMaxSize().padding(horizontal = NabizDimens.ScreenPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Henüz sohbetin yok. Sosyal sekmesinden bir arkadaşına mesaj göndererek başlayabilirsin.",
-                    color = NabizColors.MutedMore,
-                    fontFamily = NabizBody,
-                    fontSize = 13.sp,
-                )
-            }
-
+            conversations.isEmpty() && loading -> Column(
+                Modifier.padding(horizontal = HacimSpacing.screen),
+                verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+            ) { repeat(4) { HacimSkeleton(Modifier.fillMaxWidth().height(68.dp), HacimRadius.xl) } }
+            conversations.isEmpty() && error != null -> HacimEmptyState(
+                R.drawable.ill3d_cloud_off, "Mesajlar alınamadı.", "Bağlantını kontrol edip tekrar dene.",
+                Modifier.padding(top = 120.dp), actionLabel = "Tekrar dene", onAction = onRetry,
+            )
+            // "Arkadaş bul" Sosyal'e döner — arkadaş listesi ve arama orada.
+            conversations.isEmpty() -> HacimEmptyState(
+                R.drawable.ill3d_bubble, "Henüz mesaj yok.", "Bir arkadaşının profilinden sohbet başlat.",
+                Modifier.padding(top = 200.dp), actionLabel = "Arkadaş bul", onAction = onBack,
+            )
             else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = NabizDimens.ScreenPadding, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = HacimSpacing.screen, end = HacimSpacing.screen, top = HacimSpacing.xs, bottom = HacimSpacing.x3xl),
+                verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
             ) {
-                items(viewModel.conversations, key = { it.id }) { conversation ->
-                    ConversationRow(
-                        conversation = conversation,
-                        onClick = {
-                            onOpenConversation(
-                                conversation.id,
-                                conversation.peerUserId,
-                                conversation.peerDisplayName,
-                                conversation.peerAvatarSeed,
-                            )
-                        },
-                    )
-                }
+                items(conversations, key = { it.id }) { ConversationRow(it, today) { onOpen(it) } }
             }
         }
     }
 }
 
+/** Figma `ConversationRow`. */
 @Composable
-private fun ConversationRow(conversation: Conversation, onClick: () -> Unit) {
+private fun ConversationRow(conversation: Conversation, today: LocalDate, onClick: () -> Unit) {
+    val c = HacimTheme.colors
     Row(
-        modifier = Modifier
+        Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(NabizDimens.CardRadius))
-            .background(NabizColors.Card)
-            .clickable(onClick = onClick)
-            .padding(12.dp),
+            .clip(RoundedCornerShape(HacimRadius.xl))
+            .background(c.bgSurface)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = HacimSpacing.lg, vertical = HacimSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        InitialsAvatar(displayName = conversation.peerDisplayName, avatarSeed = conversation.peerAvatarSeed)
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        HacimAvatar(initialsOf(conversation.peerDisplayName))
+        Column(Modifier.weight(1f)) {
+            Text(conversation.peerDisplayName, style = HacimType.bodyMStrong, color = c.textPrimary, maxLines = 2)
             Text(
-                text = conversation.peerDisplayName,
-                color = NabizColors.OnDark,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-            )
-            Text(
-                text = previewText(conversation),
-                color = NabizColors.Muted,
-                fontFamily = NabizBody,
-                fontSize = 12.sp,
-                maxLines = 1,
+                previewText(conversation),
+                style = HacimType.caption,
+                color = if (conversation.unreadCount > 0) c.textPrimary else c.textSecondary,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }
-        if (conversation.unreadCount > 0) {
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(NabizColors.Accent)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            ) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(HacimSpacing.xs)) {
+            conversation.lastMessageAtEpochMs?.let { Text(timeLabel(it, today), style = HacimType.caption, color = c.textSecondary) }
+            if (conversation.unreadCount > 0) {
                 Text(
-                    text = conversation.unreadCount.toString(),
-                    color = NabizColors.Background,
-                    fontFamily = NabizBody,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    "${conversation.unreadCount}", style = HacimType.label, color = c.textOnBrand,
+                    modifier = Modifier.clip(CircleShape).background(c.bgBrand).padding(horizontal = 7.dp, vertical = 1.dp),
                 )
             }
         }
@@ -168,4 +139,17 @@ private fun previewText(conversation: Conversation): String = when {
     conversation.lastMessage == null -> "Henüz mesaj yok"
     conversation.lastMessageFromMe -> "Sen: ${conversation.lastMessage}"
     else -> conversation.lastMessage
+}
+
+/** Bugün "14:20", dün "Dün", bu hafta "Pzt", daha önce "12 Eyl". */
+private fun timeLabel(epochMs: Long, today: LocalDate): String {
+    val at = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
+    val days = ChronoUnit.DAYS.between(at.toLocalDate(), today)
+    val tr = Locale("tr")
+    return when {
+        days <= 0 -> at.format(DateTimeFormatter.ofPattern("HH:mm", tr))
+        days == 1L -> "Dün"
+        days < 7 -> at.format(DateTimeFormatter.ofPattern("EEE", tr)).replaceFirstChar { it.titlecase(tr) }
+        else -> at.format(DateTimeFormatter.ofPattern("d MMM", tr))
+    }
 }

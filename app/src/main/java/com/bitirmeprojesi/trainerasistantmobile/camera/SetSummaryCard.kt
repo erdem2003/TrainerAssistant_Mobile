@@ -3,34 +3,38 @@ package com.bitirmeprojesi.trainerasistantmobile.camera
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import com.bitirmeprojesi.trainerasistant.core.health.ExerciseEnergy
 import com.bitirmeprojesi.trainerasistant.core.health.HealthMetrics
 import com.bitirmeprojesi.trainerasistant.core.pose.FormError
 import com.bitirmeprojesi.trainerasistant.core.workout.CompletedSet
 import com.bitirmeprojesi.trainerasistantmobile.R
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBadge
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonSize
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTone
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -50,20 +54,20 @@ internal fun formatOneDecimal(value: Float): String =
  * Hata YOKSA bunu acikca soyluyoruz — "hata yok" bilgisi, hata listesi kadar
  * degerli ve kullaniciya dogru yaptigini soylemeyen bir koc eksik kocluk yapar.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SetSummaryCard(
     set: CompletedSet,
-    /** Kalori tahmini icin — profil kilosu. `null` ise kalori GOSTERILMEZ. */
-    weightKg: Float?,
-    /** MET secimi egzersize gore degisiyor (bkz. `ExerciseEnergy`). */
-    exerciseId: String,
+    /** Kalori tahmini icin — profil kilosu. Karttan kalktı; imza çağıranlar için korunuyor. */
+    @Suppress("UNUSED_PARAMETER") weightKg: Float?,
+    /** MET secimi egzersize gore degisiyor. Karttan kalktı; imza korunuyor. */
+    @Suppress("UNUSED_PARAMETER") exerciseId: String,
     modifier: Modifier = Modifier,
     /**
      * Bu setin oynatilabilir tekrarlari — `repIndex` kumesi.
      *
-     * Nokta ancak klibi VARSA tiklanabilir. Butun hatali noktalari tiklanabilir
-     * gostermek, tamponun kacirdigi bir tekrarda bos bir pencere acardi; tiklanan
-     * seyin bir sey yapmamasi, tiklanamaz olmasindan kotu.
+     * Parça ancak klibi VARSA tiklanabilir: tamponun kaçırdığı bir tekrarda boş
+     * pencere açmak, tıklanan şeyin bir şey yapmamasından kötü.
      */
     replayableReps: Set<Int> = emptySet(),
     onReplayRep: (Int) -> Unit = {},
@@ -71,287 +75,71 @@ fun SetSummaryCard(
     canCompare: Boolean = false,
     onCompare: () -> Unit = {},
 ) {
+    // Figma `Sonrası / Set özeti` (40:181): beyaz kart, üç sayı, tekrar şeridi, hata satırları.
+    val c = HacimTheme.colors
+    val clean = set.repCount - set.repsWithErrors
+    val cleanPct = if (set.repCount > 0) (clean * 100f / set.repCount).roundToInt() else 0
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(34.dp))
-            .background(NabizColors.Card)
-            .padding(horizontal = 24.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(HacimRadius.x3xl)).background(c.bgSurface).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = stringResource(R.string.set_summary_title, set.index),
-            color = Color.White,
-            fontFamily = NabizDisplay,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-        )
-
-        // Iki sayi yan yana, esit genislikte — tasarimdaki hali.
-        Row(modifier = Modifier.fillMaxWidth()) {
-            SummaryStat(
-                value = set.repCount.toString(),
-                caption = stringResource(R.string.set_summary_reps),
-                modifier = Modifier.weight(1f),
-            )
-            SummaryStat(
-                value = "${set.durationSeconds.roundToInt()} sn",
-                caption = stringResource(R.string.set_summary_duration_label),
-                modifier = Modifier.weight(1f),
-            )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Set ${set.index} tamam", style = HacimType.h2, color = c.textPrimary, modifier = Modifier.weight(1f))
+            HacimBadge("%$cleanPct temiz", if (set.repsWithErrors == 0) HacimTone.Success else HacimTone.Brand)
         }
-
-        // ★ ANTRENMAN ORTASINDA KISA KALIYOR ★
-        // Kalori ve tempo tek satirda, yan yana. Ayrintili dokum (set set
-        // hareket araligi, hata dagilimi) antrenman BITTIGINDE acilan ozet
-        // ekraninda — kullanici set arasinda uzun bir kart okumamali.
-        QuickMetrics(set = set, weightKg = weightKg, exerciseId = exerciseId)
-
-        RepDots(set, replayableReps = replayableReps, onReplayRep = onReplayRep)
-
-        val errors = set.errorCounts()
-        if (errors.isEmpty()) {
-            Text(
-                text = stringResource(R.string.set_summary_clean),
-                color = NabizColors.Accent,
-                fontFamily = NabizBody,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-            )
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                errors.entries.sortedBy { it.key.priority }.forEach { (error, count) ->
-                    ErrorRow(labelRes = formErrorLabel(error), count = count)
-                }
-            }
-            if (canCompare) {
-                Text(
-                    text = "Temiz tekrarla karşılaştır",
-                    color = NabizColors.Accent,
-                    fontFamily = NabizBody,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onCompare)
-                        .padding(vertical = 4.dp),
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm)) {
+            Tile("${set.repCount}", "tekrar", c.bgBrand, c.textOnBrand, Modifier.weight(1f))
+            Tile("$clean", "temiz", c.bgBrandSubtle, c.textBrand, Modifier.weight(1f))
+            Tile("${set.repsWithErrors}", "hatalı", c.bgRewardSubtle, c.textReward, Modifier.weight(1f))
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            set.reps.forEach { rep ->
+                val replayable = rep.index in replayableReps
+                Box(
+                    Modifier.size(17.dp, 10.dp).clip(RoundedCornerShape(HacimRadius.sm))
+                        .background(if (rep.formErrors.isEmpty()) c.bgBrand else c.bgReward)
+                        .then(if (replayable) Modifier.clickable { onReplayRep(rep.index) } else Modifier),
                 )
             }
         }
-    }
-}
-
-/**
- * Kalori, tempo ve hareket araligi — tek satir.
- *
- * ★ UCU DE ZATEN OLCULEN VERIDEN GELIYOR ★
- * `CompletedRep` her tekrarin suresini, inis/cikis ayrimini ve hareket araligini
- * (`rom`) tasiyor; bunlar bugune kadar kaydediliyor ama HICBIR YERDE
- * gosterilmiyordu. Yarim tekrar yapan kullanici sayiyi aliyor ama kimse ona
- * sig indigini soylemiyordu.
- *
- * ★ KALORI KILO YOKSA HIC CIZILMIYOR ★
- * Varsayilan bir kilo atamak (ornegin 70 kg) tamamen hayali bir sayi uretirdi.
- * Sayiyi gostermemek, yanlis gostermekten iyidir.
- */
-@Composable
-private fun QuickMetrics(
-    set: CompletedSet,
-    weightKg: Float?,
-    exerciseId: String,
-    modifier: Modifier = Modifier,
-) {
-    val kcal = HealthMetrics.estimatedCalories(
-        weightKg = weightKg,
-        activeSeconds = set.durationSeconds,
-        met = ExerciseEnergy.metFor(exerciseId),
-    )
-    val tempo = set.reps.takeIf { it.isNotEmpty() }
-        ?.map { it.durationSeconds }?.average()?.toFloat()
-    val rom = set.reps.takeIf { it.isNotEmpty() }
-        ?.map { it.rom }?.average()?.toFloat()
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        kcal?.let {
-            MiniStat(
-                value = stringResource(R.string.set_summary_calories, it.roundToInt()),
-                caption = stringResource(R.string.workout_summary_calories),
-            )
-        }
-        tempo?.let {
-            MiniStat(
-                value = stringResource(R.string.set_summary_tempo, formatOneDecimal(it)),
-                caption = stringResource(R.string.set_summary_tempo_label),
-            )
-        }
-        rom?.let {
-            MiniStat(
-                value = stringResource(R.string.set_summary_rom, (it * 100).roundToInt()),
-                caption = stringResource(R.string.set_summary_rom_label),
-            )
-        }
-    }
-}
-
-@Composable
-private fun MiniStat(value: String, caption: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            color = NabizColors.Accent,
-            fontFamily = NabizDisplay,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = caption,
-            color = Color.White.copy(alpha = 0.6f),
-            fontFamily = NabizBody,
-            fontSize = 11.sp,
-        )
-    }
-}
-
-@Composable
-private fun SummaryStat(value: String, caption: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = value,
-            color = Color.White,
-            fontFamily = NabizDisplay,
-            fontSize = 38.sp,
-            fontWeight = FontWeight.Black,
-        )
-        Text(
-            text = caption,
-            color = Color.White.copy(alpha = 0.6f),
-            fontFamily = NabizBody,
-            fontSize = 13.sp,
-        )
-    }
-}
-
-/**
- * Tekrar basina bir nokta — setin form haritasi.
- *
- * TASARIMIN ASIL YENILIGI BU. Onceki kart yalnizca "kalca dusmesi x2" diyordu;
- * bu satir HANGI tekrarlarda oldugunu da gosteriyor. Ayni bilgi antrenman
- * detayi ekraninda da var, orada kalici; burada anlik.
- *
- * Cok tekrarli setlerde noktalar sigmayabilir: `FlowRow` alt satira sariyor.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RepDots(
-    set: CompletedSet,
-    replayableReps: Set<Int>,
-    onReplayRep: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        val clean = set.repCount - set.repsWithErrors
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(R.string.set_summary_form),
-                color = Color.White,
-                fontFamily = NabizBody,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = "$clean / ${set.repCount}",
-                color = Color.White.copy(alpha = 0.6f),
-                fontFamily = NabizBody,
-                fontSize = 13.sp,
-            )
-        }
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
-        ) {
-            set.reps.forEach { rep ->
-                val replayable = rep.index in replayableReps
-
-                // ★ OYNATILABILIR NOKTA DAHA BUYUK ★
-                // Tiklanabilirligi renk farkiyla anlatmak yeterli degil: noktalar
-                // zaten renkle "hatali/temiz" diyor ve ucuncu bir renk anlami
-                // bulanıklastirirdi. Boyut farki ayri bir kanal.
-                Box(
-                    modifier = Modifier
-                        .size(if (replayable) 20.dp else 14.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (rep.formErrors.isEmpty()) NabizColors.Accent
-                            else ERROR_RED
-                        )
-                        .then(
-                            if (replayable) {
-                                Modifier.clickable { onReplayRep(rep.index) }
-                            } else {
-                                Modifier
-                            }
-                        ),
-                    contentAlignment = Alignment.Center,
+        val errors = set.errorCounts()
+        if (errors.isEmpty()) {
+            Text(stringResource(R.string.set_summary_clean), style = HacimType.bodyMStrong, color = c.textSuccess)
+        } else {
+            errors.entries.sortedBy { it.key.priority }.forEach { (error, count) ->
+                val reps = set.reps.filter { error in it.formErrors }.map { it.index }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(HacimRadius.lg)).background(c.bgRewardSubtle).padding(horizontal = 14.dp, vertical = HacimSpacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (replayable) {
-                        // Kucuk bir "oynat" ucgeni yerine nokta: 20dp'de ucgen
-                        // okunmuyor ve dolu bir ic daire "buraya dokun" demeye
-                        // yetiyor.
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(Color.White),
-                        )
+                    Icon(HacimIcons.Alert, null, Modifier.size(18.dp), tint = c.textReward)
+                    Column(Modifier.weight(1f)) {
+                        Text(com.bitirmeprojesi.trainerasistantmobile.ui.exercise.formErrorLabel(error.name), style = HacimType.bodyMStrong, color = c.textPrimary)
+                        Text("×$count · tekrar ${reps.joinToString(", ")}", style = HacimType.caption, color = c.textSecondary)
                     }
                 }
             }
         }
-
-        if (replayableReps.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.replay_hint),
-                color = Color.White.copy(alpha = 0.55f),
-                fontFamily = NabizBody,
-                fontSize = 11.sp,
-            )
+        val firstReplayable = set.reps.firstOrNull { it.index in replayableReps }?.index
+        if (firstReplayable != null || canCompare) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (firstReplayable != null) {
+                    HacimButton("Tekrarı oynat", { onReplayRep(firstReplayable) }, Modifier.weight(1f), style = HacimButtonStyle.Secondary, size = HacimButtonSize.M, icon = HacimIcons.Replay)
+                }
+                if (canCompare) {
+                    HacimButton("Temizle karşılaştır", onCompare, Modifier.weight(1f), size = HacimButtonSize.M)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ErrorRow(labelRes: Int, count: Int) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(ERROR_RED.copy(alpha = 0.12f))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = stringResource(labelRes, count),
-            color = ERROR_RED,
-            fontFamily = NabizBody,
-            fontSize = 13.sp,
-        )
+private fun Tile(value: String, label: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(HacimRadius.lg)).background(bg).padding(horizontal = HacimSpacing.lg, vertical = HacimSpacing.md), verticalArrangement = Arrangement.spacedBy(HacimSpacing.x2s)) {
+        Text(value, style = HacimType.numericM, color = fg)
+        Text(label, style = HacimType.caption, color = fg.copy(alpha = 0.8f))
     }
 }
 
@@ -374,5 +162,4 @@ internal fun formErrorLabel(error: FormError): Int = when (error) {
     FormError.NECK_PULL -> R.string.set_error_neck_pull
 }
 
-/** Hata rengi — B1/D2'de kurulan #FF8A80 konvansiyonuyla tutarli. */
-private val ERROR_RED = Color(0xFFFF8A80)
+

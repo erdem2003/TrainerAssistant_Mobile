@@ -41,6 +41,15 @@ data class LogoutRequest(
     @SerializedName("refresh_token") val refreshToken: String,
 )
 
+data class PasswordChangeRequest(
+    @SerializedName("current_password") val currentPassword: String,
+    @SerializedName("new_password") val newPassword: String,
+)
+
+data class AccountDeleteRequest(
+    val password: String,
+)
+
 data class PasswordResetRequest(
     val email: String,
 )

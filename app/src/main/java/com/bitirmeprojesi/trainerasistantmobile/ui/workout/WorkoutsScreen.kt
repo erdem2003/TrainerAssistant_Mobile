@@ -1,64 +1,50 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.workout
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.bitirmeprojesi.trainerasistantmobile.R
+import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.DashboardViewModel
-import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.InfoCard
-import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.ProgressBar
-import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.ScreenHeader
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.EXERCISE_OPTIONS
-import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.ExerciseOption
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizBody
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDimens
-import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizDisplay
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBadge
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTone
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.hacimCard
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
+import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimType
+import kotlin.math.roundToInt
 
 /**
- * Antrenmanlar sekmesi — Nabız (Figma node 75:2).
- *
- * Egzersiz secimi ve antrenman gecmisi burada (bkz. asagidaki eski not, hala
- * gecerli). Kartlar artik FOTOGRAFLI: [ExerciseOption.photoRes] foundation
- * gorevinde eklendi, sinav/mekik icin dolu, squat'ta `null` (CV destegi yok) —
- * squat karti fotografsiz/harf-rozetli fallback ile cizilir, cokmez.
- *
- * NEDEN AYRI BIR "egzersiz secimi" EKRANI YOK:
- * Onceki halde secim ekrani sekmeli kabuğun DISINDA ayri bir rotaydi ve
- * "Antrenman gecmisi" dugmesi kabuğun UZERINE cizildigi icin BES sekmenin
- * hepsinde gorunuyordu. Ikisi de ayni yere ait: bu sekme. Secimi buraya almak
- * ayni listeyi iki ekranda tutma ihtiyacini da ortadan kaldirdi.
- *
- * Egzersiz listesi [EXERCISE_OPTIONS]'tan geliyor — program duzenleyici ve
- * Istatistik de ayni kaynagi okuyor. Listenin neden sunucudan gelmedigi orada
- * yazili.
+ * Antrenman sekmesi — Figma `08 — Antrenman / Sekme`.
+ * Egzersiz seçimi ayrı rota değil, bu sekmenin kendisi (aynı liste iki yerde durmasın).
  */
+data class ExerciseRowUi(val id: String, val title: String, val needsEquipment: Boolean, val setupLine: String, val lastLine: String?)
+
+data class WorkoutsUi(val todayReps: Int, val goalReps: Int, val exercises: List<ExerciseRowUi>)
+
 @Composable
 fun WorkoutsScreen(
     onStart: (String) -> Unit,
@@ -67,189 +53,108 @@ fun WorkoutsScreen(
     modifier: Modifier = Modifier,
     onOpenTemplates: () -> Unit = {},
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(NabizColors.Background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = NabizDimens.ScreenPadding),
-    ) {
-        Spacer(Modifier.height(32.dp))
-        ScreenHeader(
-            title = stringResource(R.string.exercise_picker_title),
-            subtitle = stringResource(R.string.exercise_picker_subtitle),
+    val exercises = EXERCISE_OPTIONS.map { opt ->
+        val last = viewModel.items.filter { it.exerciseId == opt.id }.maxByOrNull { it.startedAt }
+        val equipment = opt.id == WorkoutRecord.BENCH_PRESS || opt.id == WorkoutRecord.DEADLIFT
+        ExerciseRowUi(
+            id = opt.id,
+            title = stringResource(opt.titleRes),
+            needsEquipment = equipment,
+            setupLine = when (opt.id) {
+                WorkoutRecord.BENCH_PRESS -> "Yan görüş · barbell + bench"
+                WorkoutRecord.DEADLIFT -> "Yan görüş · barbell"
+                else -> "Yan görüş · ekipman yok"
+            },
+            lastLine = last?.let {
+                val clean = if (it.totalReps > 0) ((it.totalReps - it.repsWithErrors) * 100f / it.totalReps).roundToInt() else 0
+                "Son: ${it.totalReps} tekrar · %$clean temiz"
+            },
         )
-
-        Spacer(Modifier.height(24.dp))
-        // Hedef, egzersiz secmeden ONCE gosteriliyor: "bugun ne kadar kaldi"
-        // bilgisi, hangi egzersizi ne kadar yapacagina karar verdiren sey.
-        GoalStrip(
-            todayReps = viewModel.todayReps,
-            goalReps = viewModel.dailyGoalReps,
-            progress = viewModel.goalProgress,
-            reached = viewModel.goalReached,
-        )
-
-        Spacer(Modifier.height(20.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            EXERCISE_OPTIONS.forEach { option ->
-                ExerciseCard(option = option, onClick = { onStart(option.id) })
-            }
-        }
-
-        Spacer(Modifier.height(20.dp))
-        EntryRow(
-            title = stringResource(R.string.workouts_templates_title),
-            onClick = onOpenTemplates,
-        )
-
-        Spacer(Modifier.height(12.dp))
-        EntryRow(
-            title = stringResource(R.string.workouts_history),
-            onClick = onOpenHistory,
-        )
-
-        Spacer(Modifier.height(24.dp))
     }
+    WorkoutsContent(WorkoutsUi(viewModel.todayReps, viewModel.dailyGoalReps, exercises), onStart, onOpenHistory, onOpenTemplates, modifier)
 }
 
-/** Bugunku hedef ilerlemesi — Figma "Goal strip". */
 @Composable
-private fun GoalStrip(
-    todayReps: Int,
-    goalReps: Int,
-    progress: Float,
-    reached: Boolean,
+fun WorkoutsContent(
+    ui: WorkoutsUi,
+    onStart: (String) -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenTemplates: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val c = HacimTheme.colors
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(NabizDimens.CardRadius))
-            .background(NabizColors.Card)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+        modifier.fillMaxSize().background(c.bgCanvas).statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(start = HacimSpacing.screen, end = HacimSpacing.screen, bottom = HacimSpacing.x2xl),
+        verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
     ) {
-        Text(
-            text = stringResource(R.string.home_goal_progress_full, todayReps, goalReps),
-            color = if (reached) NabizColors.Accent else NabizColors.OnDark.copy(alpha = 0.9f),
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-        )
-        Spacer(Modifier.height(10.dp))
-        ProgressBar(progress = progress, height = 4.dp)
+        Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = Alignment.CenterStart) {
+            Text("Antrenman", style = HacimType.h1, color = c.textPrimary)
+        }
+        GoalStrip(ui.todayReps, ui.goalReps)
+        Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
+            EntryPill("Geçmiş", HacimIcons.Timer, onOpenHistory, Modifier.weight(1f))
+            EntryPill("Şablonlar", HacimIcons.Calendar, onOpenTemplates, Modifier.weight(1f))
+        }
+        Text("Egzersiz seç", style = HacimType.h3, color = c.textPrimary)
+        ui.exercises.forEach { ExerciseRow(it) { onStart(it.id) } }
     }
 }
 
 @Composable
-private fun ExerciseCard(option: ExerciseOption, onClick: () -> Unit) {
+private fun GoalStrip(today: Int, goal: Int) {
+    val c = HacimTheme.colors
+    val left = (goal - today).coerceAtLeast(0)
+    val filled = if (goal > 0) ((today.toFloat() / goal) * 16).toInt().coerceIn(0, 16) else 0
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(NabizDimens.CardRadiusLarge))
-            .background(NabizColors.Card)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(HacimRadius.xl)).background(c.bgBrandSubtle).padding(HacimSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(if (left > 0) "Bugün $left tekrar kaldı" else "Günün hedefi tamam", style = HacimType.bodyMStrong, color = c.textBrand)
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(16) { i -> Box(Modifier.size(14.dp, 6.dp).clip(RoundedCornerShape(3.dp)).background(c.bgBrand.copy(alpha = if (i < filled) 1f else 0.2f))) }
+            }
+        }
+        Text("$today/$goal", style = HacimType.numericM, color = c.textBrand)
+    }
+}
+
+@Composable
+private fun EntryPill(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = HacimTheme.colors
+    Row(
+        modifier.clip(RoundedCornerShape(HacimRadius.lg)).background(c.bgSurface).clickable(onClick = onClick).padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ExerciseThumb(option)
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(option.titleRes),
-                color = NabizColors.OnDark,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 17.sp,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(option.descriptionRes),
-                color = NabizColors.MutedMore,
-                fontFamily = NabizBody,
-                fontSize = 12.sp,
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(NabizColors.Accent)
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "▶",
-                color = NabizColors.Background,
-                fontFamily = NabizBody,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-            )
-        }
+        Icon(icon, null, Modifier.size(20.dp), tint = c.iconPrimary)
+        Text(label, style = HacimType.bodyMStrong, color = c.textPrimary)
     }
 }
 
-/** Fotografli kucuk resim — [ExerciseOption.photoRes] yoksa (squat) harf rozeti. */
 @Composable
-private fun ExerciseThumb(option: ExerciseOption, modifier: Modifier = Modifier) {
-    val photoRes = option.photoRes
-    if (photoRes != null) {
-        Image(
-            painter = painterResource(photoRes),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(12.dp)),
-        )
-    } else {
-        Box(
-            modifier = modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(NabizColors.OnDark.copy(alpha = 0.08f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(option.titleRes).take(1).uppercase(),
-                color = NabizColors.Accent,
-                fontFamily = NabizDisplay,
-                fontWeight = FontWeight.Black,
-                fontSize = 18.sp,
-            )
-        }
-    }
-}
-
-/**
- * "Hazir program sablonlari" / "Antrenman gecmisi" giris satirlari — Figma
- * "Templates entry" / "History entry": ayni kart, chevron ile.
- */
-@Composable
-private fun EntryRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ExerciseRow(ex: ExerciseRowUi, onClick: () -> Unit) {
+    val c = HacimTheme.colors
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(NabizDimens.CardRadius))
-            .background(NabizColors.Card)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        Modifier.fillMaxWidth().hacimCard(HacimRadius.xl, c.bgSurface).clickable(onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = title,
-            color = NabizColors.OnDark.copy(alpha = 0.9f),
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-        )
-        Text(
-            text = "›",
-            color = NabizColors.MutedMore,
-            fontFamily = NabizBody,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 18.sp,
-        )
+        Box(
+            Modifier.size(52.dp).clip(RoundedCornerShape(HacimRadius.lg)).background(if (ex.needsEquipment) c.bgRewardSubtle else c.bgBrandSubtle),
+            contentAlignment = Alignment.Center,
+        ) { Icon(HacimIcons.Dumbbell, null, Modifier.size(24.dp), tint = if (ex.needsEquipment) c.textReward else c.iconBrand) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                Text(ex.title, style = HacimType.h3, color = c.textPrimary)
+                if (ex.needsEquipment) HacimBadge("Ekipman", HacimTone.Reward)
+            }
+            Text(ex.setupLine, style = HacimType.caption, color = c.textSecondary)
+            Text(ex.lastLine ?: "Henüz yapılmadı", style = HacimType.caption, color = if (ex.lastLine != null) c.textBrand else c.textDisabled)
+        }
+        Icon(HacimIcons.ChevronRight, null, Modifier.size(20.dp), tint = c.iconSecondary)
     }
 }
