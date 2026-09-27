@@ -85,9 +85,16 @@ class AuthRepository @Inject constructor(
      * ID token'ı web istemcisi için imzalanmış bekliyor.
      */
     suspend fun signInWithGoogle(activityContext: Context): ApiResult<Unit> = firebase {
+        val idToken = googleIdToken(activityContext, authorizedOnly = false)
+        auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        tokenStore.markSignedIn()
+    }
+
+    /** Credential Manager ile Google hesabı seçtirip ID token'ını döner. */
+    private suspend fun googleIdToken(activityContext: Context, authorizedOnly: Boolean): String {
         val option = GetGoogleIdOption.Builder()
             .setServerClientId(activityContext.getString(R.string.default_web_client_id))
-            .setFilterByAuthorizedAccounts(false)
+            .setFilterByAuthorizedAccounts(authorizedOnly)
             .setAutoSelectEnabled(false)
             .build()
         val response = CredentialManager.create(activityContext)
@@ -96,10 +103,12 @@ class AuthRepository @Inject constructor(
         if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
             throw FirebaseAuthInvalidCredentialsException("GOOGLE", "")
         }
-        val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-        auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
-        tokenStore.markSignedIn()
+        return GoogleIdTokenCredential.createFrom(credential.data).idToken
     }
+
+    /** Hesap e-posta/şifre ile mi açıldı? Google hesabının şifresi yok. */
+    fun hasPassword(): Boolean =
+        auth.currentUser?.providerData?.any { it.providerId == "password" } == true
 
     suspend fun requestPasswordReset(email: String): ApiResult<Unit> = firebase {
         auth.sendPasswordResetEmail(email.trim()).await()
@@ -134,11 +143,20 @@ class AuthRepository @Inject constructor(
      * oturum kapanır. Önce Firebase kullanıcısı silinseydi sunucu artık token'ı
      * doğrulayamaz ve veri geride kalırdı.
      */
-    suspend fun deleteAccount(password: String): ApiResult<Unit> {
+    /**
+     * Kalıcı işlem: önce YENİDEN kimlik doğrulama (Firebase'in "yakın zamanda giriş"
+     * kuralı). Şifreli hesap şifreyle, Google hesabı Google hesap seçimiyle doğrular —
+     * Google kullanıcısının şifresi olmadığı için şifre istemek silmeyi imkânsız kılıyordu.
+     */
+    suspend fun deleteAccount(password: String, activityContext: Context): ApiResult<Unit> {
         val user = auth.currentUser ?: return ApiResult.Failure("INVALID_TOKEN", "Oturum yok", 401)
         val reauth = firebase {
-            val isPasswordAccount = user.providerData.any { it.providerId == "password" }
-            if (isPasswordAccount) user.reauthenticate(EmailAuthProvider.getCredential(user.email.orEmpty(), password)).await()
+            if (hasPassword()) {
+                user.reauthenticate(EmailAuthProvider.getCredential(user.email.orEmpty(), password)).await()
+            } else if (user.providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }) {
+                val idToken = googleIdToken(activityContext, authorizedOnly = true)
+                user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await()
+            }
         }
         if (reauth !is ApiResult.Success) return reauth
         val result = safeApiCall(gson) { api.deleteAccount() }

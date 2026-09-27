@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -213,7 +214,11 @@ fun SettingsScreen(
                 }
             }
             if (deleteDialog) {
-                DeleteAccountDialog(account.deleting, account.deleteError, onConfirm = account::deleteAccount, onDismiss = { deleteDialog = false })
+                DeleteAccountDialog(
+                    account.deleting, account.deleteError,
+                    onConfirm = { account.deleteAccount(it, context) }, onDismiss = { deleteDialog = false },
+                    requiresPassword = account.hasPassword,
+                )
             }
             if (logoutDialog) {
                 HacimConfirmDialog(
@@ -318,7 +323,7 @@ internal fun ProfileContent(
             Text("Akışta gönderin yok. Sosyal sekmesinden paylaşabilirsin.", style = HacimType.bodyM, color = c.textSecondary)
         }
         ui.posts.forEach { p -> PostCard(p, false, onLike = {}, onOpen = {}, onPlayClip = {}, onOpenAuthor = {}) }
-        Spacer(Modifier.height(HacimSpacing.x3xl))
+        Spacer(Modifier.navigationBarsPadding().height(HacimSpacing.x3xl))
     }
 }
 
@@ -446,7 +451,7 @@ internal fun SettingsContent(
                 HacimListItem("Hesabı sil", subtitle = "Tüm verilerin kalıcı olarak silinir", leadingIcon = HacimIcons.Trash, onClick = onDelete, destructive = true)
             }
             HacimButton("Çıkış yap", onLogout, Modifier.fillMaxWidth(), style = HacimButtonStyle.Secondary, icon = HacimIcons.Logout)
-            Spacer(Modifier.height(HacimSpacing.x3xl))
+            Spacer(Modifier.navigationBarsPadding().height(HacimSpacing.x3xl))
         }
     }
 }
@@ -472,9 +477,18 @@ private fun PasswordSheet(account: AccountViewModel, onDismiss: () -> Unit) {
     }
 }
 
-/** Figma `Ayarlar / Hesabı sil` (50:678) — sunucu parola doğrulaması istediği için parola alanı var. */
+/**
+ * Figma `Ayarlar / Hesabı sil` (50:678). Silmeden önce yeniden kimlik doğrulama:
+ * şifreli hesapta şifre alanı, Google hesabında Google onayı ([requiresPassword]).
+ */
 @Composable
-internal fun DeleteAccountDialog(deleting: Boolean, error: String?, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun DeleteAccountDialog(
+    deleting: Boolean,
+    error: String?,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    requiresPassword: Boolean = true,
+) {
     val c = HacimTheme.colors
     var password by remember { mutableStateOf("") }
     Dialog(onDismissRequest = { if (!deleting) onDismiss() }) {
@@ -484,8 +498,17 @@ internal fun DeleteAccountDialog(deleting: Boolean, error: String?, onConfirm: (
         ) {
             Text("Hesabın silinsin mi?", style = HacimType.h2, color = c.textPrimary)
             Text("Antrenmanların, gönderilerin ve mesajların kalıcı olarak silinir. Bu işlem geri alınamaz.", style = HacimType.bodyM, color = c.textSecondary)
-            HacimTextField(password, { password = it }, "Şifren", leadingIcon = HacimIcons.Lock, isPassword = true, helper = error, isError = error != null)
-            HacimButton("Hesabı kalıcı olarak sil", { onConfirm(password) }, Modifier.fillMaxWidth(), style = HacimButtonStyle.Reward, enabled = password.isNotEmpty(), loading = deleting)
+            if (requiresPassword) {
+                HacimTextField(password, { password = it }, "Şifren", leadingIcon = HacimIcons.Lock, isPassword = true, helper = error, isError = error != null)
+                HacimButton("Hesabı kalıcı olarak sil", { onConfirm(password) }, Modifier.fillMaxWidth(), style = HacimButtonStyle.Reward, enabled = password.isNotEmpty(), loading = deleting)
+            } else {
+                Text("Onay için Google hesabını seçmen istenecek.", style = HacimType.caption, color = c.textSecondary)
+                if (error != null) Text(error, style = HacimType.caption, color = c.textError)
+                HacimButton(
+                    "Google ile onayla ve sil", { onConfirm("") }, Modifier.fillMaxWidth(), style = HacimButtonStyle.Reward,
+                    loading = deleting, leadingImage = painterResource(R.drawable.ic_google_g),
+                )
+            }
             HacimButton("Vazgeç", onDismiss, Modifier.fillMaxWidth(), style = HacimButtonStyle.Ghost, enabled = !deleting)
         }
     }

@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.settings
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -145,15 +146,22 @@ class AccountViewModel @Inject constructor(
         passwordError = null
     }
 
+    /** Şifresiz (Google) hesapta silme penceresi şifre yerine Google onayı ister. */
+    val hasPassword: Boolean get() = auth.hasPassword()
+
     /** Başarılıysa token'lar silinir; gezinme oturum kapandığı için karşılamaya döner. */
-    fun deleteAccount(password: String) {
+    fun deleteAccount(password: String, activityContext: Context) {
         if (deleting) return
         deleting = true
         deleteError = null
         viewModelScope.launch {
-            when (val result = auth.deleteAccount(password)) {
+            when (val result = auth.deleteAccount(password, activityContext)) {
                 is ApiResult.Success -> Unit
-                is ApiResult.Failure -> deleteError = if (result.httpStatus == 401) "Şifre hatalı." else result.message
+                is ApiResult.Failure -> deleteError = when {
+                    result.code == "CANCELLED" -> null
+                    result.httpStatus == 401 -> if (hasPassword) "Şifre hatalı." else "Google hesabı doğrulanamadı."
+                    else -> result.message
+                }
                 is ApiResult.NetworkError -> deleteError = "Bağlantı kurulamadı."
             }
             deleting = false
