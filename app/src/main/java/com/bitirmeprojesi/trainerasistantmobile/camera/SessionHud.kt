@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.camera
 
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +25,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,37 +72,49 @@ fun SessionHud(
     bottomInset: Dp = CUE_BOTTOM_INSET,
 ) {
     val rest = state.rest
+    // Yatay: yükseklik ~360dp. Dikey düzen (sayaç 150sp + alttan 108dp uyarı) üst
+    // üste biniyordu; sayaç küçülüp sola, uyarı sağ yarıya geçiyor. Telefonu yan
+    // koymak şınavda tüm vücudu kadraja sığdırmayı kolaylaştırıyor, bu yüzden
+    // kilitlemek yerine destekleniyor.
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     Box(modifier.fillMaxSize()) {
         if (state.phase == SessionPhase.COUNTING && rest != null) {
             RestOverlay(
                 remainingSeconds = rest.remainingSeconds,
                 isComplete = rest.isComplete,
                 nextSetIndex = state.setIndex,
+                landscape = landscape,
             )
             return@Box
         }
         Scrims()
-        Column(Modifier.padding(start = HacimSpacing.screen, end = HacimSpacing.screen, top = COUNTER_TOP)) {
+        Column(Modifier.padding(start = HacimSpacing.screen, end = HacimSpacing.screen, top = if (landscape) COUNTER_TOP_LANDSCAPE else COUNTER_TOP)) {
             when (state.phase) {
                 SessionPhase.SETUP -> {
-                    Counter(0, dim = true)
+                    Counter(0, dim = true, landscape)
                     Text("Sayım, kurulum doğrulanınca başlar.", style = HacimType.bodyL, color = HacimTheme.colors.sessionText.copy(alpha = 0.7f))
                 }
                 SessionPhase.CALIBRATING -> {
-                    Counter(state.calibrationProgress?.completedReps ?: 0, dim = true)
+                    Counter(state.calibrationProgress?.completedReps ?: 0, dim = true, landscape)
                     Text(
                         stringResource(R.string.calibration_progress, state.calibrationProgress?.completedReps ?: 0, state.calibrationProgress?.targetReps ?: 0),
                         style = HacimType.bodyL, color = HacimTheme.colors.sessionText.copy(alpha = 0.7f),
                     )
                 }
                 SessionPhase.COUNTING -> {
-                    Counter(state.repCount, dim = false)
+                    Counter(state.repCount, dim = false, landscape)
                     RepStrip(count = state.repCount, errorReps = state.repClips.map { it.repIndex }.toSet())
                     if (devMode) PhaseBadge(state.displayPhase, state.classifierOutput?.confidence)
                 }
             }
         }
-        val cueModifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = HacimSpacing.screen).padding(bottom = bottomInset)
+        // navigationBarsPadding: kontrol satırı (CameraPreview) sistem gezinme çubuğunun
+        // ÜSTÜNDE duruyor; mesaj bunu hesaba katmazsa üç düğmeli gezinmede düğmelere biner.
+        val cueModifier = if (landscape) {
+            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().fillMaxWidth(0.55f).padding(end = HacimSpacing.screen).padding(bottom = bottomInset)
+        } else {
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = HacimSpacing.screen).padding(bottom = bottomInset)
+        }
         when (state.phase) {
             SessionPhase.SETUP -> SetupBanner(state.setup, setupConfig, exerciseId, cueModifier)
             SessionPhase.CALIBRATING -> SessionCue(stringResource(R.string.calibration_instruction), CueKind.Setup, cueModifier)
@@ -129,11 +144,12 @@ private fun BoxScope.Scrims() {
     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(260.dp).background(Brush.verticalGradient(listOf(Color.Transparent, dark.copy(alpha = 0.7f)))))
 }
 
-/** `Display/Counter` — Unbounded Black 150. Kurulum/kalibrasyonda %20 soluk. */
+/** `Display/Counter` — Unbounded Black 150 (yatayda 104). Kurulum/kalibrasyonda %20 soluk. */
 @Composable
-private fun Counter(count: Int, dim: Boolean) {
+private fun Counter(count: Int, dim: Boolean, landscape: Boolean) {
+    val style = if (landscape) HacimType.displayCounter.copy(fontSize = 104.sp, lineHeight = 110.sp) else HacimType.displayCounter
     Text(
-        count.toString(), style = HacimType.displayCounter, color = HacimTheme.colors.sessionText,
+        count.toString(), style = style, color = HacimTheme.colors.sessionText,
         modifier = Modifier.alpha(if (dim) 0.2f else 1f), maxLines = 1,
     )
 }
@@ -184,15 +200,19 @@ private fun PhaseBadge(phase: PhaseClass?, confidence: Float?) {
  * başlatıyor. Uzatma/atlama olmayan bir işlemi düğmeyle vaat etmiyoruz.
  */
 @Composable
-private fun RestOverlay(remainingSeconds: Float, isComplete: Boolean, nextSetIndex: Int) {
+private fun RestOverlay(remainingSeconds: Float, isComplete: Boolean, nextSetIndex: Int, landscape: Boolean) {
     val c = HacimTheme.colors
     Box(Modifier.fillMaxSize().background(Color(0xFF0A0914).copy(alpha = 0.82f))) {
-        Column(Modifier.padding(start = HacimSpacing.screen, end = HacimSpacing.screen, top = 130.dp), verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg)) {
+        Column(
+            Modifier.padding(start = HacimSpacing.screen, end = HacimSpacing.screen, top = if (landscape) 64.dp else 130.dp),
+            verticalArrangement = Arrangement.spacedBy(if (landscape) HacimSpacing.xs else HacimSpacing.lg),
+        ) {
             Text(if (isComplete) "Hazırsın" else "Dinlen", style = HacimType.h2, color = c.sessionText.copy(alpha = 0.7f))
             val secs = ceil(remainingSeconds).toInt()
             Text(
                 if (isComplete) "0:00" else "%d:%02d".format(secs / 60, secs % 60),
-                style = HacimType.displayCounter.copy(fontSize = 120.sp, lineHeight = 130.sp),
+                style = if (landscape) HacimType.displayCounter.copy(fontSize = 84.sp, lineHeight = 92.sp)
+                else HacimType.displayCounter.copy(fontSize = 120.sp, lineHeight = 130.sp),
                 color = c.sessionText, maxLines = 1,
             )
             Column(verticalArrangement = Arrangement.spacedBy(HacimSpacing.xs)) {
@@ -203,7 +223,7 @@ private fun RestOverlay(remainingSeconds: Float, isComplete: Boolean, nextSetInd
         Text(
             "Hazır olduğunda başla; ilk tekrarla yeni set kendiliğinden açılır.",
             style = HacimType.caption, color = c.sessionText.copy(alpha = 0.5f),
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = HacimSpacing.screen, end = HacimSpacing.screen, bottom = CUE_BOTTOM_INSET),
+            modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = HacimSpacing.screen, end = HacimSpacing.screen, bottom = CUE_BOTTOM_INSET),
         )
     }
 }
@@ -240,5 +260,8 @@ private fun hintFor(outcome: RepOutcome): Int = when (outcome) {
 /** Üst çubuğun (52 + 44) altından başlar — Figma'da sayaç y=118. */
 private val COUNTER_TOP = 118.dp
 
-/** Alt kontrol satırı (44dp) + boşluk: mesaj onun üstünde. */
-internal val CUE_BOTTOM_INSET = 96.dp
+/** Yatayda durum çubuğu gizli ve yükseklik dar: üst çubuğun hemen altı. */
+private val COUNTER_TOP_LANDSCAPE = 76.dp
+
+/** Alt kontrol satırı: 32dp alt boşluk + M düğme + 16dp nefes payı. Gezinme çubuğu ayrıca eklenir. */
+internal val CUE_BOTTOM_INSET = 108.dp
