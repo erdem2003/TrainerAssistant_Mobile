@@ -134,6 +134,8 @@ private fun SocialContent(
                 onPlayClip = { viewModel.playClip(it.id) },
                 onOpenAuthor = { viewModel.openProfile(it.authorUserId) },
                 modifier = body, photo = photo,
+                myUserId = viewModel.myProfile?.userId,
+                onDelete = viewModel::deletePost,
             )
             SocialSection.FRIENDS -> if (searching) SearchSection(
                 viewModel.searchQuery, viewModel.searchResults, viewModel.sendingRequestTo, viewModel.error,

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.bitirmeprojesi.trainerasistantmobile.R
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.Post
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimConfirmDialog
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimAvatar
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
@@ -74,6 +75,8 @@ internal fun FeedSection(
     onOpenAuthor: (Post) -> Unit,
     modifier: Modifier = Modifier,
     photo: @Composable (Post) -> Unit = {},
+    myUserId: String? = null,
+    onDelete: (Post) -> Unit = {},
 ) {
     when {
         posts.isEmpty() && loading -> Column(
@@ -107,6 +110,7 @@ internal fun FeedSection(
                     onLike = { onLike(post) }, onOpen = { onOpen(post) },
                     onPlayClip = { onPlayClip(post) }, onOpenAuthor = { onOpenAuthor(post) },
                     photo = { photo(post) },
+                    onDelete = if (post.authorUserId == myUserId) ({ onDelete(post) }) else null,
                 )
             }
             if (hasMore) item {
@@ -153,6 +157,8 @@ internal fun PostCard(
     onOpenAuthor: () -> Unit,
     modifier: Modifier = Modifier,
     photo: @Composable () -> Unit = {},
+    /** Yalnız KENDİ gönderinde dolu — menüde "Gönderiyi sil" çıkar. */
+    onDelete: (() -> Unit)? = null,
 ) {
     val c = HacimTheme.colors
     val context = LocalContext.current
@@ -175,11 +181,26 @@ internal fun PostCard(
                 )
             }
             var menu by remember { mutableStateOf(false) }
+            var confirmDelete by remember { mutableStateOf(false) }
             Box {
                 Icon(HacimIcons.More, "Diğer", Modifier.size(20.dp).clickable { menu = true }, tint = c.iconPrimary)
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ Text("Profili gör", style = HacimType.bodyM) }, { menu = false; onOpenAuthor() })
+                    if (onDelete != null) {
+                        DropdownMenuItem({ Text("Gönderiyi sil", style = HacimType.bodyM, color = c.textError) }, { menu = false; confirmDelete = true })
+                    }
                 }
+            }
+            if (confirmDelete && onDelete != null) {
+                HacimConfirmDialog(
+                    title = "Gönderi silinsin mi?",
+                    body = "Beğeniler ve yorumlarla birlikte kalıcı olarak silinir.",
+                    confirmLabel = "Sil",
+                    dismissLabel = "Vazgeç",
+                    destructive = true,
+                    onConfirm = { confirmDelete = false; onDelete() },
+                    onDismiss = { confirmDelete = false },
+                )
             }
         }
 

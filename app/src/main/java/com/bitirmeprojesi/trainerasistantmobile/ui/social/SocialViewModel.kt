@@ -383,6 +383,20 @@ class SocialViewModel @Inject constructor(
         }
     }
 
+    /** Kendi gönderini siler. İyimser: kart hemen kalkar, hata olursa geri gelir. */
+    fun deletePost(post: Post) {
+        val index = feed.indexOfFirst { it.id == post.id }
+        if (index == -1) return
+        feed.removeAt(index)
+        viewModelScope.launch {
+            val result = repository.deletePost(post.id)
+            if (result is ApiResult.Failure || result is ApiResult.NetworkError) {
+                feed.add(index.coerceAtMost(feed.size), post)
+                feedError = if (result is ApiResult.Failure) result.message else NETWORK_MESSAGE
+            }
+        }
+    }
+
     /** Gönderiye dokununca açılır — TÜM (sayfalanmış) üst seviye yorumları yükler. */
     fun openPostDetail(post: Post) {
         openPostDetail = post
