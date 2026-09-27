@@ -1,0 +1,11 @@
+rules_version = '2';
+// ADR 0019 — medya şimdilik YALNIZCA sunucu (Admin SDK) üzerinden yazılıp okunur;
+// Admin SDK kuralları atlar. İstemciden doğrudan yükleme açılırsa kural burada
+// yazar kontrolü + boyut (≤5 MB) + tür (jpeg/png/webp) ile açılır.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

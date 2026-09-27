@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -36,10 +37,25 @@ android {
         // Gercek zamanli baglanti (ADR 0014). AYNI gateway, AYNI tunel — TLS
         // oldugu icin sema `wss://`.
         buildConfigField("String", "WS_BASE_URL", "\"wss://cardiac-dawdler-animating.ngrok-free.dev/ws\"")
+
+        // AdMob (ADR 0019). defaultConfig'te GOOGLE'IN TEST KİMLİKLERİ: debug
+        // derlemede kendi gerçek reklamına tıklamak AdMob politikasına aykırı ve
+        // hesabı kapattırabilir. Gerçek kimlikler yalnızca `release`'de (aşağıda).
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        // Geliştiricinin kendi telefonu AdMob TEST CİHAZI: gerçek birimlerden bile
+        // "Test Ad" döner, kendi reklamını görmek/tıklamak geçersiz trafik sayılmaz.
+        // Kimlik cihaza özel (logcat: setTestDeviceIds) — başka kullanıcıyı etkilemez.
+        buildConfigField("String", "ADMOB_TEST_DEVICE_IDS", "\"9185EF73BDD99C845B356C7AC4BC2AD3\"")
+        buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
+        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
     }
 
     buildTypes {
         release {
+            // AdMob — "Nabız" uygulaması (AdMob uygulama no. 6061941421).
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-6853560682955077~6061941421"
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-6853560682955077/2370108424\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-6853560682955077/4557288066\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -112,6 +128,21 @@ dependencies {
     // --- Navigation & ViewModel ---
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+
+    // --- Firebase (ADR 0019): kimlik (e-posta + Google), sohbet dinleyicisi, medya ---
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.storage)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
+    implementation(libs.kotlinx.coroutines.play.services)
+
+    // --- AdMob + AB onay formu ---
+    implementation(libs.play.services.ads)
+    implementation(libs.ump)
+    implementation(libs.guava)
 
     // Token saklama. Room degil: bu bir OTURUM ANAHTARI, kullanici verisi degil.
     implementation(libs.androidx.datastore.preferences)

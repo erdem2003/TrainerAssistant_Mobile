@@ -92,3 +92,6 @@ recordings/
 # `app/src/main/assets/*.tflite` ve `*_meta.json` uygulamanin CALISMASI icin
 # gerekli. Ignore edilseydi depoyu klonlayan kiside faz siniflandirici olmaz ve
 # sayim kural yoluna duserdi — sessizce farkli davranan bir uygulama.
+
+# Firebase CLI deploy önbelleği
+firebase/.firebase/
