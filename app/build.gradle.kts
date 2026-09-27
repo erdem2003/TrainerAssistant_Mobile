@@ -20,23 +20,16 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Sunucu adresi — gelistirme PC'sindeki api-gateway'e (nginx, host portu
-        // 18080) acilan ngrok tuneli. Telefonun PC ile ayni Wi-Fi'da olmasi
-        // gerekmiyor; mobil veriyle de calisir. Adres burada tek yerde duruyor,
-        // `BuildConfig.API_BASE_URL` ile okunuyor.
-        //
-        // ngrok ucretsiz hesabin sabit dev domain'i: tunel her acildiginda ayni
-        // URL. Tunel kapaliysa (`ngrok http 18080` calismiyorsa) uygulama sunucuya
-        // ulasamaz. LAN'a geri donmek icin eski deger: http://192.168.1.22:18080/
-        // (o durumda `network_security_config.xml`'deki cleartext istisnasi gerekir).
-        //
-        // ngrok'un tarayici uyari sayfasi yalnizca tarayici User-Agent'ina
-        // cikiyor; OkHttp'ye cikmiyor (dogrulandi, 2026-09-27).
-        buildConfigField("String", "API_BASE_URL", "\"https://cardiac-dawdler-animating.ngrok-free.dev/\"")
+        // Sunucu adresi (ADR 0020): Firebase Hosting, `/v1/...` yollarını her
+        // servisin kendi Cloud Run örneğine yönlendiriyor (firebase/firebase.json
+        // rewrites). Adres burada tek yerde; `BuildConfig.API_BASE_URL` ile okunuyor.
+        // Yerel geliştirme için ngrok'a dönülecekse eski değer:
+        // https://cardiac-dawdler-animating.ngrok-free.dev/
+        buildConfigField("String", "API_BASE_URL", "\"https://nabiz-trainer.web.app/\"")
 
-        // Gercek zamanli baglanti (ADR 0014). AYNI gateway, AYNI tunel — TLS
-        // oldugu icin sema `wss://`.
-        buildConfigField("String", "WS_BASE_URL", "\"wss://cardiac-dawdler-animating.ngrok-free.dev/ws\"")
+        // Canlı ortak antrenman soketi (ADR 0014). Firebase Hosting WebSocket
+        // taşımadığı için DOĞRUDAN chat servisinin Cloud Run adresi.
+        buildConfigField("String", "WS_BASE_URL", "\"wss://chat-932371692737.europe-west1.run.app/ws\"")
 
         // AdMob (ADR 0019). defaultConfig'te GOOGLE'IN TEST KİMLİKLERİ: debug
         // derlemede kendi gerçek reklamına tıklamak AdMob politikasına aykırı ve
