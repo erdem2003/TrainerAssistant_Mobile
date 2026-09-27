@@ -8,14 +8,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Her istege `Authorization: Bearer <access>` ekler.
+ * Her isteğe `Authorization: Bearer <Firebase ID token>` ekler (ADR 0019).
  *
- * KIMLIK UCLARI HARIC: giris ve kayit isteklerine token eklemenin anlami yok
- * (henuz yok) ve suresi dolmus bir token gondermek gereksiz 401 uretirdi.
- *
- * `runBlocking` burada guvenli: OkHttp interceptor'lari zaten kendi is
- * havuzunda calisiyor, ana thread bloklanmiyor. Okuma DataStore'dan tek bir
- * deger cekiyor, milisaniyeler suruyor.
+ * Token Firebase SDK'sının önbelleğinden geliyor; süresi dolmak üzereyse SDK
+ * kendisi yeniliyor. `runBlocking` güvenli: OkHttp interceptor'ları kendi iş
+ * havuzunda çalışıyor, ana thread bloklanmıyor.
  */
 @Singleton
 class AuthInterceptor @Inject constructor(
@@ -24,62 +21,30 @@ class AuthInterceptor @Inject constructor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-
-        if (request.url.encodedPath.isPublicAuthPath()) {
-            return chain.proceed(request)
-        }
-
-        val token = runBlocking { tokenStore.currentAccess() }
-            ?: return chain.proceed(request)
-
-        return chain.proceed(
-            request.newBuilder()
-                .header("Authorization", "Bearer $token")
-                .build()
-        )
+        val token = runBlocking { tokenStore.currentAccess() } ?: return chain.proceed(request)
+        return chain.proceed(request.newBuilder().header("Authorization", "Bearer $token").build())
     }
-
-    private fun String.isPublicAuthPath(): Boolean =
-        contains("/v1/auth/registrations") ||
-            contains("/v1/auth/sessions") ||
-            contains("/v1/auth/password-resets")
 }
 
 /**
- * 401 alinca access token'i BIR KEZ yeniler ve istegi tekrarlar.
+ * 401 alınca Firebase ID token'ını ZORLA yeniler ve isteği BİR KEZ tekrarlar.
  *
- * NEDEN AUTHENTICATOR, NEDEN INTERCEPTOR DEGIL:
- * OkHttp `Authenticator`'i yalnizca 401 aldiginda cagirir ve tekrar sayisini
- * kendisi izler. Interceptor'da yapsaydik her istekte token suresini kontrol
- * etmek ya da sonsuz dongu riskini elle yonetmek gerekirdi.
- *
- * SONSUZ DONGU KORUMASI: `responseCount` ile tek deneme. Yenileme de basarisiz
- * olursa token'lar temizleniyor ve kullanici giris ekranina dusuyor — sunucu
- * tarafinda muhtemelen aile iptal edilmis (yeniden kullanim tespiti).
+ * Yenileme de başarısızsa (hesap silinmiş/devre dışı, oturum iptal) oturum
+ * gerçekten bitmiştir: "Oturum süresi doldu" ekranına düşülür.
  */
 @Singleton
 class TokenAuthenticator @Inject constructor(
     private val tokenStore: TokenStore,
-    private val refreshClient: RefreshClient,
 ) : okhttp3.Authenticator {
 
     override fun authenticate(route: okhttp3.Route?, response: Response): okhttp3.Request? {
         if (response.responseCount() > 1) return null
-
-        val refresh = runBlocking { tokenStore.currentRefresh() } ?: return null
-        val pair = runBlocking { refreshClient.refresh(refresh) }
-
-        if (pair == null) {
-            // Yenileme basarisiz: oturum gercekten bitti.
+        val fresh = runBlocking { tokenStore.currentAccess(forceRefresh = true) }
+        if (fresh == null) {
             runBlocking { tokenStore.expire() }
             return null
         }
-
-        runBlocking { tokenStore.save(pair.accessToken, pair.refreshToken) }
-
-        return response.request.newBuilder()
-            .header("Authorization", "Bearer ${pair.accessToken}")
-            .build()
+        return response.request.newBuilder().header("Authorization", "Bearer $fresh").build()
     }
 
     private fun Response.responseCount(): Int {

@@ -16,7 +16,8 @@ import androidx.compose.ui.Modifier
 import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.ForgotPasswordContent
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.LoginContent
-import com.bitirmeprojesi.trainerasistantmobile.ui.auth.OtpContent
+import com.bitirmeprojesi.trainerasistantmobile.ui.auth.EmailLinkContent
+import com.bitirmeprojesi.trainerasistantmobile.ui.auth.OtpPurpose
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.RegisterContent
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.ResetPasswordContent
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.WelcomeScreen
@@ -90,7 +91,7 @@ val SCREENS: Map<String, @Composable () -> Unit> = linkedMapOf(
         RegisterContent("deniz@ornek.com", noopS, "sifre12345", noopS, "sifr", noopS, loading = false, error = null, onSubmit = noop, onLogin = noop, onBack = noop)
     },
     "auth_otp" to {                                                                                        // 27:256
-        OtpContent("deniz@ornek.com", "482", noopS, loading = false, error = null, info = null, codeComplete = false, onVerify = noop, onResend = noop, showLogin = false, onLogin = noop, onBack = noop, autoFocus = true)
+        EmailLinkContent("deniz@ornek.com", OtpPurpose.EMAIL_VERIFY, loading = false, error = null, info = null, onConfirm = noop, onResend = noop, onLogin = noop, onBack = noop)
     },
     "auth_forgot" to {                                                                                     // 27:295
         ForgotPasswordContent("deniz@ornek.com", noopS, loading = true, error = null, onSubmit = noop, onLogin = noop, onBack = noop)

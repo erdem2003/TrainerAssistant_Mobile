@@ -1,81 +1,71 @@
 package com.bitirmeprojesi.trainerasistantmobile.data.local
 
 import android.content.Context
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.tokenDataStore by preferencesDataStore(name = "auth_tokens")
-
 /**
- * Token saklama.
+ * Oturum anahtarı — Firebase Auth (ADR 0019, `firebase` dalı).
  *
- * NEDEN DataStore, NEDEN VERITABANI DEGIL:
- * ADR 0009 yerel veritabanini kaldirdi. Ama token bir KULLANICI VERISI DEGIL,
- * bir OTURUM ANAHTARI — sunucuya senkronize edilmez, gecmisi tutulmaz, cihaza
- * ozeldir. Bu yuzden kaldirilan Room katmaniyla ayni sinifta degil.
+ * Eskiden erişim/yenileme token çiftini DataStore'da tutuyordu. Artık tek kaynak
+ * Firebase Auth: oturum Firebase SDK'sında kalıcı, ID token'ı SDK saatlik
+ * yeniliyor. Sınıfın dışa dönük yüzü (isLoggedIn, expired, expire, currentAccess)
+ * bilerek aynı bırakıldı — gezinme, interceptor ve soket istemcisi değişmedi.
  *
- * NOT — SIFRELEME:
- * DataStore diski sifrelemez. Android'in uygulama-basi sandbox'i baska
- * uygulamalarin okumasini engelliyor, ama root'lanmis bir cihazda token okunabilir.
- * Uretim icin `EncryptedSharedPreferences` ya da Keystore ile sarmalamak gerekir;
- * bu bilinen ve kabul edilmis bir eksik. Access token zaten 15 dakikalik.
+ * "Oturum açık" = e-postası DOĞRULANMIŞ ya da Google ile giren kullanıcı.
+ * Doğrulanmamış e-posta hesabı Firebase'de oturum açmış görünür ama uygulama onu
+ * kapıda tutar (eski sunucunun EMAIL_NOT_VERIFIED davranışıyla aynı).
  */
 @Singleton
 class TokenStore @Inject constructor(
-    private val context: Context,
+    @Suppress("unused") private val context: Context,
 ) {
-    private val accessKey = stringPreferencesKey("access_token")
-    private val refreshKey = stringPreferencesKey("refresh_token")
+    private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
 
-    val accessToken: Flow<String?> =
-        context.tokenDataStore.data.map { it[accessKey] }
-
-    /** Oturum var mi? Uygulama acilisinda hangi ekranin gosterilecegini belirler. */
-    val isLoggedIn: Flow<Boolean> =
-        context.tokenDataStore.data.map { it[refreshKey] != null }
+    val isLoggedIn: Flow<Boolean> = callbackFlow {
+        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser.isActive()) }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
+    }.distinctUntilChanged()
 
     /**
-     * Son temizlik bir oturum SURESI DOLMASI miydi (yenileme reddedildi), yoksa
-     * kullanicinin kendi cikisi mi? Gezinme ilkinde "Oturum suresi doldu"
-     * ekranini, ikincisinde karsilamayi gosteriyor. Bellekte tutuluyor: surec
-     * olurse zaten acilista karsilamaya dusuluyor.
+     * Son oturum sonu bir SÜRE DOLMASI mıydı (token yenilenemedi), yoksa
+     * kullanıcının kendi çıkışı mı? Gezinme ilkinde "Oturum süresi doldu"
+     * ekranını, ikincisinde karşılamayı gösteriyor.
      */
     @Volatile
     var expired: Boolean = false
         private set
 
-    /** [clear]'in "oturum suresi doldu" hali — yalnizca `TokenAuthenticator` cagirir. */
+    /** [clear]'in "oturum süresi doldu" hali — yalnızca `TokenAuthenticator` çağırır. */
     suspend fun expire() {
         expired = true
         clear()
     }
 
-    suspend fun save(access: String, refresh: String) {
+    /** Başarılı giriş sonrası çağrılır; önceki "süre doldu" işaretini siler. */
+    fun markSignedIn() {
         expired = false
-        context.tokenDataStore.edit {
-            it[accessKey] = access
-            it[refreshKey] = refresh
-        }
     }
 
     suspend fun clear() {
-        context.tokenDataStore.edit { it.clear() }
+        auth.signOut()
     }
 
-    /**
-     * Interceptor'dan senkron okuma.
-     *
-     * `runBlocking` yerine `first()` bir suspend cagrisi; interceptor icinde
-     * `runBlocking` ile sarmalaniyor. OkHttp interceptor'lari zaten kendi
-     * thread havuzunda calisiyor, ana thread bloklanmiyor.
-     */
-    suspend fun currentAccess(): String? = context.tokenDataStore.data.first()[accessKey]
-
-    suspend fun currentRefresh(): String? = context.tokenDataStore.data.first()[refreshKey]
+    /** Sunucuya gidecek Firebase ID token'ı (SDK önbelleğinden, gerekiyorsa yeniler). */
+    suspend fun currentAccess(forceRefresh: Boolean = false): String? {
+        val user = auth.currentUser ?: return null
+        if (!user.isActive()) return null
+        return runCatching { user.getIdToken(forceRefresh).await().token }.getOrNull()
+    }
 }
+
+/** Doğrulanmış e-posta ya da e-posta/parola dışı sağlayıcı (Google). */
+internal fun com.google.firebase.auth.FirebaseUser?.isActive(): Boolean =
+    this != null && (isEmailVerified || providerData.any { it.providerId != "password" && it.providerId != "firebase" })

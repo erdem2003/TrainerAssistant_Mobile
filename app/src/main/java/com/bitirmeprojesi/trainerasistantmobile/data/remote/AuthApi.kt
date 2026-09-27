@@ -15,6 +15,7 @@ import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.TokenPairDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.VerifyRequest
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.HTTP
 import retrofit2.http.POST
@@ -64,8 +65,8 @@ interface AuthApi {
     suspend fun changePassword(@Body body: PasswordChangeRequest): Response<TokenPairDto>
 
     /** Hesabı kalıcı siler; parola doğrulaması ister. */
-    @HTTP(method = "DELETE", path = "v1/auth/account", hasBody = true)
-    suspend fun deleteAccount(@Body body: AccountDeleteRequest): Response<Unit>
+    @DELETE("v1/auth/account")
+    suspend fun deleteAccount(): Response<Unit>
 
     @GET("v1/auth/me")
     suspend fun me(): Response<MeDto>

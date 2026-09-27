@@ -47,7 +47,7 @@ fun RegisterContent(
     val c = HacimTheme.colors
     HacimAuthScaffold(
         title = "Hesabını oluştur.",
-        subtitle = "E-postana 6 haneli bir doğrulama kodu göndereceğiz.",
+        subtitle = "E-postana bir doğrulama bağlantısı göndereceğiz.",
         onBack = onBack,
         bottom = {
             Text("Devam ederek Kullanım Koşulları ve Gizlilik Politikası’nı kabul etmiş olursun.", style = HacimType.caption, color = c.textSecondary)

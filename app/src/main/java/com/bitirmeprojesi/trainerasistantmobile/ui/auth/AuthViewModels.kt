@@ -40,6 +40,7 @@ internal fun ApiResult.Failure.toUserMessage(): String = when (code) {
     "INVALID_TOKEN" -> "Oturum geçersiz, tekrar giriş yap"
     "RATE_LIMITED" -> "Çok fazla deneme yaptın, biraz bekle"
     "VALIDATION_ERROR" -> "Girdiğin bilgileri kontrol et"
+    "GOOGLE_UNAVAILABLE" -> "Google ile giriş şu an yapılamıyor"
     else -> message
 }
 
@@ -73,6 +74,21 @@ class LoginViewModel @Inject constructor(
     fun onEmailChange(value: String) { email = value; error = null }
     fun onPasswordChange(value: String) { password = value; error = null }
     fun consumeVerificationRedirect() { needsVerification = false }
+
+    /** Google ile giriş (ADR 0019). Vazgeçme bir hata değil — sessizce biter. */
+    fun signInWithGoogle(activityContext: android.content.Context) {
+        if (loading) return
+        loading = true
+        error = null
+        viewModelScope.launch {
+            when (val result = repository.signInWithGoogle(activityContext)) {
+                is ApiResult.Success -> success = true
+                is ApiResult.NetworkError -> error = NETWORK_MESSAGE
+                is ApiResult.Failure -> if (result.code != "CANCELLED") error = result.toUserMessage()
+            }
+            loading = false
+        }
+    }
 
     fun submit() {
         if (loading) return
@@ -214,8 +230,9 @@ class OtpViewModel @Inject constructor(
 
     val codeComplete: Boolean get() = code.length == CODE_LENGTH
 
+    /** Firebase: kod yok; kullanıcının bağlantıya tıklayıp tıklamadığı tazelenerek sorulur. */
     fun verify(email: String) {
-        if (loading || !codeComplete) return
+        if (loading) return
 
         loading = true
         error = null
@@ -224,13 +241,10 @@ class OtpViewModel @Inject constructor(
             when (val result = repository.verify(email, code)) {
                 is ApiResult.Success -> verified = true
                 is ApiResult.NetworkError -> error = NETWORK_MESSAGE
-                is ApiResult.Failure -> {
-                    error = result.toUserMessage()
-                    // Kod gecersiz kilindiysa alani temizle: ayni kodu tekrar
-                    // gondermenin faydasi yok, kullanici yeni kod istemeli.
-                    if (result.code == "CODE_INVALIDATED" || result.code == "CODE_EXPIRED") {
-                        code = ""
-                    }
+                is ApiResult.Failure -> error = if (result.code == "EMAIL_NOT_VERIFIED") {
+                    "Henüz doğrulanmadı. E-postadaki bağlantıya dokunduktan sonra tekrar dene."
+                } else {
+                    result.toUserMessage()
                 }
             }
             loading = false
@@ -250,10 +264,7 @@ class OtpViewModel @Inject constructor(
                 OtpPurpose.PASSWORD_RESET -> repository.requestPasswordReset(email)
             }
             when (result) {
-                is ApiResult.Success -> {
-                    info = "Yeni kod gönderildi"
-                    code = ""
-                }
+                is ApiResult.Success -> info = "Bağlantı yeniden gönderildi"
                 is ApiResult.NetworkError -> error = NETWORK_MESSAGE
                 is ApiResult.Failure -> error = result.toUserMessage()
             }
@@ -365,15 +376,13 @@ class ResetPasswordViewModel @Inject constructor(
         loading = true
         error = null
         viewModelScope.launch {
-            when (val result = repository.confirmPasswordReset(email, code, newPassword)) {
-                // Sunucu token cifti donuyor: kullanici e-posta erisimini ve
-                // yeni parolayi kanitladi, tekrar giris istemeye gerek yok.
-                is ApiResult.Success -> completed = true
+            // Firebase'de yeni parola e-postadaki bağlantının açtığı sayfada
+            // belirleniyor; bu ekran artık gezinmede kullanılmıyor (ADR 0019).
+            // Buraya bir şekilde düşülürse bağlantıyı yeniden göndeririz.
+            when (val result = repository.requestPasswordReset(email)) {
+                is ApiResult.Success -> codeRejected = true
                 is ApiResult.NetworkError -> error = NETWORK_MESSAGE
-                is ApiResult.Failure -> {
-                    error = result.toUserMessage()
-                    if (result.code in CODE_DEAD) codeRejected = true
-                }
+                is ApiResult.Failure -> error = result.toUserMessage()
             }
             loading = false
         }

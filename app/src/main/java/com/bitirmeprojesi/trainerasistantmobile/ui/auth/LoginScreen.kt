@@ -11,6 +11,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBanner
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBannerType
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTextField
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimTheme
@@ -40,6 +41,11 @@ fun LoginScreen(
         loading = viewModel.loading, error = viewModel.error,
         onSubmit = viewModel::submit, onForgot = onForgotPasswordClick,
         onRegister = onRegisterClick, onBack = onBack,
+        // Credential Manager hesap seçiciyi Activity bağlamında açıyor.
+        onGoogle = run {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            { viewModel.signInWithGoogle(context) }
+        },
     )
 }
 
@@ -49,6 +55,7 @@ fun LoginContent(
     password: String, onPasswordChange: (String) -> Unit,
     loading: Boolean, error: String?,
     onSubmit: () -> Unit, onForgot: () -> Unit, onRegister: () -> Unit, onBack: () -> Unit,
+    onGoogle: (() -> Unit)? = null,
 ) {
     val c = HacimTheme.colors
     HacimAuthScaffold(
@@ -57,6 +64,8 @@ fun LoginContent(
         onBack = onBack,
         bottom = {
             HacimButton("Giriş yap", onSubmit, Modifier.fillMaxWidth(), loading = loading)
+            // Google hesabı yoksa ilk girişte oluşturulur; ayrı "Google ile kayıt" yok.
+            if (onGoogle != null) HacimButton("Google ile devam et", onGoogle, Modifier.fillMaxWidth(), style = HacimButtonStyle.Secondary, enabled = !loading)
             HacimFooterLink("Hesabın yok mu?", "Kayıt ol", onRegister)
         },
     ) {
