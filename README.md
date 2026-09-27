@@ -11,17 +11,19 @@ Paket: `com.bitirmeprojesi.trainerasistantmobile`
 
 ## Ekranlar
 
-Alt barda beş sekme. Görüntüler gerçek cihazdan (Samsung, Android 14) alındı.
+Hacim tasarımı, `firebase` dalı: veriler Firestore'dan, giriş Firebase Auth
+(e-posta ve Google), reklamlar AdMob. Görüntüler gerçek cihazdan (Samsung,
+Android 14) alındı; kullanıcı adı sansürlendi.
 
-| Anasayfa | Takvim | Antremanlar |
+| Bugün | Program | Antrenman |
 |---|---|---|
-| <img src="screenshots/01-anasayfa.png" width="230"> | <img src="screenshots/02-takvim.png" width="230"> | <img src="screenshots/03-antremanlar.png" width="230"> |
-| Haftalık grafik, günün programı ve günlük hedef. İlerleme çubukları **sunucudan türetiliyor** — "tamamlandı" hiçbir yerde saklanmıyor. | Gün şeridi + o günün programı. Tamamlanan kalem ✓ ile işaretli. | Egzersiz seçimi. Her kart hangi kas grubunu çalıştırdığını ve **gerekli kamera açısını** söylüyor. |
+| <img src="screenshots/firebase/01-bugun.png" width="230"> | <img src="screenshots/firebase/02-program.png" width="230"> | <img src="screenshots/firebase/03-antrenman.png" width="230"> |
+| Günlük hedef, günün planı, seri, su ve uyku. İlerleme **kayıtlardan türetiliyor**, "tamamlandı" saklanmıyor. | Gün şeridi ve seçili günün planı; egzersiz seçili güne eklenir. | Egzersiz seçimi, gerekli kamera açısı ve ekipman. |
 
-| İstatistik | Ayarlar |
-|---|---|
-| <img src="screenshots/04-istatistik.png" width="230"> | <img src="screenshots/05-ayarlar.png" width="230"> |
-| Gün / hafta / ay kırılımı: kalori, süre, tekrar, temiz tekrar oranı. Kalori MET tabanlı tahmin. | Hesap, günlük hedef ve vücut bilgileri. *Kişisel değerler görüntüde sansürlendi.* |
+| İlerleme | Sosyal | Kurulum |
+|---|---|---|
+| <img src="screenshots/firebase/04-ilerleme.png" width="230"> | <img src="screenshots/firebase/05-sosyal.png" width="230"> | <img src="screenshots/firebase/06-kurulum.png" width="230"> |
+| Haftalık tekrar, temiz oran, seri ve en sık form hatası. Altta AdMob banner'ı (test cihazı). | İlk girişte kullanıcı adı seçimi; sonrası akış, arkadaşlar, skor tablosu. | Kamera açılmadan önce telefonun konumu; kurulum doğrulanmadan sayım başlamaz. |
 
 > **Kamera ekranı burada yok.** Canlı oturum (iskelet çizimi, tekrar sayacı, faz
 > rozeti, form uyarısı) ancak kamera bir insanı görürken anlamlı; boş bir odanın
