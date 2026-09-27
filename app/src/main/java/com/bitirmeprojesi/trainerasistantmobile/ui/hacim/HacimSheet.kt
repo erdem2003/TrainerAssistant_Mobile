@@ -111,6 +111,11 @@ fun HacimFullScreenDialog(
             if (window != null) {
                 window.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
                 window.setDimAmount(0f)
+                // Klavye boşluğunu YALNIZ içerikteki `imePadding()` versin: pencere
+                // kendisi de yeniden boyutlanınca yazma kutusu klavye yüksekliğinin
+                // iki katı yukarı fırlıyordu (gönderi detayı yorum kutusu).
+                @Suppress("DEPRECATION")
+                window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
                 // Kesik (çentik) alanına da çiz: aksi hâlde pencere durum çubuğunun
                 // ALTINDAN başlıyor ama içerik tam ekran yüksekliğinde ölçülüyor ve
                 // alttaki butonlar ekran dışına taşıyordu.
