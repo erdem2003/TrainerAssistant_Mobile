@@ -22,7 +22,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +41,7 @@ import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanItem
 import com.bitirmeprojesi.trainerasistantmobile.ui.dashboard.DashboardViewModel
 import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.exerciseLabel
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBadge
+import com.bitirmeprojesi.trainerasistantmobile.ui.plan.PlanEditorDialog
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButton
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimButtonStyle
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimEmptyState
@@ -74,20 +78,37 @@ fun ScheduleScreen(
     dashboard: DashboardViewModel,
     modifier: Modifier = Modifier,
     viewModel: ScheduleViewModel = hiltViewModel(),
-    onAddExercise: () -> Unit = {},
     onOpenTemplates: () -> Unit = {},
 ) {
     val today = remember { LocalDate.now() }
+    var planDialog by remember { mutableStateOf(false) }
     // Sekmeye her girişte yeniden okunuyor: Bugün'de yapılan değişikliği bilmesi için.
     LaunchedEffect(Unit) { viewModel.refresh() }
     ScheduleContent(
         ui = ScheduleUi(today, viewModel.selected, viewModel.windowStart, viewModel.marks, viewModel.day, viewModel.error),
         onSelect = viewModel::select,
         onShiftWeek = viewModel::shiftWeeks,
-        onAddExercise = onAddExercise,
+        onAddExercise = { planDialog = true },
         onOpenTemplates = onOpenTemplates,
         modifier = modifier,
     )
+    // Düzenleyici bu ekranın: SEÇİLİ güne yazar (kabuğunki her zaman bugüne yazıyor).
+    if (planDialog) {
+        val selected = viewModel.selected
+        PlanEditorDialog(
+            current = viewModel.day?.items.orEmpty(),
+            saving = viewModel.savingPlan,
+            onConfirm = { items ->
+                viewModel.savePlan(items) {
+                    planDialog = false
+                    // Bugün değiştiyse Bugün sekmesinin kopyası da tazelensin.
+                    if (selected == today) dashboard.refresh()
+                }
+            },
+            onDismiss = { planDialog = false },
+            date = selected,
+        )
+    }
 }
 
 @Composable

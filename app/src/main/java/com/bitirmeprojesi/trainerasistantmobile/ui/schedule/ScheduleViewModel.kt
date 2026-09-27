@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.ApiResult
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanDay
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanDayMark
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanItem
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.PlanRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
@@ -42,6 +43,9 @@ class ScheduleViewModel @Inject constructor(
         private set
 
     var error by mutableStateOf<String?>(null)
+        private set
+
+    var savingPlan by mutableStateOf(false)
         private set
 
     /**
@@ -79,6 +83,31 @@ class ScheduleViewModel @Inject constructor(
     fun refresh() {
         loadDay()
         loadMarks()
+    }
+
+    /**
+     * SEÇİLİ günün programını yazar. Bugün sekmesinin `DashboardViewModel.savePlan`'i
+     * her zaman bugüne yazıyor; Program'da ileri bir gün seçiliyken onu kullanmak
+     * kalemi yanlış güne koyardı. Yanıt güncel günü taşıyor, şerit işaretleri ayrıca
+     * yenileniyor (gün yeni plan kazanmış ya da kaybetmiş olabilir).
+     */
+    fun savePlan(items: List<PlanItem>, onSaved: () -> Unit = {}) {
+        if (savingPlan) return
+        savingPlan = true
+        val target = selected
+        viewModelScope.launch {
+            when (val result = planRepository.save(target, items)) {
+                is ApiResult.Success -> {
+                    if (target == selected) day = result.data
+                    loadMarks()
+                    onSaved()
+                }
+
+                is ApiResult.Failure -> error = result.message
+                is ApiResult.NetworkError -> error = NETWORK_MESSAGE
+            }
+            savingPlan = false
+        }
     }
 
     private fun loadDay() {

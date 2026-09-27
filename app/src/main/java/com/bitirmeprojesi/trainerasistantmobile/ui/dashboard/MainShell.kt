@@ -112,7 +112,7 @@ fun MainShell(
                         onOpenTemplates = onOpenTemplates,
                     )
 
-                    AppTab.SCHEDULE -> ScheduleScreen(dashboard = viewModel, onAddExercise = { planDialog = true }, onOpenTemplates = onOpenTemplates)
+                    AppTab.SCHEDULE -> ScheduleScreen(dashboard = viewModel, onOpenTemplates = onOpenTemplates)
 
                     AppTab.WORKOUTS -> WorkoutsScreen(
                         onStart = onStartWorkout,

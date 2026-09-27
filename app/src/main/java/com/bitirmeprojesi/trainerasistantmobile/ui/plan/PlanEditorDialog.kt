@@ -45,9 +45,10 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * Bugünün planına egzersiz ekler / günceller / çıkarır — Figma `Program / Plan düzenleyici` (33:499).
+ * Bir günün planına egzersiz ekler / günceller / çıkarır — Figma `Program / Plan düzenleyici` (33:499).
  *
- * Sunucu günün TÜM listesini alıyor (`DashboardViewModel.savePlan`); bu sheet tek bir
+ * `date` başlıktaki gün adı için; kaydı çağıran yapar (Bugün: `DashboardViewModel.savePlan`,
+ * Program: `ScheduleViewModel.savePlan` — seçili gün). Sunucu günün TÜM listesini alıyor; bu sheet tek bir
  * egzersizi mevcut listeye birleştirip tam listeyi gönderir. Egzersiz başına tek kalem
  * (sunucu kuralı), yani aynı egzersizi seçmek var olanı günceller.
  *
@@ -61,6 +62,7 @@ fun PlanEditorDialog(
     saving: Boolean,
     onConfirm: (List<PlanItem>) -> Unit,
     onDismiss: () -> Unit,
+    date: LocalDate = LocalDate.now(),
 ) {
     val c = HacimTheme.colors
     val context = LocalContext.current
@@ -72,7 +74,7 @@ fun PlanEditorDialog(
     var sets by remember(exercise) { mutableIntStateOf(3) }
     var reps by remember(exercise) { mutableIntStateOf(existing?.let { (it.targetReps + 2) / 3 }?.coerceAtLeast(1) ?: 15) }
     var time by remember(exercise) { mutableStateOf(existing?.scheduledTime) }
-    val day = LocalDate.now().dayOfWeek.getDisplayName(TextStyle.FULL, Locale("tr")).replaceFirstChar { it.uppercase() }
+    val day = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale("tr")).replaceFirstChar { it.uppercase() }
 
     fun merged(keep: Boolean): List<PlanItem> {
         val others = current.filter { it.exerciseId != exercise }.map { it.copy(id = "") }
