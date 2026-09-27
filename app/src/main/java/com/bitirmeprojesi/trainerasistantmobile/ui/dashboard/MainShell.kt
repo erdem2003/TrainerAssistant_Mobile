@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,7 +74,9 @@ fun MainShell(
     coWorkoutInviteViewModel: CoWorkoutInviteViewModel = hiltViewModel(),
     notificationBadgeViewModel: NotificationBadgeViewModel = hiltViewModel(),
 ) {
-    var tab by remember { mutableStateOf(AppTab.HOME) }
+    // rememberSaveable: sohbet/detay gibi bir ekrana gidip dönünce sekme korunur
+    // (remember ile kabuk yeniden kurulunca hep Bugün'e dönülüyordu).
+    var tab by rememberSaveable { mutableStateOf(AppTab.HOME) }
     var goalDialog by remember { mutableStateOf(false) }
     var planDialog by remember { mutableStateOf(false) }
 

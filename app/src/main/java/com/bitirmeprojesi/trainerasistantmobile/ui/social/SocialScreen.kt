@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,7 +79,7 @@ private fun SocialContent(
     onOpenLiveWorkout: (sessionId: String, peerUserId: String, exerciseId: String) -> Unit,
     onNotificationsOpened: () -> Unit,
 ) {
-    var section by remember { mutableStateOf(SocialSection.FEED) }
+    var section by rememberSaveable { mutableStateOf(SocialSection.FEED) }
     var searching by remember { mutableStateOf(false) }
     var creatingChallenge by remember { mutableStateOf(false) }
 
