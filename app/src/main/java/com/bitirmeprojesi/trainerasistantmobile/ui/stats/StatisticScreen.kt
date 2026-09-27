@@ -124,15 +124,19 @@ fun StatisticScreen(
         topError = viewModel.topError(today)?.let { formErrorLabel(it.error) to it.occurrences },
         sleepText = viewModel.sleepInsight?.let { sleepText(it) },
     )
-    ProgressContent(
-        ui = ui,
-        onSelectPeriod = viewModel::selectPeriod,
-        onRetry = viewModel::refresh,
-        onOpenErrorDistribution = onOpenErrorDistribution,
-        onOpenBadges = onOpenBadges,
-        onStartWorkout = onStartWorkout,
-        modifier = modifier,
-    )
+    // ADR 0019: banner yalnızca İlerleme ve Geçmiş'in altında.
+    androidx.compose.foundation.layout.Column(modifier) {
+        ProgressContent(
+            ui = ui,
+            onSelectPeriod = viewModel::selectPeriod,
+            onRetry = viewModel::refresh,
+            onOpenErrorDistribution = onOpenErrorDistribution,
+            onOpenBadges = onOpenBadges,
+            onStartWorkout = onStartWorkout,
+            modifier = Modifier.weight(1f),
+        )
+        com.bitirmeprojesi.trainerasistantmobile.ads.BannerAd()
+    }
 }
 
 @Composable

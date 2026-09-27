@@ -608,6 +608,8 @@ fun CameraPreview(
                 weightKg = uploadViewModel.weightKg,
                 onDismiss = {
                     finishedRecord = null
+                    // ADR 0019: geçiş reklamı yalnızca özet kapanırken, süreç başına en fazla bir kez.
+                    com.bitirmeprojesi.trainerasistantmobile.ads.Ads.maybeShowInterstitial(context as? android.app.Activity)
                     // Antrenman bitti: sıfırlanmış kamerada bırakılmaz. Program
                     // tamamlandıysa kutlama, değilse ana ekrana dönülür.
                     val reps = pendingCompletionReps

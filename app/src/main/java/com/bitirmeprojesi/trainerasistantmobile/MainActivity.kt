@@ -68,6 +68,8 @@ class MainActivity : ComponentActivity() {
         }
 
         com.bitirmeprojesi.trainerasistantmobile.ui.theme.Appearance.init(applicationContext)
+        // Reklam onayı (UMP) + AdMob — onay gelmeden reklam isteği atılmaz.
+        com.bitirmeprojesi.trainerasistantmobile.ads.Ads.start(this)
         setContent {
             TrainerAsistantMobileTheme {
                 // Hacim renkleri uygulama genelinde tema tercihinden (Ayarlar > Görünüm).

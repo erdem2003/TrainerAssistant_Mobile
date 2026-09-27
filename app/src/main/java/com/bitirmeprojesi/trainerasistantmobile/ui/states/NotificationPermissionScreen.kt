@@ -57,7 +57,7 @@ fun NotificationPermissionContent(
         } else {
             Text("Hatırlatma ister misin?", style = HacimType.h1, color = c.textPrimary, textAlign = TextAlign.Center)
             Text(
-                "Programındaki saatte tek bir bildirim; arkadaş isteği ve canlı antrenman davetleri de buradan gelir. Reklam yok.",
+                "Programındaki saatte tek bir bildirim; arkadaş isteği ve canlı antrenman davetleri de buradan gelir. Bildirimle reklam gönderilmez.",
                 style = HacimType.bodyL, color = c.textSecondary, textAlign = TextAlign.Center,
             )
         }

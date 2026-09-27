@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -71,16 +72,19 @@ fun WorkoutHistoryScreen(
     modifier: Modifier = Modifier,
     viewModel: WorkoutHistoryViewModel = hiltViewModel(),
 ) {
-    WorkoutHistoryContent(
-        items = viewModel.items,
-        loading = viewModel.loading,
-        error = viewModel.error,
-        onOpenWorkout = onOpenWorkout,
-        onBack = onBack,
-        onRetry = viewModel::refresh,
-        onLoadMore = viewModel::loadMore,
-        modifier = modifier,
-    )
+    androidx.compose.foundation.layout.Column(modifier) {
+        WorkoutHistoryContent(
+            items = viewModel.items,
+            loading = viewModel.loading,
+            error = viewModel.error,
+            onOpenWorkout = onOpenWorkout,
+            onBack = onBack,
+            onRetry = viewModel::refresh,
+            onLoadMore = viewModel::loadMore,
+            modifier = Modifier.weight(1f),
+        )
+        com.bitirmeprojesi.trainerasistantmobile.ads.BannerAd(Modifier.navigationBarsPadding())
+    }
 }
 
 @Composable
