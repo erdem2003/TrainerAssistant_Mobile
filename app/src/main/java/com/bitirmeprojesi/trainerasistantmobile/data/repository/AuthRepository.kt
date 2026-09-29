@@ -25,6 +25,7 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.gson.Gson
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 import java.io.IOException
@@ -97,8 +98,20 @@ class AuthRepository @Inject constructor(
             .setFilterByAuthorizedAccounts(authorizedOnly)
             .setAutoSelectEnabled(false)
             .build()
-        val response = CredentialManager.create(activityContext)
-            .getCredential(activityContext, GetCredentialRequest.Builder().addCredentialOption(option).build())
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val manager = CredentialManager.create(activityContext)
+        // ★ TEK YENİDEN DENEME ★ Google Play Hizmetleri soğukken (cihaz yeni açılmış,
+        // uzun süre kullanılmamış) sağlayıcı 3 sn'lik süreyi kaçırıp zaman aşımı veriyor;
+        // ikinci istek aynı saniyede başarılı oluyor (emülatörlerde ölçüldü). Kullanıcı
+        // vazgeçtiyse (Cancellation) tekrar sorulmaz.
+        val response = try {
+            manager.getCredential(activityContext, request)
+        } catch (e: GetCredentialCancellationException) {
+            throw e
+        } catch (e: GetCredentialException) {
+            delay(800)
+            manager.getCredential(activityContext, request)
+        }
         val credential = response.credential
         if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
             throw FirebaseAuthInvalidCredentialsException("GOOGLE", "")
