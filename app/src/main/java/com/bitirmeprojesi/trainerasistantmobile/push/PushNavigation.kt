@@ -14,6 +14,8 @@ import com.bitirmeprojesi.trainerasistantmobile.R
 sealed interface PushTarget {
     data class Chat(val conversationId: String, val peerUserId: String, val peerName: String) : PushTarget
     data object SocialNotifications : PushTarget
+    /** Haftalık rapor bildirimi → İlerleme sekmesi. */
+    data object Progress : PushTarget
 }
 
 /**
@@ -24,6 +26,8 @@ sealed interface PushTarget {
 object PushNavigation {
     const val CHANNEL_MESSAGES = "messages"
     const val CHANNEL_SOCIAL = "social"
+    const val CHANNEL_REPORTS = "reports"
+    const val TYPE_WEEKLY_REPORT = "WEEKLY_REPORT"
 
     var pending by mutableStateOf<PushTarget?>(null)
 
@@ -45,6 +49,7 @@ object PushNavigation {
         }
         "FRIEND_REQUEST", "FRIEND_ACCEPTED", "POST_LIKED", "POST_COMMENTED", "WORKOUT_KUDOS" ->
             PushTarget.SocialNotifications
+        TYPE_WEEKLY_REPORT -> PushTarget.Progress
         else -> null
     }
 
@@ -60,6 +65,12 @@ object PushNavigation {
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_SOCIAL, context.getString(R.string.push_channel_social),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_REPORTS, context.getString(R.string.push_channel_reports),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )

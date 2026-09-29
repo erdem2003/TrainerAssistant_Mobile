@@ -134,7 +134,10 @@ fun StatisticScreen(
             onOpenBadges = onOpenBadges,
             onStartWorkout = onStartWorkout,
             modifier = Modifier.weight(1f),
-            footer = { com.bitirmeprojesi.trainerasistantmobile.ui.rewards.NabizPlusCard() },
+            footer = {
+                com.bitirmeprojesi.trainerasistantmobile.ui.report.WeeklyReportCard()
+                com.bitirmeprojesi.trainerasistantmobile.ui.rewards.NabizPlusCard()
+            },
         )
         com.bitirmeprojesi.trainerasistantmobile.ads.BannerAd()
     }

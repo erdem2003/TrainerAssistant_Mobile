@@ -456,4 +456,5 @@ Record a set from the Camera tab and tap \"Finish workout\".</string>
     <!-- Push notifications (FCM) -->
     <string name="push_channel_messages">Messages</string>
     <string name="push_channel_social">Friends and activity</string>
+    <string name="push_channel_reports">Weekly report</string>
 </resources>

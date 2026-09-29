@@ -185,7 +185,10 @@ private fun HistoryRow(w: WorkoutSummaryDto, titles: Map<String, String>, day: L
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(titles[w.exerciseId] ?: w.exerciseId, style = HacimType.bodyMStrong, color = c.textPrimary)
-            Text("${w.totalReps} tekrar" + (clean?.let { " · %$it temiz" } ?: ""), style = HacimType.caption, color = c.textSecondary)
+            Text(
+                "${w.totalReps} tekrar" + (clean?.let { " · %$it temiz" } ?: "") + (w.formScore?.let { " · form $it" } ?: ""),
+                style = HacimType.caption, color = c.textSecondary,
+            )
         }
         Icon(HacimIcons.ChevronRight, null, Modifier.size(24.dp), tint = c.iconSecondary)
     }

@@ -107,6 +107,10 @@ fun MainShell(
                 onOpenChat(pushTarget.conversationId, pushTarget.peerUserId, pushTarget.peerName)
             }
             PushTarget.SocialNotifications -> tab = AppTab.SOCIAL
+            PushTarget.Progress -> {
+                PushNavigation.pending = null
+                tab = AppTab.STATISTIC
+            }
             null -> Unit
         }
     }

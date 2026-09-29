@@ -532,4 +532,5 @@ Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
     <!-- Push bildirimleri (FCM) -->
     <string name="push_channel_messages">Mesajlar</string>
     <string name="push_channel_social">Arkadaşlık ve etkileşim</string>
+    <string name="push_channel_reports">Haftalık rapor</string>
 </resources>
