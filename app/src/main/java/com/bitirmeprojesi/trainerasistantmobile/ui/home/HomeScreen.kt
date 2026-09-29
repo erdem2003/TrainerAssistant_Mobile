@@ -337,7 +337,10 @@ private fun EmptyPlan(ui: HomeUi, onOpenTemplates: () -> Unit, onFreeWorkout: ()
     }
     Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
         HacimStatTile("${ui.weekReps}", "tekrar · bu hafta", if (ui.weekReps == 0) "ilk haftan" else "son 7 gün", Modifier.weight(1f))
-        HacimStatTile(if (ui.streakDays > 0) "${ui.streakDays} gün" else "—", "seri", "ilk antrenmanla başlar", Modifier.weight(1f))
+        HacimStatTile(
+            if (ui.streakDays > 0) "${ui.streakDays} gün" else "—", "seri",
+            if (ui.bestStreak > 0) "en iyisi ${ui.bestStreak} gün" else "ilk antrenmanla başlar", Modifier.weight(1f),
+        )
     }
 }
 
