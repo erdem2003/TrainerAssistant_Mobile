@@ -1,5 +1,9 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.dashboard
 
+import androidx.compose.ui.platform.LocalContext
+import com.bitirmeprojesi.trainerasistantmobile.push.PushNavigation
+import com.bitirmeprojesi.trainerasistantmobile.push.PushTarget
+import com.bitirmeprojesi.trainerasistantmobile.reminder.rememberNotificationPermissionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,6 +94,33 @@ fun MainShell(
     // MainShell her kez KOMPOZISYONA GIRDIGINDE de kosuyor — antrenman ekranindan
     // geri donuldugunde ilerlemenin guncellenmesi buna bagli.
     LaunchedEffect(tab) { viewModel.refresh() }
+
+    // Bildirime basılarak gelindiyse: sohbet doğrudan açılır, sosyal bildirimler
+    // Sosyal sekmesinde (bölümü `SocialContent` seçip hedefi tüketir).
+    val pushTarget = PushNavigation.pending
+    LaunchedEffect(pushTarget) {
+        when (pushTarget) {
+            is PushTarget.Chat -> {
+                PushNavigation.pending = null
+                onOpenChat(pushTarget.conversationId, pushTarget.peerUserId, pushTarget.peerName)
+            }
+            PushTarget.SocialNotifications -> tab = AppTab.SOCIAL
+            null -> Unit
+        }
+    }
+
+    // Android 13+: bildirim izni ana ekrana ilk girişte BİR KEZ istenir (mesaj ve
+    // arkadaşlık bildirimleri için). Reddedilirse bir daha sorulmaz; Ayarlar'daki
+    // hatırlatma anahtarı yine isteyebilir.
+    val notificationPermission = rememberNotificationPermissionState()
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("push", android.content.Context.MODE_PRIVATE)
+        if (!notificationPermission.granted && !prefs.getBoolean("permission_asked", false)) {
+            prefs.edit().putBoolean("permission_asked", true).apply()
+            notificationPermission.request()
+        }
+    }
     BackHandler(enabled = tab == AppTab.SETTINGS) { tab = AppTab.HOME }
 
     Box(

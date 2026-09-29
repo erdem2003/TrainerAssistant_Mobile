@@ -1,5 +1,7 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.chat
 
+import androidx.compose.runtime.DisposableEffect
+import com.bitirmeprojesi.trainerasistantmobile.push.PushNavigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +72,13 @@ fun ChatScreen(
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(conversationId) { viewModel.open(conversationId) }
+    // Açık sohbetin mesajı için ön planda push bildirimi gösterilmez.
+    DisposableEffect(conversationId) {
+        PushNavigation.activeConversationId = conversationId
+        onDispose {
+            if (PushNavigation.activeConversationId == conversationId) PushNavigation.activeConversationId = null
+        }
+    }
     ChatContent(
         peerName = peerDisplayName,
         messages = viewModel.messages,

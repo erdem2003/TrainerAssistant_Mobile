@@ -453,4 +453,7 @@ Record a set from the Camera tab and tap \"Finish workout\".</string>
     <string name="success_streak">Your streak is %1$d days — best %2$d.</string>
     <string name="success_record">New record: %1$d-day streak</string>
     <string name="success_home">Back to home</string>
+    <!-- Push notifications (FCM) -->
+    <string name="push_channel_messages">Messages</string>
+    <string name="push_channel_social">Friends and activity</string>
 </resources>

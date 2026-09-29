@@ -47,6 +47,7 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize"
+            android:launchMode="singleTop"
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.TrainerAsistantMobile">
@@ -83,6 +84,22 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Push bildirimleri (FCM): ön plandaki mesajları kurar, token yenilenince kaydeder. -->
+        <service
+            android:name=".push.NabizMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- Arka planda sistemin gösterdiği bildirimler için ikon ve varsayılan kanal. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_nabiz" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="social" />
 
         <!-- AdMob uygulama kimliği (build.gradle.kts → manifestPlaceholders). -->
         <meta-data

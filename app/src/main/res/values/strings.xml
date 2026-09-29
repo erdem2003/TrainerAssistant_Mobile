@@ -529,4 +529,7 @@ Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
     <string name="success_streak">Seri %1$d güne çıktı — en iyin %2$d.</string>
     <string name="success_record">Yeni rekor: %1$d gün seri</string>
     <string name="success_home">Ana sayfaya dön</string>
+    <!-- Push bildirimleri (FCM) -->
+    <string name="push_channel_messages">Mesajlar</string>
+    <string name="push_channel_social">Arkadaşlık ve etkileşim</string>
 </resources>

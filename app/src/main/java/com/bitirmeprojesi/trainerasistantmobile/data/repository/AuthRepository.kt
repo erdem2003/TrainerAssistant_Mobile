@@ -13,6 +13,7 @@ import com.bitirmeprojesi.trainerasistantmobile.data.remote.ApiResult
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.AuthApi
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.MeDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.safeApiCall
+import com.bitirmeprojesi.trainerasistantmobile.push.PushRegistrar
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseNetworkException
@@ -49,6 +50,7 @@ class AuthRepository @Inject constructor(
     private val api: AuthApi,
     private val tokenStore: TokenStore,
     private val gson: Gson,
+    private val pushRegistrar: PushRegistrar,
 ) {
     private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
 
@@ -179,6 +181,8 @@ class AuthRepository @Inject constructor(
 
     /** Çıkış: sunucuda iptal edilecek bir refresh token yok, Firebase oturumu kapanır. */
     suspend fun logout() {
+        // Önce token bırakılır: bu telefona artık eski hesabın bildirimi gitmesin.
+        pushRegistrar.unregister()
         tokenStore.clear()
     }
 

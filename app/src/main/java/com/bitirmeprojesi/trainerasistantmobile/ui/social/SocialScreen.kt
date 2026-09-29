@@ -1,5 +1,7 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.social
 
+import com.bitirmeprojesi.trainerasistantmobile.push.PushNavigation
+import com.bitirmeprojesi.trainerasistantmobile.push.PushTarget
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,6 +82,13 @@ private fun SocialContent(
     onNotificationsOpened: () -> Unit,
 ) {
     var section by rememberSaveable { mutableStateOf(SocialSection.FEED) }
+    val pushTarget = PushNavigation.pending
+    LaunchedEffect(pushTarget) {
+        if (pushTarget == PushTarget.SocialNotifications) {
+            PushNavigation.pending = null
+            section = SocialSection.NOTIFICATIONS
+        }
+    }
     var searching by remember { mutableStateOf(false) }
     var creatingChallenge by remember { mutableStateOf(false) }
 

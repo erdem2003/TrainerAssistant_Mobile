@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -17,6 +18,8 @@ import com.bitirmeprojesi.trainerasistantmobile.data.local.TokenStore
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.RealtimeClient
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.AuthRepository
 import com.bitirmeprojesi.trainerasistantmobile.dataset.DatasetAutoRunner
+import com.bitirmeprojesi.trainerasistantmobile.push.PushNavigation
+import com.bitirmeprojesi.trainerasistantmobile.push.PushRegistrar
 import com.bitirmeprojesi.trainerasistantmobile.ui.navigation.AppNavigation
 import com.bitirmeprojesi.trainerasistantmobile.ui.navigation.Routes
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.NabizColors
@@ -24,6 +27,8 @@ import com.bitirmeprojesi.trainerasistantmobile.ui.theme.TrainerAsistantMobileTh
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -67,6 +72,9 @@ class MainActivity : ComponentActivity() {
             Thread { runner.run() }.start()
         }
 
+        // Bildirime basılarak açıldıysa hedef ekran (sohbet / bildirimler).
+        PushNavigation.fromIntent(intent)?.let { PushNavigation.pending = it }
+
         com.bitirmeprojesi.trainerasistantmobile.ui.theme.Appearance.init(applicationContext)
         // Reklam onayı (UMP) + AdMob — onay gelmeden reklam isteği atılmaz.
         com.bitirmeprojesi.trainerasistantmobile.ads.Ads.start(this)
@@ -78,6 +86,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        PushNavigation.fromIntent(intent)?.let { PushNavigation.pending = it }
     }
 
     override fun onStart() {
@@ -125,6 +138,7 @@ private fun AppRoot(startDestination: String?, isLoggedIn: Flow<Boolean>, sessio
 class RootViewModel @Inject constructor(
     repository: AuthRepository,
     private val tokenStore: TokenStore,
+    pushRegistrar: PushRegistrar,
 ) : ViewModel() {
 
     /**
@@ -153,6 +167,10 @@ class RootViewModel @Inject constructor(
             } else {
                 Routes.WELCOME
             }
+        }
+        // Push: her oturum açılışında (ve uygulama açılışında) cihaz bu hesaba bağlanır.
+        viewModelScope.launch {
+            repository.isLoggedIn.distinctUntilChanged().filter { it }.collect { pushRegistrar.register() }
         }
     }
 }

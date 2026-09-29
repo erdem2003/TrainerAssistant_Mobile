@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.data.remote
 
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.DeviceRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ProfileDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ProfileUpdateRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.RedeemReferralRequest
@@ -9,6 +10,7 @@ import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.StreakFreezeRequ
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.POST
 import retrofit2.http.PUT
 
@@ -44,4 +46,12 @@ interface UserApi {
     /** Yeni kullanıcı davet kodunu girer; ödül ilk antrenmanda iki tarafa verilir. */
     @POST("v1/referrals/redeem")
     suspend fun redeemReferral(@Body body: RedeemReferralRequest): Response<ReferralDto>
+
+    /** Push bildirimi için FCM token'ı bu hesaba bağlar. */
+    @POST("v1/users/me/devices")
+    suspend fun registerDevice(@Body body: DeviceRequest): Response<Unit>
+
+    /** Çıkışta token bırakılır; gövdede gider (URL'de token loglanmasın). */
+    @HTTP(method = "DELETE", path = "v1/users/me/devices", hasBody = true)
+    suspend fun unregisterDevice(@Body body: DeviceRequest): Response<Unit>
 }

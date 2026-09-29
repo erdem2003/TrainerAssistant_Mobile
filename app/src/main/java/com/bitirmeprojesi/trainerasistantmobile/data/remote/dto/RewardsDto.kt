@@ -23,3 +23,9 @@ data class ReferralDto(
 )
 
 data class RedeemReferralRequest(@SerializedName("code") val code: String)
+
+/** `POST/DELETE /v1/users/me/devices` — push bildirimi cihaz kaydı. */
+data class DeviceRequest(
+    @SerializedName("token") val token: String,
+    @SerializedName("platform") val platform: String = "android",
+)

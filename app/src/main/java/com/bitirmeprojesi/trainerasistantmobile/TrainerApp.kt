@@ -1,6 +1,7 @@
 package com.bitirmeprojesi.trainerasistantmobile
 
 import android.app.Application
+import com.bitirmeprojesi.trainerasistantmobile.push.PushNavigation
 import dagger.hilt.android.HiltAndroidApp
 
 /**
@@ -11,4 +12,10 @@ import dagger.hilt.android.HiltAndroidApp
  * zamaninda cikar.
  */
 @HiltAndroidApp
-class TrainerApp : Application()
+class TrainerApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // Kanal, ilk push gelmeden var olmalı: arka planda sistem bildirimi bu kanala koyuyor.
+        PushNavigation.createChannels(this)
+    }
+}
