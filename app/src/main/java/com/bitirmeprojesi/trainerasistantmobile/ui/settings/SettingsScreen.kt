@@ -122,6 +122,7 @@ fun SettingsScreen(
             onEdit = { page = Page.EDIT },
             onOpenBadges = onOpenBadges,
             modifier = modifier,
+            extra = { com.bitirmeprojesi.trainerasistantmobile.ui.rewards.NabizPlusCard() },
         )
         Page.EDIT -> {
             LaunchedEffect(account.profileSaved) { if (account.profileSaved) page = Page.PROFILE }
@@ -254,7 +255,7 @@ private fun profileUi(dashboard: DashboardViewModel, account: AccountViewModel):
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val days = dashboard.repsByDate
     fun sum(from: LocalDate, to: LocalDate) = days.filterKeys { !it.isBefore(from) && !it.isAfter(to) }.values.sum()
-    val active = days.filterValues { it > 0 }.keys.map { it.toEpochDay() }
+    val active = (days.filterValues { it > 0 }.keys + dashboard.frozenDays).map { it.toEpochDay() }
     val social = account.socialProfile
     return ProfileUi(
         displayName = social?.displayName?.takeIf { it.isNotBlank() } ?: dashboard.email?.substringBefore('@') ?: "Profil",
@@ -279,6 +280,8 @@ internal fun ProfileContent(
     onEdit: () -> Unit,
     onOpenBadges: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Rozetlerin altında ek içerik (Nabız+ kartı). Galeri önizlemesi boş verir. */
+    extra: @Composable () -> Unit = {},
 ) {
     val c = HacimTheme.colors
     Column(
@@ -318,6 +321,7 @@ internal fun ProfileContent(
             }
             Text("Tümünü gör", style = HacimType.bodyMStrong, color = c.textBrand)
         }
+        extra()
         Text("Gönderilerim", style = HacimType.h2, color = c.textPrimary)
         if (ui.posts.isEmpty()) {
             Text("Akışta gönderin yok. Sosyal sekmesinden paylaşabilirsin.", style = HacimType.bodyM, color = c.textSecondary)

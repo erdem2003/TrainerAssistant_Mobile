@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.dashboard
 
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.RewardsRepository
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -82,7 +83,12 @@ class DashboardViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val planRepository: PlanRepository,
     private val reminderCoordinator: ReminderCoordinator,
+    private val rewardsRepository: RewardsRepository,
 ) : ViewModel() {
+
+    /** Seri dondurmayla korunan günler (Nabız+) — seri hesabında aktif sayılır. */
+    var frozenDays by mutableStateOf<Set<LocalDate>>(emptySet())
+        private set
 
     var loading by mutableStateOf(false)
         private set
@@ -150,6 +156,15 @@ class DashboardViewModel @Inject constructor(
 
     init {
         refresh()
+        // Seri korunduğunda (ödüllü video) Bugün'deki seri hemen güncellensin.
+        viewModelScope.launch {
+            rewardsRepository.state.collect { rewards ->
+                if (rewards.freezeDays != frozenDays) {
+                    frozenDays = rewards.freezeDays
+                    if (items.isNotEmpty()) applyHistory(items)
+                }
+            }
+        }
         viewModelScope.launch {
             reminderCoordinator.isEnabled().let { remindersEnabled = it }
         }
@@ -281,7 +296,7 @@ class DashboardViewModel @Inject constructor(
             // ve "telefonda 12 gun, sunucuda 11" turu bir fark urune olan
             // guveni bitirir (ProgressStats dosya basi).
             streakDays = ProgressStats.currentStreak(
-                activeDays = repsByDate.keys.map { it.toEpochDay() },
+                activeDays = repsByDate.keys.map { it.toEpochDay() } + frozenDays.map { it.toEpochDay() },
                 today = today.toEpochDay(),
             ),
             repsByExercise = summaries

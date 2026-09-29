@@ -134,6 +134,7 @@ fun StatisticScreen(
             onOpenBadges = onOpenBadges,
             onStartWorkout = onStartWorkout,
             modifier = Modifier.weight(1f),
+            footer = { com.bitirmeprojesi.trainerasistantmobile.ui.rewards.NabizPlusCard() },
         )
         com.bitirmeprojesi.trainerasistantmobile.ads.BannerAd()
     }
@@ -148,6 +149,8 @@ fun ProgressContent(
     onOpenBadges: () -> Unit,
     onStartWorkout: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Kaydırılan içeriğin sonunda ek içerik (Nabız+ kartı). Galeri önizlemesi boş verir. */
+    footer: @Composable () -> Unit = {},
 ) {
     val c = HacimTheme.colors
     Column(modifier.fillMaxSize().background(c.bgCanvas).statusBarsPadding()) {
@@ -232,6 +235,7 @@ fun ProgressContent(
                         LinkTile("Başarımlar", HacimIcons.Trophy, onOpenBadges, Modifier.weight(1f))
                         LinkTile("Hata dağılımı", HacimIcons.Chart, onOpenErrorDistribution, Modifier.weight(1f))
                     }
+                    footer()
                 }
             }
         }

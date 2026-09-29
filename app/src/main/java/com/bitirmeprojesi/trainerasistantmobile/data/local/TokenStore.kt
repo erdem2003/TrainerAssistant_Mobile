@@ -64,6 +64,17 @@ class TokenStore @Inject constructor(
         if (!user.isActive()) return null
         return runCatching { user.getIdToken(forceRefresh).await().token }.getOrNull()
     }
+
+    /**
+     * Servislerin kullanıcı kimliği (UUIDv5) — backend'in Firebase kullanıcısına
+     * yazdığı `nabiz_uid` talebi. Talep token yenilenene kadar görünmez; yoksa
+     * token bir kez zorla yenilenir. Firestore kuralları ve AdMob SSV bunu kullanır.
+     */
+    suspend fun nabizUserId(): String? {
+        val user = auth.currentUser ?: return null
+        val claim = user.getIdToken(false).await().claims["nabiz_uid"] as? String
+        return claim ?: user.getIdToken(true).await().claims["nabiz_uid"] as? String
+    }
 }
 
 /** Doğrulanmış e-posta ya da e-posta/parola dışı sağlayıcı (Google). */

@@ -138,6 +138,11 @@ fun HomeScreen(
         onOpenProfile = onOpenProfile, onOpenNotifications = onOpenNotifications, onOpenTemplates = onOpenTemplates,
         onOpenWater = { waterSheet = true }, onOpenSleep = { sleepSheet = true },
         modifier = modifier,
+        topBanner = {
+            com.bitirmeprojesi.trainerasistantmobile.ui.rewards.StreakProtectBanner(
+                activeDays = viewModel.repsByDate.filterValues { it > 0 }.keys,
+            )
+        },
     )
 }
 
@@ -153,6 +158,8 @@ fun HomeContent(
     modifier: Modifier = Modifier,
     onOpenWater: () -> Unit = {},
     onOpenSleep: () -> Unit = {},
+    /** Başlığın altında isteğe bağlı bant (seri koruma). Galeri önizlemesi boş verir. */
+    topBanner: @Composable () -> Unit = {},
 ) {
     val c = HacimTheme.colors
     Column(
@@ -168,6 +175,7 @@ fun HomeContent(
             HacimBanner(HacimBannerType.Offline, "Çevrimdışısın", "Son alınan veriler gösteriliyor; bağlanınca yenilenir.")
         }
         Header(ui, onOpenProfile, onOpenNotifications)
+        topBanner()
         when {
             ui.loading -> LoadingBlocks()
             ui.error != null -> HacimEmptyState(

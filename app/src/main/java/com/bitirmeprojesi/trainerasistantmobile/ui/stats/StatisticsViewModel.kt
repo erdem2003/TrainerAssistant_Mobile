@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.stats
 
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.RewardsRepository
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -53,6 +54,7 @@ class StatisticsViewModel @Inject constructor(
     private val statsRepository: StatsRepository,
     private val healthRepository: HealthRepository,
     private val workoutRepository: WorkoutRepository,
+    private val rewardsRepository: RewardsRepository,
 ) : ViewModel() {
 
     var period by mutableStateOf(StatPeriod.WEEK)
@@ -211,9 +213,11 @@ class StatisticsViewModel @Inject constructor(
             .map { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }
             .toSet()
         hasAnyWorkout = active.isNotEmpty() || days.any { it.reps > 0 }
-        bestStreak = ProgressStats.longestStreak(active.map { it.toEpochDay() })
+        // Seri dondurmayla korunan günler aktif sayılır (Nabız+).
+        val counted = (active + rewardsRepository.state.value.freezeDays).map { it.toEpochDay() }
+        bestStreak = ProgressStats.longestStreak(counted)
         // Bugün sekmesiyle AYNI hesap (`:core`) — iki sekme farklı seri göstermesin.
-        currentStreak = ProgressStats.currentStreak(activeDays = active.map { it.toEpochDay() }, today = today.toEpochDay())
+        currentStreak = ProgressStats.currentStreak(activeDays = counted, today = today.toEpochDay())
     }
 
     private companion object {

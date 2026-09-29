@@ -2,9 +2,12 @@ package com.bitirmeprojesi.trainerasistantmobile.data.remote
 
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ProfileDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ProfileUpdateRequest
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.RewardStateDto
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.StreakFreezeRequest
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.PUT
 
 /**
@@ -24,4 +27,11 @@ interface UserApi {
 
     @PUT("v1/users/me")
     suspend fun updateProfile(@Body body: ProfileUpdateRequest): Response<ProfileDto>
+
+    /** Ödüllü reklam kazanımları. Ödülü AdMob sunucuya doğrudan bildirir (SSV); burası yalnız okur. */
+    @GET("v1/rewards")
+    suspend fun getRewards(): Response<RewardStateDto>
+
+    @POST("v1/rewards/streak-freeze")
+    suspend fun useStreakFreeze(@Body body: StreakFreezeRequest): Response<RewardStateDto>
 }
