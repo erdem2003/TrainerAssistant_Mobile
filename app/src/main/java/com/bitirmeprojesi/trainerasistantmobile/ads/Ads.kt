@@ -3,7 +3,10 @@ package com.bitirmeprojesi.trainerasistantmobile.ads
 import android.app.Activity
 import android.content.Context
 import android.util.Log
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -34,9 +37,12 @@ import androidx.compose.runtime.getValue
 /**
  * AdMob (ADR 0019).
  *
- * YERLEŞİM KURALI (design-system §1): antrenman kamerası, sosyal akış ve sohbette
- * reklam YOK. Banner yalnızca İlerleme ve Geçmiş ekranlarının altında; geçiş
- * reklamı antrenman özeti kapanırken, süreç başına EN FAZLA bir kez.
+ * YERLEŞİM KURALI (design-system §1): antrenman kamerası/kurulumu, giriş-kayıt,
+ * misafir modu ve sohbet ekranında reklam YOK. Banner (sahip kararı 2026-09-29:
+ * sayısı artırıldı) EKRAN BAŞINA TEK ve her zaman içeriğin ALTINDA, içerikle
+ * örtüşmeden: ana sekmeler (`MainShell`, alt navigasyonun üstü) ve alt sayfalar
+ * ([WithBanner]). Akış/liste içine serpiştirilmiyor. Geçiş reklamı antrenman
+ * özeti kapanırken, süreç başına EN FAZLA bir kez.
  *
  * ONAY ÖNCE: AB/Birleşik Krallık kullanıcıları için UMP formu gösterilmeden
  * reklam isteği atılmaz (`canRequestAds`). Form gerekmiyorsa hemen geçer.
@@ -167,4 +173,16 @@ fun BannerAd(modifier: Modifier = Modifier) {
         },
         onRelease = { it.destroy() },
     )
+}
+
+/**
+ * Alt sayfa + altında tek banner. İçerik kalan yüksekliği alır; banner içeriğin
+ * üstüne binmez (AdMob: reklam içerikle örtüşmemeli).
+ */
+@Composable
+fun WithBanner(content: @Composable (Modifier) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        content(Modifier.weight(1f))
+        BannerAd(Modifier.navigationBarsPadding())
+    }
 }

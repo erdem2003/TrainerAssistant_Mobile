@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navigation
+import com.bitirmeprojesi.trainerasistantmobile.ads.WithBanner
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.ForgotPasswordScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.LoginScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.OtpPurpose
@@ -505,19 +506,25 @@ fun AppNavigation(
         }
 
         composable(Routes.THIRTY_DAY) {
-            com.bitirmeprojesi.trainerasistantmobile.ui.challenges.ThirtyDayChallengesScreen(
-                onBack = { navController.popBackStack() },
-                onStartWorkout = { id -> navController.navigate(Routes.workoutSetup(id)) },
-            )
+            WithBanner { m ->
+                com.bitirmeprojesi.trainerasistantmobile.ui.challenges.ThirtyDayChallengesScreen(
+                    onBack = { navController.popBackStack() },
+                    onStartWorkout = { id -> navController.navigate(Routes.workoutSetup(id)) },
+                    modifier = m,
+                )
+            }
         }
 
         composable(Routes.CHAT_LIST) {
-            com.bitirmeprojesi.trainerasistantmobile.ui.chat.ConversationListScreen(
-                onOpenConversation = { conversationId, peerUserId, peerDisplayName, _ ->
-                    navController.navigate(Routes.chat(conversationId, peerUserId, peerDisplayName))
-                },
-                onBack = { navController.popBackStack() },
-            )
+            WithBanner { m ->
+                com.bitirmeprojesi.trainerasistantmobile.ui.chat.ConversationListScreen(
+                    onOpenConversation = { conversationId, peerUserId, peerDisplayName, _ ->
+                        navController.navigate(Routes.chat(conversationId, peerUserId, peerDisplayName))
+                    },
+                    onBack = { navController.popBackStack() },
+                    modifier = m,
+                )
+            }
         }
 
         composable(
@@ -540,15 +547,21 @@ fun AppNavigation(
         }
 
         composable(Routes.ERROR_DISTRIBUTION) {
-            com.bitirmeprojesi.trainerasistantmobile.ui.stats.ErrorDistributionScreen(
-                onBack = { navController.popBackStack() },
-            )
+            WithBanner { m ->
+                com.bitirmeprojesi.trainerasistantmobile.ui.stats.ErrorDistributionScreen(
+                    onBack = { navController.popBackStack() },
+                    modifier = m,
+                )
+            }
         }
 
         composable(Routes.BADGES) {
-            com.bitirmeprojesi.trainerasistantmobile.ui.stats.BadgesScreen(
-                onBack = { navController.popBackStack() },
-            )
+            WithBanner { m ->
+                com.bitirmeprojesi.trainerasistantmobile.ui.stats.BadgesScreen(
+                    onBack = { navController.popBackStack() },
+                    modifier = m,
+                )
+            }
         }
 
         composable(Routes.CALIBRATION) {
@@ -565,10 +578,13 @@ fun AppNavigation(
         }
 
         composable(Routes.PROGRAM_TEMPLATES) {
-            com.bitirmeprojesi.trainerasistantmobile.ui.workout.ProgramTemplatesScreen(
-                onBack = { navController.popBackStack() },
-                onApplied = { navController.popBackStack() },
-            )
+            WithBanner { m ->
+                com.bitirmeprojesi.trainerasistantmobile.ui.workout.ProgramTemplatesScreen(
+                    onBack = { navController.popBackStack() },
+                    onApplied = { navController.popBackStack() },
+                    modifier = m,
+                )
+            }
         }
 
         composable(
@@ -647,10 +663,13 @@ fun AppNavigation(
             route = Routes.WORKOUT_DETAIL,
             arguments = listOf(navArgument("workoutId") { type = NavType.StringType }),
         ) { entry ->
-            WorkoutDetailScreen(
-                workoutId = entry.arguments?.getString("workoutId").orEmpty(),
-                onBack = { navController.popBackStack() },
-            )
+            WithBanner { m ->
+                WorkoutDetailScreen(
+                    workoutId = entry.arguments?.getString("workoutId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    modifier = m,
+                )
+            }
         }
     }
 }

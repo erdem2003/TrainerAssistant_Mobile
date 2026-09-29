@@ -200,6 +200,13 @@ fun MainShell(
                 }
             }
 
+            // Sekme başına tek banner, içeriğin altında (İlerleme'nin kendi banner'ı var).
+            if (tab != AppTab.STATISTIC) {
+                com.bitirmeprojesi.trainerasistantmobile.ads.BannerAd(
+                    if (tab == AppTab.SETTINGS) Modifier.navigationBarsPadding() else Modifier,
+                )
+            }
+
             // Ayarlar bir alt sayfa: alt navigasyon gizlenir, geri tuşu Bugün'e döner.
             if (tab != AppTab.SETTINGS) {
                 HacimBottomNav(
