@@ -56,6 +56,19 @@ val EXERCISE_OPTIONS = listOf(
         descriptionRes = R.string.exercise_squat_desc,
         setupRes = R.string.exercise_side_setup,
     ),
+    // Ekipmansız, rule-based v1 (`lunge.md`, `glute-bridge.md`) — fotoğraf henüz yok.
+    ExerciseOption(
+        id = WorkoutRecord.LUNGE,
+        titleRes = R.string.exercise_lunge,
+        descriptionRes = R.string.exercise_lunge_desc,
+        setupRes = R.string.exercise_side_setup,
+    ),
+    ExerciseOption(
+        id = WorkoutRecord.GLUTE_BRIDGE,
+        titleRes = R.string.exercise_glute_bridge,
+        descriptionRes = R.string.exercise_glute_bridge_desc,
+        setupRes = R.string.exercise_side_setup,
+    ),
     /** İLK EKİPMANLI EGZERSİZLER — barbell/bench gerekir, `benchpress.md`/`deadlift.md`. */
     ExerciseOption(
         id = WorkoutRecord.BENCH_PRESS,

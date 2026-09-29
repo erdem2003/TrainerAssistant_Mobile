@@ -48,6 +48,8 @@ object ExerciseEnergy {
         // Sinav/mekik ayni "calisthenics, vigorous" satirindan geliyordu ve
         // ayirmak uydurma olurdu. Squat'in Compendium'da KENDI satiri var.
         WorkoutRecord.SQUAT to 5.0f,
+        // Lunge ve glute bridge BİLEREK yok: kaynağı doğrulanmış bir MET değeri
+        // eklenene kadar kalori "tahmin yok" gösterilir (uydurma sayı yerine).
     )
 
     fun metFor(exerciseId: String): Float = MET_BY_EXERCISE[exerciseId] ?: DEFAULT_MET

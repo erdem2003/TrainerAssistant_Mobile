@@ -267,6 +267,38 @@ data class SetupConfig(
                 LEFT_ANKLE to RIGHT_ANKLE,
             ),
         )
+
+        /** Lunge (`lunge.md`): squat'ın kapısı — yan görüş, dik gövde. `tuning_status: initial`. */
+        val LUNGE = SetupConfig(
+            requiredView = ViewType.SIDE,
+            inPositionFeature = PositionFeature.TORSO_INCLINATION,
+            inPositionRange = 65f..90f,
+            requiredJoints = listOf(
+                LEFT_SHOULDER to RIGHT_SHOULDER,
+                LEFT_HIP to RIGHT_HIP,
+                LEFT_KNEE to RIGHT_KNEE,
+                LEFT_ANKLE to RIGHT_ANKLE,
+            ),
+        )
+
+        /**
+         * Glute bridge (`glutebridge.md`): sırtüstü, yan görüş, dizler bükülü.
+         * Kapı diz açısı 50-110° — ayaklar yerde kaldığı için hareket boyunca
+         * yaklaşık sabit (kalça açısı ise faz sinyali, kapı olamaz: pull-up'ta
+         * yaşanan hata). Spec'teki ek `torso_inclination <= 25` koşulu v1'de YOK:
+         * `SetupConfig` tek feature taşıyor. `tuning_status: initial`.
+         */
+        val GLUTE_BRIDGE = SetupConfig(
+            requiredView = ViewType.SIDE,
+            inPositionFeature = PositionFeature.KNEE_ANGLE,
+            inPositionRange = 50f..110f,
+            requiredJoints = listOf(
+                LEFT_SHOULDER to RIGHT_SHOULDER,
+                LEFT_HIP to RIGHT_HIP,
+                LEFT_KNEE to RIGHT_KNEE,
+                LEFT_ANKLE to RIGHT_ANKLE,
+            ),
+        )
     }
 }
 

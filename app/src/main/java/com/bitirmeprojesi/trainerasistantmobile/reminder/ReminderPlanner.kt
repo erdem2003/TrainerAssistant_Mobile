@@ -23,6 +23,8 @@ private val EXERCISE_LABELS = mapOf(
     "push_up" to "şınav",
     "sit_up" to "mekik",
     "squat" to "squat",
+    "lunge" to "lunge",
+    "glute_bridge" to "glute bridge",
 )
 
 /**

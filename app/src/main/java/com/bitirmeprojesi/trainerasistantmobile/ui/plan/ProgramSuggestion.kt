@@ -88,6 +88,8 @@ private fun exerciseName(id: String): String = when (id) {
     "sit_up" -> "Mekik"
     "bench_press" -> "Bench press"
     "deadlift" -> "Deadlift"
+    "lunge" -> "Lunge"
+    "glute_bridge" -> "Glute bridge"
     else -> id
 }
 

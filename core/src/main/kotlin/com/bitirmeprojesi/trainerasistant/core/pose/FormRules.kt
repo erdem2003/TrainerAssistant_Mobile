@@ -307,6 +307,12 @@ data class FormConfig(
          * push-up'takinden daha net bir kontrolsuzluk isareti (`deadlift.md`).
          */
         val DEADLIFT = FormConfig(minEccentricSeconds = 0.6f)
+
+        /** Lunge: iniş en az 0.5 sn (`lunge.md` TOO_FAST). `tuning_status: initial`. */
+        val LUNGE = FormConfig(minEccentricSeconds = 0.5f)
+
+        /** Glute bridge: kalçayı kontrollü indir, en az 0.5 sn (`glutebridge.md` TOO_FAST). */
+        val GLUTE_BRIDGE = FormConfig(minEccentricSeconds = 0.5f)
     }
 }
 

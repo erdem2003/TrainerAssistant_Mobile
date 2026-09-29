@@ -180,6 +180,30 @@ data class RepFsmConfig(
             maxDurationSeconds = 12.0f,
             minRom = 0.45f,
         )
+
+        /**
+         * Lunge (`lunge.md` rep_fsm). Squat'la aynı histerezis: faz sinyali yine
+         * diz açısı ama yay daha dar (~175°→~90°). `minDurationSeconds` 0.6: adım +
+         * iniş + kalkış; daha hızlısı sıçrama. `tuning_status: initial`.
+         */
+        val LUNGE = RepFsmConfig(
+            enterBottom = 0.35f,
+            exitBottom = 0.45f,
+            minDurationSeconds = 0.6f,
+            maxDurationSeconds = 12.0f,
+            minRom = 0.50f,
+        )
+
+        /**
+         * Glute bridge (`glutebridge.md` rep_fsm). Histerezis varsayılan (0.85/0.90/
+         * 0.30/0.40). `maxDurationSeconds` 12: tepede 2-3 sn bekletme yaygın.
+         * `tuning_status: initial`.
+         */
+        val GLUTE_BRIDGE = RepFsmConfig(
+            minDurationSeconds = 0.6f,
+            maxDurationSeconds = 12.0f,
+            minRom = 0.55f,
+        )
     }
 }
 

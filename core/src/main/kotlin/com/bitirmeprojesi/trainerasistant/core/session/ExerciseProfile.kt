@@ -3,6 +3,8 @@ package com.bitirmeprojesi.trainerasistant.core.session
 import com.bitirmeprojesi.trainerasistant.core.pose.BenchPressAnalyzer
 import com.bitirmeprojesi.trainerasistant.core.pose.DeadliftFeatureExtractor
 import com.bitirmeprojesi.trainerasistant.core.pose.ExerciseAnalyzer
+import com.bitirmeprojesi.trainerasistant.core.pose.GluteBridgeFeatureExtractor
+import com.bitirmeprojesi.trainerasistant.core.pose.LungeFeatureExtractor
 import com.bitirmeprojesi.trainerasistant.core.pose.PushUpAnalyzer
 import com.bitirmeprojesi.trainerasistant.core.pose.RepFsmConfig
 import com.bitirmeprojesi.trainerasistant.core.pose.SetupConfig
@@ -91,9 +93,25 @@ class ExerciseProfile(
             analyzer = { DeadliftFeatureExtractor() },
         )
 
+        /** Lunge. FORM YORUMU v1: yalnız tempo — `LungeFeatureExtractor` KDoc'u. */
+        val LUNGE = ExerciseProfile(
+            exerciseId = WorkoutRecord.LUNGE,
+            setupConfig = SetupConfig.LUNGE,
+            fsmConfig = RepFsmConfig.LUNGE,
+            analyzer = { LungeFeatureExtractor() },
+        )
+
+        /** Glute bridge. FORM YORUMU v1: yalnız tempo — `GluteBridgeFeatureExtractor` KDoc'u. */
+        val GLUTE_BRIDGE = ExerciseProfile(
+            exerciseId = WorkoutRecord.GLUTE_BRIDGE,
+            setupConfig = SetupConfig.GLUTE_BRIDGE,
+            fsmConfig = RepFsmConfig.GLUTE_BRIDGE,
+            analyzer = { GluteBridgeFeatureExtractor() },
+        )
+
         /** Kimlikten profil. Bilinmeyen kimlikte `null` — cagiran taraf karar verir. */
         fun of(exerciseId: String): ExerciseProfile? =
-            listOf(PUSH_UP, SIT_UP, SQUAT, BENCH_PRESS, DEADLIFT)
+            listOf(PUSH_UP, SIT_UP, SQUAT, BENCH_PRESS, DEADLIFT, LUNGE, GLUTE_BRIDGE)
                 .firstOrNull { it.exerciseId == exerciseId }
     }
 }

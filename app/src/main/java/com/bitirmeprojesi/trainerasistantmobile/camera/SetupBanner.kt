@@ -71,6 +71,8 @@ private fun messageFor(
         WorkoutRecord.SIT_UP -> R.string.setup_in_position_situp
         WorkoutRecord.SQUAT -> R.string.setup_in_position_squat
         WorkoutRecord.DEADLIFT -> R.string.setup_in_position_deadlift
+        WorkoutRecord.LUNGE -> R.string.setup_in_position_lunge
+        WorkoutRecord.GLUTE_BRIDGE -> R.string.setup_in_position_glute_bridge
         WorkoutRecord.BENCH_PRESS -> R.string.setup_in_position_benchpress
         else -> R.string.setup_in_position
     }

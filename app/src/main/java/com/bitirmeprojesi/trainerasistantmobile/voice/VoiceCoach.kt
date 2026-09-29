@@ -413,6 +413,8 @@ class VoiceCoach(
             SetupCheck.IN_POSITION -> when (exerciseId) {
                 WorkoutRecord.SIT_UP -> R.string.setup_in_position_situp
                 WorkoutRecord.SQUAT -> R.string.setup_in_position_squat
+                WorkoutRecord.LUNGE -> R.string.setup_in_position_lunge
+                WorkoutRecord.GLUTE_BRIDGE -> R.string.setup_in_position_glute_bridge
                 else -> R.string.setup_in_position
             }
             SetupCheck.CAMERA_STABLE -> R.string.setup_camera_stable

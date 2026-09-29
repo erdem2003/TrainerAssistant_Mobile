@@ -97,6 +97,8 @@ data class WorkoutRecord(
         const val SQUAT = "squat"
         const val BENCH_PRESS = "bench_press"
         const val DEADLIFT = "deadlift"
+        const val LUNGE = "lunge"
+        const val GLUTE_BRIDGE = "glute_bridge"
     }
 }
 

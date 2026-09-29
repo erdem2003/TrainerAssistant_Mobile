@@ -53,6 +53,8 @@ private const val RANGE_DAYS = 30L
 private val EXERCISE_CHIPS = listOf(
     WorkoutRecord.PUSH_UP to "Şınav",
     WorkoutRecord.SQUAT to "Squat",
+    WorkoutRecord.LUNGE to "Lunge",
+    WorkoutRecord.GLUTE_BRIDGE to "Glute bridge",
     WorkoutRecord.SIT_UP to "Mekik",
     WorkoutRecord.BENCH_PRESS to "Bench",
     WorkoutRecord.DEADLIFT to "Deadlift",
