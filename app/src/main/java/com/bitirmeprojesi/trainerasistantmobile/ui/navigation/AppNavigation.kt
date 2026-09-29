@@ -15,7 +15,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.navigation
-import com.bitirmeprojesi.trainerasistantmobile.ads.WithBanner
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.platform.LocalDensity
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.bitirmeprojesi.trainerasistantmobile.ads.Ads
+import com.bitirmeprojesi.trainerasistantmobile.ads.BannerAd
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.ForgotPasswordScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.LoginScreen
 import com.bitirmeprojesi.trainerasistantmobile.ui.auth.OtpPurpose
@@ -211,10 +221,25 @@ fun AppNavigation(
         }
     }
 
+    // ★ HER SAYFADA TEK BANNER (sahip kararı 2026-09-29) ★ Gezinme seviyesinde,
+    // içeriğin ALTINDA. İstisnalar: kabuk (kendi banner'ı alt navigasyonun
+    // üstünde), kamera oturumları (kullanıcı ekrana dokunamaz, design-system §1)
+    // ve sohbet (yazma alanının dibinde yanlışlıkla tıklama). Klavye açıkken de
+    // gizli: form alanına bitişik reklam AdMob'da "yanlışlıkla tıklama" ihlali.
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val showBanner = currentRoute != null && currentRoute !in NO_BANNER_ROUTES && !imeVisible &&
+        Ads.canRequestAds && !Ads.plusActive
+
+    Column(modifier.fillMaxSize()) {
     NavHost(
         navController = navController,
         startDestination = startDestination,
-        modifier = modifier,
+        // Banner varken sistem çubuğu boşluğunu banner üstleniyor; ekranlar
+        // kendi `navigationBarsPadding`'iyle çift boşluk bırakmasın.
+        modifier = Modifier.weight(1f).then(
+            if (showBanner) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier,
+        ),
     ) {
         // Grafigin koku (oturum yoksa). Login ve Register buradan aciliyor, bu
         // yuzden o ekranlarda geri tusu artik uygulamadan CIKMIYOR — Welcome'a
@@ -506,25 +531,19 @@ fun AppNavigation(
         }
 
         composable(Routes.THIRTY_DAY) {
-            WithBanner { m ->
-                com.bitirmeprojesi.trainerasistantmobile.ui.challenges.ThirtyDayChallengesScreen(
-                    onBack = { navController.popBackStack() },
-                    onStartWorkout = { id -> navController.navigate(Routes.workoutSetup(id)) },
-                    modifier = m,
-                )
-            }
+            com.bitirmeprojesi.trainerasistantmobile.ui.challenges.ThirtyDayChallengesScreen(
+                onBack = { navController.popBackStack() },
+                onStartWorkout = { id -> navController.navigate(Routes.workoutSetup(id)) },
+            )
         }
 
         composable(Routes.CHAT_LIST) {
-            WithBanner { m ->
-                com.bitirmeprojesi.trainerasistantmobile.ui.chat.ConversationListScreen(
-                    onOpenConversation = { conversationId, peerUserId, peerDisplayName, _ ->
-                        navController.navigate(Routes.chat(conversationId, peerUserId, peerDisplayName))
-                    },
-                    onBack = { navController.popBackStack() },
-                    modifier = m,
-                )
-            }
+            com.bitirmeprojesi.trainerasistantmobile.ui.chat.ConversationListScreen(
+                onOpenConversation = { conversationId, peerUserId, peerDisplayName, _ ->
+                    navController.navigate(Routes.chat(conversationId, peerUserId, peerDisplayName))
+                },
+                onBack = { navController.popBackStack() },
+            )
         }
 
         composable(
@@ -547,21 +566,15 @@ fun AppNavigation(
         }
 
         composable(Routes.ERROR_DISTRIBUTION) {
-            WithBanner { m ->
-                com.bitirmeprojesi.trainerasistantmobile.ui.stats.ErrorDistributionScreen(
-                    onBack = { navController.popBackStack() },
-                    modifier = m,
-                )
-            }
+            com.bitirmeprojesi.trainerasistantmobile.ui.stats.ErrorDistributionScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
 
         composable(Routes.BADGES) {
-            WithBanner { m ->
-                com.bitirmeprojesi.trainerasistantmobile.ui.stats.BadgesScreen(
-                    onBack = { navController.popBackStack() },
-                    modifier = m,
-                )
-            }
+            com.bitirmeprojesi.trainerasistantmobile.ui.stats.BadgesScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
 
         composable(Routes.CALIBRATION) {
@@ -578,13 +591,10 @@ fun AppNavigation(
         }
 
         composable(Routes.PROGRAM_TEMPLATES) {
-            WithBanner { m ->
-                com.bitirmeprojesi.trainerasistantmobile.ui.workout.ProgramTemplatesScreen(
-                    onBack = { navController.popBackStack() },
-                    onApplied = { navController.popBackStack() },
-                    modifier = m,
-                )
-            }
+            com.bitirmeprojesi.trainerasistantmobile.ui.workout.ProgramTemplatesScreen(
+                onBack = { navController.popBackStack() },
+                onApplied = { navController.popBackStack() },
+            )
         }
 
         composable(
@@ -663,16 +673,24 @@ fun AppNavigation(
             route = Routes.WORKOUT_DETAIL,
             arguments = listOf(navArgument("workoutId") { type = NavType.StringType }),
         ) { entry ->
-            WithBanner { m ->
-                WorkoutDetailScreen(
-                    workoutId = entry.arguments?.getString("workoutId").orEmpty(),
-                    onBack = { navController.popBackStack() },
-                    modifier = m,
-                )
-            }
+            WorkoutDetailScreen(
+                workoutId = entry.arguments?.getString("workoutId").orEmpty(),
+                onBack = { navController.popBackStack() },
+            )
         }
     }
+    if (showBanner) BannerAd(Modifier.navigationBarsPadding())
+    }
 }
+
+/** Global banner'ın GÖSTERİLMEDİĞİ rotalar — gerekçe `AppNavigation`'daki not. */
+private val NO_BANNER_ROUTES = setOf(
+    Routes.FEED,
+    Routes.WORKOUT_SESSION,
+    Routes.LIVE_WORKOUT_SESSION,
+    Routes.GUEST_SESSION,
+    Routes.CHAT,
+)
 
 /**
  * Onboarding akisinin ortak ViewModel'i.

@@ -37,12 +37,13 @@ import androidx.compose.runtime.getValue
 /**
  * AdMob (ADR 0019).
  *
- * YERLEŞİM KURALI (design-system §1): antrenman kamerası/kurulumu, giriş-kayıt,
- * misafir modu ve sohbet ekranında reklam YOK. Banner (sahip kararı 2026-09-29:
- * sayısı artırıldı) EKRAN BAŞINA TEK ve her zaman içeriğin ALTINDA, içerikle
- * örtüşmeden: ana sekmeler (`MainShell`, alt navigasyonun üstü) ve alt sayfalar
- * ([WithBanner]). Akış/liste içine serpiştirilmiyor. Geçiş reklamı antrenman
- * özeti kapanırken, süreç başına EN FAZLA bir kez.
+ * YERLEŞİM KURALI (sahip kararı 2026-09-29: her sayfada banner): EKRAN BAŞINA
+ * TEK banner, her zaman içeriğin ALTINDA, içerikle örtüşmeden — ana sekmelerde
+ * `MainShell` (alt navigasyonun üstü), diğer tüm sayfalarda `AppNavigation`.
+ * İstisnalar: kamera oturumu (design-system §1), sohbet ve klavye açıkken
+ * (yazma alanına bitişik reklam yanlışlıkla tıklamaya yol açar). Akış/liste
+ * içine serpiştirilmiyor. Geçiş reklamı antrenman özeti kapanırken, süreç
+ * başına EN FAZLA bir kez.
  *
  * ONAY ÖNCE: AB/Birleşik Krallık kullanıcıları için UMP formu gösterilmeden
  * reklam isteği atılmaz (`canRequestAds`). Form gerekmiyorsa hemen geçer.
@@ -182,16 +183,4 @@ fun BannerAd(modifier: Modifier = Modifier) {
         },
         onRelease = { it.destroy() },
     )
-}
-
-/**
- * Alt sayfa + altında tek banner. İçerik kalan yüksekliği alır; banner içeriğin
- * üstüne binmez (AdMob: reklam içerikle örtüşmemeli).
- */
-@Composable
-fun WithBanner(content: @Composable (Modifier) -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        content(Modifier.weight(1f))
-        BannerAd(Modifier.navigationBarsPadding())
-    }
 }

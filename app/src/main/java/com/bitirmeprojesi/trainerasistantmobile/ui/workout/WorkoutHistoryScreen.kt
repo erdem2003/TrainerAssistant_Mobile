@@ -83,7 +83,7 @@ fun WorkoutHistoryScreen(
             onLoadMore = viewModel::loadMore,
             modifier = Modifier.weight(1f),
         )
-        com.bitirmeprojesi.trainerasistantmobile.ads.BannerAd(Modifier.navigationBarsPadding())
+        // Banner artık gezinme seviyesinde (AppNavigation), burada değil.
     }
 }
 
