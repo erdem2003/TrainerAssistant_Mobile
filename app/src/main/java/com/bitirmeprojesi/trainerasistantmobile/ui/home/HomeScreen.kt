@@ -203,7 +203,8 @@ fun HomeContent(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
-                    HacimStatTile("${ui.weekReps}", "tekrar · bu hafta", weekDelta(ui), Modifier.weight(1f))
+                    // Son 7 gün (kayan pencere) — Profil'deki "bu hafta" takvim haftası, ayrı sayı.
+                    HacimStatTile("${ui.weekReps}", "tekrar · son 7 gün", weekDelta(ui), Modifier.weight(1f))
                     HacimStatTile(
                         if (ui.streakDays > 0) "${ui.streakDays} gün" else "—", "seri",
                         if (ui.bestStreak > 0) "en iyisi ${ui.bestStreak} gün" else "ilk antrenmanla başlar",
@@ -340,7 +341,7 @@ private fun EmptyPlan(ui: HomeUi, onOpenTemplates: () -> Unit, onFreeWorkout: ()
         HacimButton("Serbest antrenman", onFreeWorkout, Modifier.fillMaxWidth(), style = HacimButtonStyle.Ghost)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
-        HacimStatTile("${ui.weekReps}", "tekrar · bu hafta", if (ui.weekReps == 0) "ilk haftan" else "son 7 gün", Modifier.weight(1f))
+        HacimStatTile("${ui.weekReps}", "tekrar · son 7 gün", weekDelta(ui), Modifier.weight(1f))
         HacimStatTile(
             if (ui.streakDays > 0) "${ui.streakDays} gün" else "—", "seri",
             if (ui.bestStreak > 0) "en iyisi ${ui.bestStreak} gün" else "ilk antrenmanla başlar", Modifier.weight(1f),

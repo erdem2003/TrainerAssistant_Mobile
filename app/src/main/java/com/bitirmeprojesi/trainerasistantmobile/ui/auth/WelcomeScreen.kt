@@ -44,10 +44,10 @@ fun WelcomeScreen(
     HacimScreen(modifier) {
         Column(
             Modifier.weight(1f).padding(horizontal = HacimSpacing.screen, vertical = HacimSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(HacimSpacing.xl),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
         ) {
             // 3D kompozisyon: yumuşak daire + dambıl + madalya + mesaj balonu
-            Box(Modifier.fillMaxWidth().height(270.dp)) {
+            Box(Modifier.fillMaxWidth().height(250.dp)) {
                 Box(Modifier.size(240.dp).offset(x = 26.dp, y = 8.dp).clip(CircleShape).background(c.bgBrandSubtle))
                 Image(painterResource(R.drawable.ill3d_dumbbell), null, Modifier.size(230.dp).offset(x = 60.dp, y = 40.dp))
                 Image(painterResource(R.drawable.ill3d_medal), null, Modifier.size(128.dp).offset(x = 215.dp, y = (-4).dp))
@@ -56,7 +56,7 @@ fun WelcomeScreen(
             Text("nabız", style = HacimType.h2, color = c.textBrand)
             Text(
                 "Formunu gören\nkoç, cebinde.",
-                style = HacimType.displayL.copy(fontSize = 40.sp, lineHeight = 46.sp),
+                style = HacimType.displayL.copy(fontSize = 36.sp, lineHeight = 42.sp),
                 color = c.textPrimary,
             )
             Text("Kamera tekrarlarını sayar, formunu düzeltir, sesle yönlendirir.", style = HacimType.bodyL, color = c.textSecondary)
@@ -67,8 +67,9 @@ fun WelcomeScreen(
             }
         }
         Column(
-            Modifier.fillMaxWidth().padding(start = HacimSpacing.screen, end = HacimSpacing.screen, bottom = HacimSpacing.x3xl),
-            verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
+            // Üç buton (misafir modu): aralıklar daraldı, tanıtım metni küçük ekranda kırpılmasın.
+            Modifier.fillMaxWidth().padding(start = HacimSpacing.screen, end = HacimSpacing.screen, bottom = HacimSpacing.xl),
+            verticalArrangement = Arrangement.spacedBy(HacimSpacing.sm),
         ) {
             HacimButton("Hesap oluştur", onRegisterClick, Modifier.fillMaxWidth(), icon = HacimIcons.ArrowRight)
             HacimButton("Giriş yap", onLoginClick, Modifier.fillMaxWidth(), style = HacimButtonStyle.Secondary)
