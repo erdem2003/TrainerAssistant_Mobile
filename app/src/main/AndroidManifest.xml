@@ -72,6 +72,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- Ana ekran widget'ı: günün hedefi, seri, antrenmana başla. -->
+        <receiver
+            android:name=".widget.NabizWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_nabiz_info" />
+        </receiver>
+
         <!-- Haftalık rapor: Pazar 19:00 yerel bildirim, kendini bir sonraki haftaya kurar. -->
         <receiver
             android:name=".ui.report.WeeklyReportReceiver"

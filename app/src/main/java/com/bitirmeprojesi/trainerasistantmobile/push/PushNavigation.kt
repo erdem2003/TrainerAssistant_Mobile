@@ -16,6 +16,8 @@ sealed interface PushTarget {
     data object SocialNotifications : PushTarget
     /** Haftalık rapor bildirimi → İlerleme sekmesi. */
     data object Progress : PushTarget
+    /** Ana ekran widget'ı → Antrenman sekmesi. */
+    data object Workouts : PushTarget
 }
 
 /**
@@ -28,6 +30,7 @@ object PushNavigation {
     const val CHANNEL_SOCIAL = "social"
     const val CHANNEL_REPORTS = "reports"
     const val TYPE_WEEKLY_REPORT = "WEEKLY_REPORT"
+    const val TYPE_OPEN_WORKOUTS = "OPEN_WORKOUTS"
 
     var pending by mutableStateOf<PushTarget?>(null)
 
@@ -50,6 +53,7 @@ object PushNavigation {
         "FRIEND_REQUEST", "FRIEND_ACCEPTED", "POST_LIKED", "POST_COMMENTED", "WORKOUT_KUDOS" ->
             PushTarget.SocialNotifications
         TYPE_WEEKLY_REPORT -> PushTarget.Progress
+        TYPE_OPEN_WORKOUTS -> PushTarget.Workouts
         else -> null
     }
 

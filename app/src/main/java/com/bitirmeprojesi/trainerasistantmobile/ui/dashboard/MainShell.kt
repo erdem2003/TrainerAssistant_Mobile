@@ -111,6 +111,10 @@ fun MainShell(
                 PushNavigation.pending = null
                 tab = AppTab.STATISTIC
             }
+            PushTarget.Workouts -> {
+                PushNavigation.pending = null
+                tab = AppTab.WORKOUTS
+            }
             null -> Unit
         }
     }

@@ -79,7 +79,16 @@ object Ads {
                     if (consent.canRequestAds()) initialize(activity)
                 }
             },
-            { error -> Log.w(TAG, "onay bilgisi alınamadı: ${error.message}") },
+            { error ->
+                // ★ ONAY BİLGİSİ ALINAMADI ≠ REKLAM YOK ★ AdMob'da onay mesajı
+                // (GDPR) henüz yapılandırılmamışsa ya da ağ hatasında bu dala düşülür.
+                // Eskiden burada durulduğu için YENİ kuran hiçbir kullanıcı reklam
+                // görmüyordu. SDK yine başlatılıyor: onay gereken bölgelerde onay
+                // yokken Google yalnızca kişiselleştirilmemiş "sınırlı reklam" sunar.
+                // Kalıcı çözüm AdMob > Gizlilik ve mesajlar'da GDPR mesajı açmak.
+                Log.w(TAG, "onay bilgisi alınamadı: ${error.message}")
+                initialize(activity)
+            },
         )
         // Önceki oturumdan onay varsa formu beklemeden başla.
         if (consent.canRequestAds()) initialize(activity)

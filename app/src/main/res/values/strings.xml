@@ -533,4 +533,9 @@ Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
     <string name="push_channel_messages">Mesajlar</string>
     <string name="push_channel_social">Arkadaşlık ve etkileşim</string>
     <string name="push_channel_reports">Haftalık rapor</string>
+    <!-- Ana ekran widget'ı -->
+    <string name="widget_label">Nabız · Bugün</string>
+    <string name="widget_description">Günün hedefi, seri ve tek dokunuşla antrenman</string>
+    <string name="widget_today">Bugün</string>
+    <string name="widget_start">Antrenmana başla</string>
 </resources>

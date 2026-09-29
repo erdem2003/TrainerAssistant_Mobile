@@ -1,6 +1,9 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.dashboard
 
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.RewardsRepository
+import com.bitirmeprojesi.trainerasistantmobile.widget.WidgetState
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -84,6 +87,7 @@ class DashboardViewModel @Inject constructor(
     private val planRepository: PlanRepository,
     private val reminderCoordinator: ReminderCoordinator,
     private val rewardsRepository: RewardsRepository,
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
     /** Seri dondurmayla korunan günler (Nabız+) — seri hesabında aktif sayılır. */
@@ -228,6 +232,9 @@ class DashboardViewModel @Inject constructor(
                 todayPlan?.let { plan -> reminderCoordinator.reschedule(plan) }
             }
 
+            // Ana ekran widget'ı bu önbellekten okuyor (kendi ağ çağrısı yok).
+            if (error == null) WidgetState.save(appContext, todayReps, dailyGoalReps, totals.streakDays)
+
             loading = false
         }
     }
@@ -335,6 +342,7 @@ class DashboardViewModel @Inject constructor(
     fun logout(onDone: () -> Unit) {
         viewModelScope.launch {
             authRepository.logout()
+            WidgetState.clear(appContext)
             onDone()
         }
     }

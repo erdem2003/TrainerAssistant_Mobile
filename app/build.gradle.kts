@@ -38,7 +38,8 @@ android {
         // Geliştiricinin kendi telefonu AdMob TEST CİHAZI: gerçek birimlerden bile
         // "Test Ad" döner, kendi reklamını görmek/tıklamak geçersiz trafik sayılmaz.
         // Kimlik cihaza özel (logcat: setTestDeviceIds) — başka kullanıcıyı etkilemez.
-        buildConfigField("String", "ADMOB_TEST_DEVICE_IDS", "\"9185EF73BDD99C845B356C7AC4BC2AD3\"")
+        // Virgülle ayrılmış: Samsung SM-A137F, Xiaomi M2004J19C.
+        buildConfigField("String", "ADMOB_TEST_DEVICE_IDS", "\"9185EF73BDD99C845B356C7AC4BC2AD3,37F551F5EA4BB1C8D9077E6E276E0BFC\"")
         buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
         // Ödüllü video (Nabız+). Google'ın test birimi SSV'yi BİZİM sunucumuza göndermez;

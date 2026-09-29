@@ -457,4 +457,9 @@ Record a set from the Camera tab and tap \"Finish workout\".</string>
     <string name="push_channel_messages">Messages</string>
     <string name="push_channel_social">Friends and activity</string>
     <string name="push_channel_reports">Weekly report</string>
+    <!-- Home screen widget -->
+    <string name="widget_label">Nabız · Today</string>
+    <string name="widget_description">Daily goal, streak and one-tap workout</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_start">Start workout</string>
 </resources>
