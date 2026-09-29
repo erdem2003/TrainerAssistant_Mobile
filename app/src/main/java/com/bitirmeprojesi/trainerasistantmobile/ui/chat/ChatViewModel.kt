@@ -7,12 +7,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.ApiResult
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.ChatLiveUpdates
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.RealtimeClient
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.RealtimeFrame
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.ChatMessage
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.ChatRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.Conversation
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -27,6 +29,7 @@ import javax.inject.Inject
 class ConversationListViewModel @Inject constructor(
     private val repository: ChatRepository,
     realtimeClient: RealtimeClient,
+    liveUpdates: ChatLiveUpdates,
 ) : ViewModel() {
 
     var conversations = mutableStateListOf<Conversation>()
@@ -46,6 +49,11 @@ class ConversationListViewModel @Inject constructor(
             realtimeClient.frames.collect { frame ->
                 if (frame is RealtimeFrame.Message) refresh()
             }
+        }
+        // ADR 0019: mesajlar artık soketten gelmiyor — konuşma dokümanları
+        // değişince (yeni mesaj, okundu) liste ve okunmamış sayıları tazelenir.
+        viewModelScope.launch {
+            liveUpdates.anyConversationChanged().drop(1).collect { refresh() }
         }
     }
 
@@ -89,6 +97,7 @@ class ConversationListViewModel @Inject constructor(
 class ChatViewModel @Inject constructor(
     private val repository: ChatRepository,
     private val realtimeClient: RealtimeClient,
+    private val liveUpdates: ChatLiveUpdates,
 ) : ViewModel() {
 
     var messages = mutableStateListOf<ChatMessage>()
@@ -133,6 +142,32 @@ class ChatViewModel @Inject constructor(
         }
 
         loadHistory(conversationId)
+
+        // ★ ANLIK YOL (ADR 0019) ★ Konuşma dokümanı her mesajda `next_seq`'i,
+        // her okumada `reads`'i değiştiriyor. Yeni mesaj varsa son sayfa API'den
+        // çekilir (`appendIfNew` id ile tekilleştiriyor), karşı tarafın okuması
+        // "görüldü" işaretini günceller.
+        viewModelScope.launch {
+            val me = liveUpdates.myUserId()
+            var knownNextSeq: Long? = null
+            liveUpdates.conversation(conversationId).collect { signal ->
+                signal.readUpToSeq.filterKeys { it != me }.values.maxOrNull()?.let {
+                    peerReadUpToSeq = maxOf(peerReadUpToSeq, it.toInt())
+                }
+                val previous = knownNextSeq
+                knownNextSeq = signal.nextSeq
+                if (previous != null && signal.nextSeq > previous) refreshLatest(conversationId)
+            }
+        }
+    }
+
+    private fun refreshLatest(conversationId: String) {
+        viewModelScope.launch {
+            val result = repository.messages(conversationId)
+            if (result is ApiResult.Success && this@ChatViewModel.conversationId == conversationId) {
+                result.data.items.forEach { appendIfNew(it) }
+            }
+        }
     }
 
     private fun loadHistory(conversationId: String) {

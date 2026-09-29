@@ -1,6 +1,24 @@
 rules_version = '2';
+
+// Mobil istemci Firestore'a YALNIZCA sohbet anlık bildirimleri için dokunur
+// (ADR 0019 karar 5): konuşma dokümanını dinler, değişince mesajları backend
+// API'sinden çeker. Tüm YAZMALAR ve diğer bütün koleksiyonlar backend'in
+// (Admin SDK kuralları atlar) — istemciye kapalı.
+//
+// `nabiz_uid`: backend'in Firebase kullanıcısına yazdığı özel talep (servislerin
+// kullandığı UUIDv5 kimlik). Kurallar bu UUID'yi kendisi hesaplayamaz.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Konuşma: yalnız iki katılımcı okuyabilir. Liste sorgusu da
+    // `participants array-contains <nabiz_uid>` ile sınırlandırılmak zorunda.
+    match /chat_conversations/{conversationId} {
+      allow get, list: if request.auth != null
+        && request.auth.token.nabiz_uid is string
+        && request.auth.token.nabiz_uid in resource.data.participants;
+      allow write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
