@@ -3,9 +3,12 @@ package com.bitirmeprojesi.trainerasistantmobile.data.remote
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.PlanDayDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.PlanDayUpdateRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.PlanRangeDto
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.QuestClaimRequest
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.QuestDayDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Query
 
@@ -42,4 +45,14 @@ interface PlanApi {
         @Query("to") to: String,
         @Query("tz_offset") tzOffsetMinutes: Int,
     ): Response<PlanRangeDto>
+
+    /** Günlük görevler + XP/seviye — plan gibi günün kayıtlarından türetilir (workout-service). */
+    @GET("v1/quests")
+    suspend fun quests(
+        @Query("date") date: String,
+        @Query("tz_offset") tzOffsetMinutes: Int,
+    ): Response<QuestDayDto>
+
+    @POST("v1/quests/claim")
+    suspend fun claimQuest(@Body body: QuestClaimRequest): Response<QuestDayDto>
 }

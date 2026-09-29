@@ -143,6 +143,7 @@ fun HomeScreen(
                 activeDays = viewModel.repsByDate.filterValues { it > 0 }.keys,
             )
         },
+        bottomContent = { com.bitirmeprojesi.trainerasistantmobile.ui.quests.DailyQuestsCard() },
     )
 }
 
@@ -160,6 +161,8 @@ fun HomeContent(
     onOpenSleep: () -> Unit = {},
     /** Başlığın altında isteğe bağlı bant (seri koruma). Galeri önizlemesi boş verir. */
     topBanner: @Composable () -> Unit = {},
+    /** Günün özetinin altında (günlük görevler). Galeri önizlemesi boş verir. */
+    bottomContent: @Composable () -> Unit = {},
 ) {
     val c = HacimTheme.colors
     Column(
@@ -210,6 +213,7 @@ fun HomeContent(
                 DailyLogRow(ui, onOpenWater, onOpenSleep)
             }
         }
+        if (!ui.loading && ui.error == null) bottomContent()
     }
 }
 

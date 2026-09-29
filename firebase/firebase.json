@@ -33,6 +33,7 @@
       { "source": "/v1/plan{,/**}", "run": { "serviceId": "workout", "region": "europe-west1" } },
       { "source": "/v1/stats{,/**}", "run": { "serviceId": "workout", "region": "europe-west1" } },
       { "source": "/v1/exercises{,/**}", "run": { "serviceId": "workout", "region": "europe-west1" } },
+      { "source": "/v1/quests{,/**}", "run": { "serviceId": "workout", "region": "europe-west1" } },
       { "source": "/v1/water{,/**}", "run": { "serviceId": "health", "region": "europe-west1" } },
       { "source": "/v1/sleep{,/**}", "run": { "serviceId": "health", "region": "europe-west1" } },
       { "source": "/v1/analytics{,/**}", "run": { "serviceId": "analytics", "region": "europe-west1" } },
