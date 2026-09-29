@@ -5,6 +5,8 @@ import com.bitirmeprojesi.trainerasistantmobile.ads.Ads
 import com.bitirmeprojesi.trainerasistantmobile.data.local.TokenStore
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.ApiResult
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.UserApi
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.RedeemReferralRequest
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ReferralDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.RewardStateDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.StreakFreezeRequest
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.safeApiCall
@@ -73,6 +75,11 @@ class RewardsRepository @Inject constructor(
             is ApiResult.Failure -> result
             is ApiResult.NetworkError -> result
         }
+
+    suspend fun referral(): ApiResult<ReferralDto> = safeApiCall(gson) { api.getReferral() }
+
+    suspend fun redeemReferral(code: String): ApiResult<ReferralDto> =
+        safeApiCall(gson) { api.redeemReferral(RedeemReferralRequest(code.trim())) }
 
     private fun apply(dto: RewardStateDto): Rewards {
         val rewards = Rewards(

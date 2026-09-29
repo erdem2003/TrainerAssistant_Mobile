@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nabız — Davet</title>
+<meta name="description" content="Nabız'a davet edildin: kamera tekrarlarını sayar, formunu düzeltir.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Nabız'a davet edildin</h1>
+<p>Nabız telefon kamerasıyla tekrarlarını sayar, formunu düzeltir ve sesle yönlendirir. Görüntün telefondan hiç çıkmaz.</p>
+
+<h2>Davet kodun</h2>
+<p id="code" style="font-size:2rem;font-weight:700;letter-spacing:.15em">—</p>
+
+<h2>Nasıl kullanılır</h2>
+<ol>
+<li>Nabız'ı indir ve hesabını aç.</li>
+<li>Profil → <strong>Arkadaşını davet et</strong> kartında <strong>Davet kodun var mı?</strong> alanına kodu yaz.</li>
+<li>İlk antrenmanını bitir: ikiniz de <strong>3 gün Nabız+</strong> (reklamsız) kazanırsınız.</li>
+</ol>
+<p>Kod, hesabını açtıktan sonraki ilk 7 gün içinde bir kez kullanılabilir.</p>
+</main>
+<script>
+  // Kod yalnız gösterilir; sayfa hiçbir veri göndermez.
+  var kod = new URLSearchParams(location.search).get("kod") || "";
+  document.getElementById("code").textContent = /^[A-Z0-9]{4,16}$/.test(kod.toUpperCase()) ? kod.toUpperCase() : "—";
+</script>
+</body>
+</html>

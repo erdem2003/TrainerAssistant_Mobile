@@ -122,7 +122,10 @@ fun SettingsScreen(
             onEdit = { page = Page.EDIT },
             onOpenBadges = onOpenBadges,
             modifier = modifier,
-            extra = { com.bitirmeprojesi.trainerasistantmobile.ui.rewards.NabizPlusCard() },
+            extra = {
+                com.bitirmeprojesi.trainerasistantmobile.ui.rewards.ReferralCard()
+                com.bitirmeprojesi.trainerasistantmobile.ui.rewards.NabizPlusCard()
+            },
         )
         Page.EDIT -> {
             LaunchedEffect(account.profileSaved) { if (account.profileSaved) page = Page.PROFILE }

@@ -12,3 +12,14 @@ data class RewardStateDto(
 )
 
 data class StreakFreezeRequest(@SerializedName("date") val date: String)
+
+/** `GET /v1/referrals/me` — davet kodu ve sonuçları. */
+data class ReferralDto(
+    @SerializedName("code") val code: String,
+    @SerializedName("invited") val invited: Int,
+    @SerializedName("completed") val completed: Int,
+    @SerializedName("referred") val referred: Boolean,
+    @SerializedName("reward_days") val rewardDays: Int,
+)
+
+data class RedeemReferralRequest(@SerializedName("code") val code: String)

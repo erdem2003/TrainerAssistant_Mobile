@@ -2,6 +2,8 @@ package com.bitirmeprojesi.trainerasistantmobile.data.remote
 
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ProfileDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ProfileUpdateRequest
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.RedeemReferralRequest
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ReferralDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.RewardStateDto
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.StreakFreezeRequest
 import retrofit2.Response
@@ -34,4 +36,12 @@ interface UserApi {
 
     @POST("v1/rewards/streak-freeze")
     suspend fun useStreakFreeze(@Body body: StreakFreezeRequest): Response<RewardStateDto>
+
+    /** Davet et, kazan: kendi kodun ve kaç kişinin katıldığı. */
+    @GET("v1/referrals/me")
+    suspend fun getReferral(): Response<ReferralDto>
+
+    /** Yeni kullanıcı davet kodunu girer; ödül ilk antrenmanda iki tarafa verilir. */
+    @POST("v1/referrals/redeem")
+    suspend fun redeemReferral(@Body body: RedeemReferralRequest): Response<ReferralDto>
 }

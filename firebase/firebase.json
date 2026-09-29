@@ -28,6 +28,7 @@
       { "source": "/v1/measurements{,/**}", "run": { "serviceId": "user", "region": "europe-west1" } },
       { "source": "/v1/calibration{,/**}", "run": { "serviceId": "user", "region": "europe-west1" } },
       { "source": "/v1/rewards{,/**}", "run": { "serviceId": "user", "region": "europe-west1" } },
+      { "source": "/v1/referrals{,/**}", "run": { "serviceId": "user", "region": "europe-west1" } },
       { "source": "/v1/workouts{,/**}", "run": { "serviceId": "workout", "region": "europe-west1" } },
       { "source": "/v1/plan{,/**}", "run": { "serviceId": "workout", "region": "europe-west1" } },
       { "source": "/v1/stats{,/**}", "run": { "serviceId": "workout", "region": "europe-west1" } },
