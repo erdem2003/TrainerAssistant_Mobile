@@ -111,6 +111,10 @@ interface SocialApi {
         @Path("commentId") commentId: String,
     ): Response<List<CommentDto>>
 
+    /** Herkese açık haftalık lig — ilk çağrı izleyiciyi bu haftanın grubuna yerleştirir. */
+    @GET("v1/social/league")
+    suspend fun league(): Response<com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.LeagueDto>
+
     @GET("v1/social/leaderboards/weekly")
     suspend fun weeklyLeaderboard(
         @Query("week_start") weekStart: String,

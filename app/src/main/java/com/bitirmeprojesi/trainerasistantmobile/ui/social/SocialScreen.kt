@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimChip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -165,13 +167,28 @@ private fun SocialContent(
                 onOpenProfile = viewModel::openProfile,
                 modifier = body,
             )
-            SocialSection.LEADERBOARD -> LeaderboardSection(
-                viewModel.leaderboard, viewModel.leaderboardLoading, viewModel.leaderboardError,
-                onRetry = viewModel::loadLeaderboard,
-                onFindFriends = { section = SocialSection.FRIENDS; searching = true },
-                onOpenProfile = viewModel::openProfile,
-                modifier = body,
-            )
+            SocialSection.LEADERBOARD -> Column(body) {
+                // Lig varsayılan: arkadaşı olmayan yeni kullanıcı da hemen yarışır.
+                var friendsBoard by rememberSaveable { mutableStateOf(false) }
+                Row(
+                    Modifier.padding(horizontal = HacimSpacing.screen, vertical = HacimSpacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(HacimSpacing.sm),
+                ) {
+                    HacimChip("Lig", selected = !friendsBoard, onClick = { friendsBoard = false })
+                    HacimChip("Arkadaşlar", selected = friendsBoard, onClick = { friendsBoard = true })
+                }
+                if (friendsBoard) {
+                    LeaderboardSection(
+                        viewModel.leaderboard, viewModel.leaderboardLoading, viewModel.leaderboardError,
+                        onRetry = viewModel::loadLeaderboard,
+                        onFindFriends = { section = SocialSection.FRIENDS; searching = true },
+                        onOpenProfile = viewModel::openProfile,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    LeagueSection(onOpenProfile = viewModel::openProfile, modifier = Modifier.weight(1f))
+                }
+            }
             SocialSection.CHALLENGES -> ChallengesSection(
                 viewModel.challenges, viewModel.challengesLoading, viewModel.challengesError,
                 onCreate = { creatingChallenge = true }, onRetry = viewModel::loadChallenges, modifier = body,
