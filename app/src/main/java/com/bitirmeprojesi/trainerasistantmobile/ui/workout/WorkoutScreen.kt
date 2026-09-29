@@ -31,6 +31,8 @@ fun WorkoutScreen(
      * yayınlar. Normal antrenmanda ikisi de `null`. */
     liveSessionId: String? = null,
     livePeerUserId: String? = null,
+    /** Misafir modu — bkz. `CameraPreview.onGuestSignUp`. */
+    onGuestSignUp: (() -> Unit)? = null,
 ) {
     // VERI SETI EKRANI ARTIK BURADA DEGIL.
     //
@@ -46,6 +48,7 @@ fun WorkoutScreen(
                 onPlanCompleted = onPlanCompleted,
                 liveSessionId = liveSessionId,
                 livePeerUserId = livePeerUserId,
+                onGuestSignUp = onGuestSignUp,
             )
         }
     }

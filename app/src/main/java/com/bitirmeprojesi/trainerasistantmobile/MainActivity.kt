@@ -14,7 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bitirmeprojesi.trainerasistantmobile.data.local.GuestWorkout
 import com.bitirmeprojesi.trainerasistantmobile.data.local.TokenStore
+import com.bitirmeprojesi.trainerasistantmobile.data.remote.ApiResult
+import com.bitirmeprojesi.trainerasistantmobile.data.repository.WorkoutRepository
 import com.bitirmeprojesi.trainerasistantmobile.data.remote.RealtimeClient
 import com.bitirmeprojesi.trainerasistantmobile.data.repository.AuthRepository
 import com.bitirmeprojesi.trainerasistantmobile.dataset.DatasetAutoRunner
@@ -139,6 +142,7 @@ class RootViewModel @Inject constructor(
     repository: AuthRepository,
     private val tokenStore: TokenStore,
     pushRegistrar: PushRegistrar,
+    workoutRepository: WorkoutRepository,
 ) : ViewModel() {
 
     /**
@@ -170,7 +174,13 @@ class RootViewModel @Inject constructor(
         }
         // Push: her oturum açılışında (ve uygulama açılışında) cihaz bu hesaba bağlanır.
         viewModelScope.launch {
-            repository.isLoggedIn.distinctUntilChanged().filter { it }.collect { pushRegistrar.register() }
+            repository.isLoggedIn.distinctUntilChanged().filter { it }.collect {
+                pushRegistrar.register()
+                // Misafir modunda yapılan deneme antrenmanı hesap açılınca ilk kayıt olur.
+                GuestWorkout.take()?.let { record ->
+                    if (workoutRepository.upload(record) is ApiResult.NetworkError) GuestWorkout.pending = record
+                }
+            }
         }
     }
 }

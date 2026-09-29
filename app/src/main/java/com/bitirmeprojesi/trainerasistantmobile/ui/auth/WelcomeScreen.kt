@@ -37,6 +37,8 @@ fun WelcomeScreen(
     onLoginClick: () -> Unit,
     onRegisterClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Misafir modu: hesap açmadan bir şınav antrenmanı. */
+    onTryClick: () -> Unit = {},
 ) {
     val c = HacimTheme.colors
     HacimScreen(modifier) {
@@ -70,6 +72,7 @@ fun WelcomeScreen(
         ) {
             HacimButton("Hesap oluştur", onRegisterClick, Modifier.fillMaxWidth(), icon = HacimIcons.ArrowRight)
             HacimButton("Giriş yap", onLoginClick, Modifier.fillMaxWidth(), style = HacimButtonStyle.Secondary)
+            HacimButton("Hesap açmadan dene", onTryClick, Modifier.fillMaxWidth(), style = HacimButtonStyle.Ghost)
         }
     }
 }

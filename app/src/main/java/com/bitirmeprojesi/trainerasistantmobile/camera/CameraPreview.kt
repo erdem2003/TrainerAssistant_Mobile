@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.camera
 
+import com.bitirmeprojesi.trainerasistantmobile.data.local.GuestWorkout
 import android.hardware.display.DisplayManager
 import android.content.Context
 import android.content.ContextWrapper
@@ -108,13 +109,18 @@ fun CameraPreview(
      * değişimi (rep tamamlandıkça, KARE BAŞINA DEĞİL) yayınlanır. */
     liveSessionId: String? = null,
     livePeerUserId: String? = null,
+    /** Misafir modu: hesap yok. Hiçbir sunucu çağrısı yapılmaz; kayıt
+     * `GuestWorkout`'ta bekler, özet "hesap aç, kaydet" sunar. */
+    onGuestSignUp: (() -> Unit)? = null,
     uploadViewModel: WorkoutUploadViewModel = hiltViewModel(),
     coWorkoutViewModel: com.bitirmeprojesi.trainerasistantmobile.ui.coworkout.CoWorkoutViewModel = hiltViewModel(),
 ) {
     // Programin antrenman ONCESI durumu okunuyor. Kutlamanin "az once
     // tamamlandi" anlamina gelmesi icin gerekli — gerekcesi ViewModel'de.
     // Kilo da burada okunuyor: kalori tahmininin girdisi.
+    val guest = onGuestSignUp != null
     LaunchedEffect(Unit) {
+        if (guest) return@LaunchedEffect
         uploadViewModel.capturePlanState()
         uploadViewModel.loadWeight()
     }
@@ -289,7 +295,7 @@ fun CameraPreview(
                 if (!calibrationPersisted) {
                     sessionState.calibration?.let { cal ->
                         calibrationPersisted = true
-                        uploadViewModel.persistCalibration(exerciseId, cal)
+                        if (!guest) uploadViewModel.persistCalibration(exerciseId, cal)
                     }
                 }
 
@@ -609,7 +615,8 @@ fun CameraPreview(
                 onDismiss = {
                     finishedRecord = null
                     // ADR 0019: geçiş reklamı yalnızca özet kapanırken, süreç başına en fazla bir kez.
-                    com.bitirmeprojesi.trainerasistantmobile.ads.Ads.maybeShowInterstitial(context as? android.app.Activity)
+                    // Misafire reklam yok: ilk izlenim hesap açmaya dönüşsün.
+                    if (!guest) com.bitirmeprojesi.trainerasistantmobile.ads.Ads.maybeShowInterstitial(context as? android.app.Activity)
                     // Antrenman bitti: sıfırlanmış kamerada bırakılmaz. Program
                     // tamamlandıysa kutlama, değilse ana ekrana dönülür.
                     val reps = pendingCompletionReps
@@ -625,6 +632,7 @@ fun CameraPreview(
                 shareToFeedError = uploadViewModel.shareToFeedError,
                 onShareToFeed = { note, clip -> uploadViewModel.shareToFeed(record.id, note, clip) },
                 onDismissShareToFeedError = uploadViewModel::dismissShareToFeedError,
+                onSignUp = onGuestSignUp?.let { signUp -> { finishedRecord = null; signUp() } },
             )
         }
 
@@ -659,7 +667,7 @@ fun CameraPreview(
                     // Oturum HEMEN sifirlaniyor, yanit beklenmeden: kullanici
                     // yeni sete baslayabilmeli. Kaydin akibetini ViewModel
                     // izliyor ve basarisiz olursa elinde tutuyor.
-                    uploadViewModel.upload(record)
+                    if (guest) GuestWorkout.pending = record else uploadViewModel.upload(record)
                     session.reset()
                     feedbackEngine.reset()
                     sessionStartMillis = null
@@ -671,8 +679,9 @@ fun CameraPreview(
             // `sessionReps` açık setin tekrarlarını da içeriyor; bitirmek açık seti de kapatıp kaydediyor.
             com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimConfirmDialog(
                 title = "Antrenmanı bitir?",
-                body = "Toplam ${sessionState.sessionReps} tekrar kaydedilir ve oturum kapanır.",
-                confirmLabel = "Bitir ve kaydet",
+                body = if (guest) "Toplam ${sessionState.sessionReps} tekrar · özetini göreceksin."
+                else "Toplam ${sessionState.sessionReps} tekrar kaydedilir ve oturum kapanır.",
+                confirmLabel = if (guest) "Bitir" else "Bitir ve kaydet",
                 dismissLabel = "Devam et",
                 onConfirm = { confirmFinish = false; finishWorkout() },
                 onDismiss = { confirmFinish = false },

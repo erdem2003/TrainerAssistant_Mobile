@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.navigation
 
+import com.bitirmeprojesi.trainerasistant.core.workout.WorkoutRecord
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -106,6 +107,10 @@ object Routes {
     fun liveWorkoutSession(exerciseId: String, sessionId: String, peerUserId: String) =
         "$LIVE_WORKOUT_BASE/${Uri.encode(exerciseId)}/${Uri.encode(sessionId)}/${Uri.encode(peerUserId)}"
 
+    /** Misafir modu — hesapsız tek şınav antrenmanı (oturum gerektirmez). */
+    const val GUEST_SETUP = "guest/setup"
+    const val GUEST_SESSION = "guest/session"
+
     private const val WORKOUT_SETUP_BASE = "workout/setup"
     const val WORKOUT_SETUP = "$WORKOUT_SETUP_BASE/{exerciseId}"
 
@@ -158,6 +163,8 @@ private val PUBLIC_ROUTES = setOf(
     Routes.FORGOT_PASSWORD,
     Routes.OTP,
     Routes.RESET_PASSWORD,
+    Routes.GUEST_SETUP,
+    Routes.GUEST_SESSION,
 )
 
 @Composable
@@ -219,6 +226,30 @@ fun AppNavigation(
             WelcomeScreen(
                 onLoginClick = { navController.navigate(Routes.LOGIN) },
                 onRegisterClick = { navController.navigate(Routes.REGISTER) },
+                onTryClick = { navController.navigate(Routes.GUEST_SETUP) },
+            )
+        }
+
+        composable(Routes.GUEST_SETUP) {
+            com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutSetupScreen(
+                exerciseId = WorkoutRecord.PUSH_UP,
+                onProceed = {
+                    navController.navigate(Routes.GUEST_SESSION) {
+                        popUpTo(Routes.GUEST_SETUP) { inclusive = true }
+                    }
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(Routes.GUEST_SESSION) {
+            WorkoutScreen(
+                exerciseId = WorkoutRecord.PUSH_UP,
+                onBack = { navController.popBackStack(Routes.WELCOME, inclusive = false) },
+                onPlanCompleted = {},
+                onGuestSignUp = {
+                    navController.navigate(Routes.REGISTER) { popUpTo(Routes.WELCOME) }
+                },
             )
         }
 

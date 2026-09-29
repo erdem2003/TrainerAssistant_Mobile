@@ -82,6 +82,8 @@ fun WorkoutSummarySheet(
     shareToFeedError: String? = null,
     onShareToFeed: (note: String, clip: RepClip?) -> Unit = { _, _ -> },
     onDismissShareToFeedError: () -> Unit = {},
+    /** Misafir modu: doluysa paylaşım yerine "hesap aç, kaydet" gösterilir. */
+    onSignUp: (() -> Unit)? = null,
 ) {
     // Figma `Sonrası / Antrenman özeti` (40:323): tam ekran, iki anahtar, "Paylaş ve bitir".
     val c = HacimTheme.colors
@@ -124,7 +126,12 @@ fun WorkoutSummarySheet(
                     style = HacimType.caption, color = c.textSecondary,
                 )
                 romDropHint(record)?.let { drop -> Text(stringResource(R.string.workout_summary_rom_drop, drop), style = HacimType.caption, color = c.textReward) }
-                HacimListGroup {
+                if (onSignUp != null) {
+                    HacimBanner(
+                        HacimBannerType.Info, "Bu antrenman henüz kaydedilmedi",
+                        "Hesap açarsan ilerlemen, serin ve form geçmişin saklanır. Bu antrenman da ilk kaydın olur.",
+                    )
+                } else HacimListGroup {
                     HacimListItem(
                         "Sosyal akışa paylaş", subtitle = "Arkadaşların antrenman kartını görür", leadingIcon = HacimIcons.People,
                         onClick = { if (!sharedToFeed) shareFeed = !shareFeed },
@@ -143,7 +150,10 @@ fun WorkoutSummarySheet(
                     HacimBanner(HacimBannerType.Error, "Paylaşılamadı", shareToFeedError, actionLabel = "Tamam", onAction = onDismissShareToFeedError)
                 }
             }
-            if (shareFeed && !sharedToFeed) {
+            if (onSignUp != null) {
+                HacimButton("Hesap aç, kaydet", onSignUp, Modifier.fillMaxWidth(), icon = HacimIcons.ArrowRight)
+                HacimButton("Kaydetmeden çık", onDismiss, Modifier.fillMaxWidth().padding(top = HacimSpacing.sm, bottom = HacimSpacing.lg), style = HacimButtonStyle.Ghost)
+            } else if (shareFeed && !sharedToFeed) {
                 HacimButton(
                     "Paylaş ve bitir",
                     {
