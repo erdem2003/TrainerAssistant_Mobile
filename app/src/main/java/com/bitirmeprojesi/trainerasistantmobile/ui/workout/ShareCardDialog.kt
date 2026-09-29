@@ -69,6 +69,7 @@ data class ShareCardData(
     val cleanPct: Int?,
     val sets: Int,
     val seconds: Long?,
+    val formScore: Int? = null,
 ) {
     companion object {
         fun from(record: WorkoutRecord): ShareCardData {
@@ -78,6 +79,7 @@ data class ShareCardData(
                 if (record.totalReps > 0) ((record.totalReps - errors) * 100f / record.totalReps).roundToInt() else null,
                 record.totalSets,
                 record.sets.fold(0f) { acc, s -> acc + s.durationSeconds }.roundToInt().toLong(),
+                com.bitirmeprojesi.trainerasistant.core.workout.FormScore.of(record),
             )
         }
 
@@ -88,6 +90,7 @@ data class ShareCardData(
                 if (reps.isEmpty()) null else (reps.count { it.formErrors.isEmpty() } * 100f / reps.size).roundToInt(),
                 detail.totalSets,
                 detail.endedAt?.let { ((it - detail.startedAt) / 1000).coerceAtLeast(0) },
+                detail.formScore,
             )
         }
     }
@@ -170,6 +173,7 @@ internal fun ShareCardContent(
                     color = onBrand,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    data.formScore?.let { CardStat("$it", "form puanı") }
                     CardStat(data.cleanPct?.let { "%$it" } ?: "—", "temiz")
                     CardStat("${data.sets}", "set")
                     CardStat(data.seconds?.let { "%d:%02d".format(it / 60, it % 60) } ?: "—", "süre")

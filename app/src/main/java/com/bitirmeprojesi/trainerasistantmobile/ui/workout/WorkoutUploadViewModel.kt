@@ -94,7 +94,7 @@ class WorkoutUploadViewModel @Inject constructor(
     sealed interface UploadState {
         data object Idle : UploadState
         data object Sending : UploadState
-        data class Saved(val totalSets: Int, val totalReps: Int) : UploadState
+        data class Saved(val totalSets: Int, val totalReps: Int, val personalRecord: Boolean = false) : UploadState
         /** [canRetry] false ise tekrar denemek duzeltmez (ornegin gecersiz veri). */
         data class Failed(val message: String, val canRetry: Boolean) : UploadState
     }
@@ -224,7 +224,7 @@ class WorkoutUploadViewModel @Inject constructor(
                     // Once kaydin yazilmasi SART: daha once sorsak sunucu bu
                     // antrenmanin tekrarlarini henuz saymamis olurdu.
                     checkPlanCompletion()
-                    UploadState.Saved(result.data.totalSets, result.data.totalReps)
+                    UploadState.Saved(result.data.totalSets, result.data.totalReps, result.data.personalRecord)
                 }
 
                 is ApiResult.NetworkError -> UploadState.Failed(

@@ -633,6 +633,7 @@ fun CameraPreview(
                 onShareToFeed = { note, clip -> uploadViewModel.shareToFeed(record.id, note, clip) },
                 onDismissShareToFeedError = uploadViewModel::dismissShareToFeedError,
                 onSignUp = onGuestSignUp?.let { signUp -> { finishedRecord = null; signUp() } },
+                personalRecord = (uploadViewModel.state as? WorkoutUploadViewModel.UploadState.Saved)?.personalRecord == true,
             )
         }
 

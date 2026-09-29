@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.workout
 
+import com.bitirmeprojesi.trainerasistant.core.workout.FormScore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -84,6 +86,8 @@ fun WorkoutSummarySheet(
     onDismissShareToFeedError: () -> Unit = {},
     /** Misafir modu: doluysa paylaşım yerine "hesap aç, kaydet" gösterilir. */
     onSignUp: (() -> Unit)? = null,
+    /** Sunucu kaydı yazarken bu antrenmanı kişisel form rekoru saydı. */
+    personalRecord: Boolean = false,
 ) {
     // Figma `Sonrası / Antrenman özeti` (40:323): tam ekran, iki anahtar, "Paylaş ve bitir".
     val c = HacimTheme.colors
@@ -110,6 +114,7 @@ fun WorkoutSummarySheet(
             ) {
                 Text("Antrenman bitti", style = HacimType.caption, color = c.textSecondary)
                 Text("${exerciseLabel(record.exerciseId)} · ${record.totalSets} set", style = HacimType.h1, color = c.textPrimary)
+                FormScore.of(record)?.let { score -> FormScoreCard(score, personalRecord) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     HacimStatTile("${record.totalReps}", "tekrar", "${record.totalSets} sette", Modifier.weight(1f), tone = HacimStatTone.Brand)
                     HacimStatTile("%$cleanPct", "temiz", if (repsWithErrors == 0) "hatasız" else "$repsWithErrors hatalı", Modifier.weight(1f), tone = HacimStatTone.BrandSubtle)
@@ -194,5 +199,27 @@ private fun formatMinutes(seconds: Float): String {
 }
 
 private const val MIN_ROM_DROP = 8
+
+/** Form puanı (0-100): hatasız ve tam hareket açıklığıyla yapılan tekrarların payı. */
+@Composable
+private fun FormScoreCard(score: Int, personalRecord: Boolean) {
+    val c = HacimTheme.colors
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(HacimRadius.xl))
+            .background(if (personalRecord) c.bgRewardSubtle else c.bgSurface).padding(HacimSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
+    ) {
+        Text("$score", style = HacimType.displayL, color = if (personalRecord) c.textReward else c.textBrand)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(HacimSpacing.xs)) {
+            Text("Form puanı", style = HacimType.h3, color = c.textPrimary)
+            Text(
+                if (personalRecord) "Kişisel rekor! Bu egzersizde en iyi formun."
+                else "Hatasız ve tam açıklıkta yapılan tekrarlar puanı yükseltir.",
+                style = HacimType.caption, color = c.textSecondary,
+            )
+        }
+    }
+}
 
 

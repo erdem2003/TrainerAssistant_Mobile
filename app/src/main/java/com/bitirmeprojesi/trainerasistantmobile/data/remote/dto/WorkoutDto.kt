@@ -68,6 +68,8 @@ data class WorkoutSummaryDto(
      * cekmek 200 istek demekti.
      */
     @SerializedName("best_set_reps") val bestSetReps: Int = 0,
+    /** 0-100 form puanı; alan eklenmeden önceki kayıtlarda null. */
+    @SerializedName("form_score") val formScore: Int? = null,
 )
 
 data class WorkoutPageDto(
@@ -84,6 +86,10 @@ data class WorkoutDetailDto(
     @SerializedName("total_sets") val totalSets: Int,
     @SerializedName("total_reps") val totalReps: Int,
     @SerializedName("sets") val sets: List<SetDetailDto>,
+    /** 0-100 (`core/workout/FormScore`); eski kayıtlarda null. */
+    @SerializedName("form_score") val formScore: Int? = null,
+    /** Bu antrenman egzersizin kişisel en iyi form puanını geçti mi (yazım anında). */
+    @SerializedName("personal_record") val personalRecord: Boolean = false,
 )
 
 data class SetDetailDto(
