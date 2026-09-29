@@ -107,9 +107,13 @@ object Routes {
     fun liveWorkoutSession(exerciseId: String, sessionId: String, peerUserId: String) =
         "$LIVE_WORKOUT_BASE/${Uri.encode(exerciseId)}/${Uri.encode(sessionId)}/${Uri.encode(peerUserId)}"
 
-    /** Misafir modu — hesapsız tek şınav antrenmanı (oturum gerektirmez). */
-    const val GUEST_SETUP = "guest/setup"
-    const val GUEST_SESSION = "guest/session"
+    /** Misafir modu — hesapsız deneme antrenmanı (oturum gerektirmez): seçim → kurulum → oturum. */
+    const val GUEST_PICK = "guest/pick"
+    const val GUEST_SETUP = "guest/setup/{exerciseId}"
+    const val GUEST_SESSION = "guest/session/{exerciseId}"
+
+    fun guestSetup(exerciseId: String) = "guest/setup/$exerciseId"
+    fun guestSession(exerciseId: String) = "guest/session/$exerciseId"
 
     private const val WORKOUT_SETUP_BASE = "workout/setup"
     const val WORKOUT_SETUP = "$WORKOUT_SETUP_BASE/{exerciseId}"
@@ -163,6 +167,7 @@ private val PUBLIC_ROUTES = setOf(
     Routes.FORGOT_PASSWORD,
     Routes.OTP,
     Routes.RESET_PASSWORD,
+    Routes.GUEST_PICK,
     Routes.GUEST_SETUP,
     Routes.GUEST_SESSION,
 )
@@ -226,15 +231,26 @@ fun AppNavigation(
             WelcomeScreen(
                 onLoginClick = { navController.navigate(Routes.LOGIN) },
                 onRegisterClick = { navController.navigate(Routes.REGISTER) },
-                onTryClick = { navController.navigate(Routes.GUEST_SETUP) },
+                onTryClick = { navController.navigate(Routes.GUEST_PICK) },
             )
         }
 
-        composable(Routes.GUEST_SETUP) {
+        composable(Routes.GUEST_PICK) {
+            com.bitirmeprojesi.trainerasistantmobile.ui.workout.GuestExercisePickScreen(
+                onPick = { id -> navController.navigate(Routes.guestSetup(id)) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Routes.GUEST_SETUP,
+            arguments = listOf(navArgument("exerciseId") { type = NavType.StringType }),
+        ) { entry ->
+            val exerciseId = entry.arguments?.getString("exerciseId") ?: WorkoutRecord.PUSH_UP
             com.bitirmeprojesi.trainerasistantmobile.ui.workout.WorkoutSetupScreen(
-                exerciseId = WorkoutRecord.PUSH_UP,
+                exerciseId = exerciseId,
                 onProceed = {
-                    navController.navigate(Routes.GUEST_SESSION) {
+                    navController.navigate(Routes.guestSession(exerciseId)) {
                         popUpTo(Routes.GUEST_SETUP) { inclusive = true }
                     }
                 },
@@ -242,9 +258,12 @@ fun AppNavigation(
             )
         }
 
-        composable(Routes.GUEST_SESSION) {
+        composable(
+            route = Routes.GUEST_SESSION,
+            arguments = listOf(navArgument("exerciseId") { type = NavType.StringType }),
+        ) { entry ->
             WorkoutScreen(
-                exerciseId = WorkoutRecord.PUSH_UP,
+                exerciseId = entry.arguments?.getString("exerciseId") ?: WorkoutRecord.PUSH_UP,
                 onBack = { navController.popBackStack(Routes.WELCOME, inclusive = false) },
                 onPlanCompleted = {},
                 onGuestSignUp = {

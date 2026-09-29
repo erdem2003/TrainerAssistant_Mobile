@@ -30,6 +30,7 @@ import com.bitirmeprojesi.trainerasistantmobile.ui.exercise.EXERCISE_OPTIONS
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimBadge
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimIcons
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTone
+import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.HacimTopBarBack
 import com.bitirmeprojesi.trainerasistantmobile.ui.hacim.hacimCard
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimRadius
 import com.bitirmeprojesi.trainerasistantmobile.ui.theme.HacimSpacing
@@ -99,6 +100,44 @@ fun WorkoutsContent(
         }
         Text("Egzersiz seç", style = HacimType.h3, color = c.textPrimary)
         ui.exercises.forEach { ExerciseRow(it) { onStart(it.id) } }
+    }
+}
+
+/** Misafir modu (hesapsız deneme) — yalnız ekipman gerektirmeyen egzersizler. */
+private val GUEST_EXERCISES = setOf(WorkoutRecord.PUSH_UP, WorkoutRecord.SIT_UP, WorkoutRecord.SQUAT)
+
+@Composable
+fun GuestExercisePickScreen(onPick: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val c = HacimTheme.colors
+    // Üst bar kendi kenar boşluğunu taşıyor; ekran boşluğu yalnız içeriğe verilir.
+    Column(modifier.fillMaxSize().background(c.bgCanvas).statusBarsPadding()) {
+        HacimTopBarBack("Egzersiz seç", onBack)
+        GuestExerciseList(onPick)
+    }
+}
+
+@Composable
+private fun GuestExerciseList(onPick: (String) -> Unit) {
+    val c = HacimTheme.colors
+    Column(
+        Modifier.verticalScroll(rememberScrollState())
+            .padding(start = HacimSpacing.screen, end = HacimSpacing.screen, bottom = HacimSpacing.x2xl),
+        verticalArrangement = Arrangement.spacedBy(HacimSpacing.lg),
+    ) {
+        Text(
+            "Hesap açmadan bir antrenman dene. Kamera tekrarlarını sayar, formunu düzeltir.",
+            style = HacimType.bodyM, color = c.textSecondary,
+        )
+        EXERCISE_OPTIONS.filter { it.id in GUEST_EXERCISES }.forEach { opt ->
+            val row = ExerciseRowUi(
+                id = opt.id,
+                title = stringResource(opt.titleRes),
+                needsEquipment = false,
+                setupLine = "Yan görüş · ekipman yok",
+                lastLine = stringResource(opt.descriptionRes),
+            )
+            ExerciseRow(row) { onPick(opt.id) }
+        }
     }
 }
 
