@@ -53,6 +53,7 @@ fun WorkoutsScreen(
     viewModel: DashboardViewModel,
     modifier: Modifier = Modifier,
     onOpenTemplates: () -> Unit = {},
+    onOpenChallenges: () -> Unit = {},
 ) {
     val exercises = EXERCISE_OPTIONS.map { opt ->
         val last = viewModel.items.filter { it.exerciseId == opt.id }.maxByOrNull { it.startedAt }
@@ -72,7 +73,7 @@ fun WorkoutsScreen(
             },
         )
     }
-    WorkoutsContent(WorkoutsUi(viewModel.todayReps, viewModel.dailyGoalReps, exercises), onStart, onOpenHistory, onOpenTemplates, modifier)
+    WorkoutsContent(WorkoutsUi(viewModel.todayReps, viewModel.dailyGoalReps, exercises), onStart, onOpenHistory, onOpenTemplates, modifier, onOpenChallenges)
 }
 
 @Composable
@@ -82,6 +83,7 @@ fun WorkoutsContent(
     onOpenHistory: () -> Unit,
     onOpenTemplates: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenChallenges: () -> Unit = {},
 ) {
     val c = HacimTheme.colors
     Column(
@@ -97,6 +99,7 @@ fun WorkoutsContent(
         Row(horizontalArrangement = Arrangement.spacedBy(HacimSpacing.md)) {
             EntryPill("Geçmiş", HacimIcons.Timer, onOpenHistory, Modifier.weight(1f))
             EntryPill("Şablonlar", HacimIcons.Calendar, onOpenTemplates, Modifier.weight(1f))
+            EntryPill("30 gün", HacimIcons.Flame, onOpenChallenges, Modifier.weight(1f))
         }
         Text("Egzersiz seç", style = HacimType.h3, color = c.textPrimary)
         ui.exercises.forEach { ExerciseRow(it) { onStart(it.id) } }

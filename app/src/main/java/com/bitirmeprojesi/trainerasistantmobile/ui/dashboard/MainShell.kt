@@ -71,6 +71,8 @@ fun MainShell(
     onOpenCalibration: () -> Unit = {},
     onOpenMeasurements: () -> Unit = {},
     onOpenTemplates: () -> Unit = {},
+    /** 30 günlük meydan okumalar ekranı. */
+    onOpenChallenges: () -> Unit = {},
     onOpenChatList: () -> Unit = {},
     onOpenChat: (conversationId: String, peerUserId: String, peerDisplayName: String) -> Unit = { _, _, _ -> },
     /** ADR 0014, Faz S7 — davet kabul edilince canlı antrenman ekranına gider. */
@@ -144,6 +146,7 @@ fun MainShell(
                         onOpenProfile = { tab = AppTab.SETTINGS },
                         onOpenNotifications = { tab = AppTab.SOCIAL },
                         onOpenTemplates = onOpenTemplates,
+                        onOpenChallenges = onOpenChallenges,
                     )
 
                     AppTab.SCHEDULE -> ScheduleScreen(dashboard = viewModel, onOpenTemplates = onOpenTemplates)
@@ -153,6 +156,7 @@ fun MainShell(
                         onOpenHistory = onOpenHistory,
                         viewModel = viewModel,
                         onOpenTemplates = onOpenTemplates,
+                        onOpenChallenges = onOpenChallenges,
                     )
 
                     // KENDI ViewModel'i var: donem secimi (Hafta/Ay/Tumu) ve 6

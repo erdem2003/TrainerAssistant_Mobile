@@ -87,6 +87,7 @@ object Routes {
     const val CALIBRATION = "settings/calibration"
     const val MEASUREMENTS = "settings/measurements"
     const val PROGRAM_TEMPLATES = "workout/templates"
+    const val THIRTY_DAY = "workout/thirty-day"
 
     /** ADR 0014, Faz S6 — sohbet listesi ve tekil sohbet. */
     const val CHAT_LIST = "chat/list"
@@ -471,6 +472,7 @@ fun AppNavigation(
                 onOpenCalibration = { navController.navigate(Routes.CALIBRATION) },
                 onOpenMeasurements = { navController.navigate(Routes.MEASUREMENTS) },
                 onOpenTemplates = { navController.navigate(Routes.PROGRAM_TEMPLATES) },
+                onOpenChallenges = { navController.navigate(Routes.THIRTY_DAY) },
                 onOpenChatList = { navController.navigate(Routes.CHAT_LIST) },
                 onOpenChat = { conversationId, peerUserId, peerDisplayName ->
                     navController.navigate(Routes.chat(conversationId, peerUserId, peerDisplayName))
@@ -499,6 +501,13 @@ fun AppNavigation(
                 },
                 liveSessionId = Uri.decode(entry.arguments?.getString("sessionId").orEmpty()),
                 livePeerUserId = Uri.decode(entry.arguments?.getString("peerUserId").orEmpty()),
+            )
+        }
+
+        composable(Routes.THIRTY_DAY) {
+            com.bitirmeprojesi.trainerasistantmobile.ui.challenges.ThirtyDayChallengesScreen(
+                onBack = { navController.popBackStack() },
+                onStartWorkout = { id -> navController.navigate(Routes.workoutSetup(id)) },
             )
         }
 

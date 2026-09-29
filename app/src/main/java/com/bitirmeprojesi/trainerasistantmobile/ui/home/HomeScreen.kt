@@ -99,6 +99,7 @@ fun HomeScreen(
     onOpenProfile: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenTemplates: () -> Unit = {},
+    onOpenChallenges: () -> Unit = {},
 ) {
     val name = viewModel.email?.substringBefore('@')?.replaceFirstChar { it.titlecase(Locale("tr")) }
     val log: DailyLogViewModel = hiltViewModel()
@@ -143,7 +144,10 @@ fun HomeScreen(
                 activeDays = viewModel.repsByDate.filterValues { it > 0 }.keys,
             )
         },
-        bottomContent = { com.bitirmeprojesi.trainerasistantmobile.ui.quests.DailyQuestsCard() },
+        bottomContent = {
+            com.bitirmeprojesi.trainerasistantmobile.ui.challenges.ActiveChallengesStrip(onOpen = onOpenChallenges)
+            com.bitirmeprojesi.trainerasistantmobile.ui.quests.DailyQuestsCard()
+        },
     )
 }
 
