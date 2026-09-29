@@ -72,4 +72,16 @@ interface PlanApi {
 
     @DELETE("v1/challenges/{id}")
     suspend fun leaveChallenge(@Path("id") id: String): Response<Unit>
+
+    /** Uyarlanabilir program: son 7 günün sonucuna göre hedef önerileri. */
+    @GET("v1/plan/suggestions")
+    suspend fun suggestions(
+        @Query("date") date: String,
+        @Query("tz_offset") tzOffsetMinutes: Int,
+    ): Response<com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.PlanSuggestionsDto>
+
+    @POST("v1/plan/suggestions/apply")
+    suspend fun applySuggestion(
+        @Body body: com.bitirmeprojesi.trainerasistantmobile.data.remote.dto.ApplySuggestionRequest,
+    ): Response<PlanDayDto>
 }

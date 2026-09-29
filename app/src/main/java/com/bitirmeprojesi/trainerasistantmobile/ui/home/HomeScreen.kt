@@ -143,6 +143,8 @@ fun HomeScreen(
             com.bitirmeprojesi.trainerasistantmobile.ui.rewards.StreakProtectBanner(
                 activeDays = viewModel.repsByDate.filterValues { it > 0 }.keys,
             )
+            // Uyarlanabilir program: uygulanınca bugünün programı yeniden okunur.
+            com.bitirmeprojesi.trainerasistantmobile.ui.plan.ProgramSuggestionBanner(onApplied = viewModel::refresh)
         },
         bottomContent = {
             com.bitirmeprojesi.trainerasistantmobile.ui.challenges.ActiveChallengesStrip(onOpen = onOpenChallenges)
