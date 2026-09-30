@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.chat
 
+import com.bitirmeprojesi.trainerasistantmobile.ads.nativeAdItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +93,10 @@ internal fun ConversationListContent(
                 contentPadding = PaddingValues(start = HacimSpacing.screen, end = HacimSpacing.screen, top = HacimSpacing.xs, bottom = HacimSpacing.x3xl),
                 verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
             ) {
-                items(conversations, key = { it.id }) { ConversationRow(it, today) { onOpen(it) } }
+                items(conversations.take(3), key = { it.id }) { ConversationRow(it, today) { onOpen(it) } }
+                // Yerel reklam: ilk üç konuşmadan sonra tek kart.
+                nativeAdItem("conversations")
+                items(conversations.drop(3), key = { it.id }) { ConversationRow(it, today) { onOpen(it) } }
             }
         }
     }

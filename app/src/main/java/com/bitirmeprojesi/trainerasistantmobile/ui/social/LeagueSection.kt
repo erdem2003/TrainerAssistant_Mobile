@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.social
 
+import com.bitirmeprojesi.trainerasistantmobile.ads.nativeAdItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -125,6 +126,7 @@ internal fun LeagueSection(
                 if (league.demoteCount > 0 && e.rank == size - league.demoteCount + 1) ZoneLine("Düşme hattı")
                 LeagueRow(e) { onOpenProfile(e.userId) }
             }
+            nativeAdItem("league")
             item {
                 Text(
                     "Puan = tekrar + temiz tekrar bonusu + aktif gün. Grubunda herkes aynı haftayla yarışır.",

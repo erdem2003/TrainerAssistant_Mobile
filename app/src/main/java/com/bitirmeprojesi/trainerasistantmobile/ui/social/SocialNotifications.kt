@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.social
 
+import com.bitirmeprojesi.trainerasistantmobile.ads.nativeAdItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +87,7 @@ internal fun NotificationsSection(
                     item { SectionLabel("Yeni") }
                     items(fresh, key = { it.id }) { n -> NotificationRow(n, true, n.actorUserId in pendingFrom, now, onAccept, onReject, onOpen) }
                 }
+                nativeAdItem("notifications")
                 if (older.isNotEmpty()) {
                     item { SectionLabel("Daha önce") }
                     items(older, key = { it.id }) { n -> NotificationRow(n, false, n.actorUserId in pendingFrom, now, onAccept, onReject, onOpen) }

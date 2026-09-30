@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.social
 
+import com.bitirmeprojesi.trainerasistantmobile.ads.nativeAdItem
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +89,7 @@ internal fun ChallengesSection(
         ) {
             item { HacimButton("Yeni meydan okuma", onCreate, Modifier.fillMaxWidth(), icon = HacimIcons.Plus) }
             items(challenges, key = { it.id }) { ChallengeCard(it, now) }
+            nativeAdItem("challenges")
         }
     }
 }

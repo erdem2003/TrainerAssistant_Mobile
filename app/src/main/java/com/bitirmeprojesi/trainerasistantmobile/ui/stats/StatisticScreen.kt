@@ -136,6 +136,7 @@ fun StatisticScreen(
             modifier = Modifier.weight(1f),
             footer = {
                 com.bitirmeprojesi.trainerasistantmobile.ui.report.WeeklyReportCard()
+                com.bitirmeprojesi.trainerasistantmobile.ads.NativeAdCard()
                 com.bitirmeprojesi.trainerasistantmobile.ui.rewards.NabizPlusCard()
             },
         )

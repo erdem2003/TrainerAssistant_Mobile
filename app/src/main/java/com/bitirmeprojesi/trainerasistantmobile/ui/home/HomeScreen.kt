@@ -149,6 +149,7 @@ fun HomeScreen(
         bottomContent = {
             com.bitirmeprojesi.trainerasistantmobile.ui.challenges.ActiveChallengesStrip(onOpen = onOpenChallenges)
             com.bitirmeprojesi.trainerasistantmobile.ui.quests.DailyQuestsCard()
+            com.bitirmeprojesi.trainerasistantmobile.ads.NativeAdCard()
         },
     )
 }

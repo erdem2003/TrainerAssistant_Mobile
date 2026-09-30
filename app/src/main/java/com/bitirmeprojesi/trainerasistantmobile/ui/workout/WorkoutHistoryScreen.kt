@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.workout
 
+import com.bitirmeprojesi.trainerasistantmobile.ads.nativeAdItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -155,6 +156,8 @@ fun WorkoutHistoryContent(
                         )
                     }
                     items(thisWeek, key = { it.id }) { HistoryRow(it, titles, dayOf(it)) { onOpenWorkout(it.id) } }
+                    // Yerel reklam: bu haftanın kayıtlarından sonra tek kart.
+                    nativeAdItem("history")
                     if (lastWeek.isNotEmpty()) {
                         item { Text("Geçen hafta", style = HacimType.label, color = c.textSecondary) }
                         items(lastWeek, key = { it.id }) { HistoryRow(it, titles, dayOf(it)) { onOpenWorkout(it.id) } }

@@ -69,6 +69,11 @@ fun NativeAdCard(modifier: Modifier = Modifier) {
     )
 }
 
+/** Listeye tek yerel reklam satırı. `key` liste içinde benzersiz olmalı. */
+fun androidx.compose.foundation.lazy.LazyListScope.nativeAdItem(key: String) {
+    item(key = "native-ad-$key") { NativeAdCard() }
+}
+
 private fun bind(view: NativeAdView, ad: NativeAd) {
     val headline = view.findViewById<TextView>(R.id.ad_headline)
     val body = view.findViewById<TextView>(R.id.ad_body)

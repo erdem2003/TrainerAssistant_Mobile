@@ -1,5 +1,6 @@
 package com.bitirmeprojesi.trainerasistantmobile.ui.social
 
+import com.bitirmeprojesi.trainerasistantmobile.ads.nativeAdItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -100,6 +101,7 @@ internal fun LeaderboardSection(
             }
             item { Podium(entries.take(3), onOpenProfile) }
             items(entries.drop(3), key = { it.userId }) { e -> RankRow(e) { onOpenProfile(e.userId) } }
+            nativeAdItem("leaderboard")
             item { Text(SCORE_NOTE, style = HacimType.caption, color = c.textSecondary) }
         }
     }

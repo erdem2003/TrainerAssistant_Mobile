@@ -169,9 +169,10 @@ object Ads {
     // MIN_GAP_MS, açılıştan sonra ilk FIRST_AD_DELAY_MS reklam yok, sayfa
     // geçişlerinde her TRANSITIONS_PER_AD geçişte bir. Kamera/kurulum ekranına
     // girerken ASLA (kullanıcı antrenmana başlıyor) — çağıran taraf seçiyor.
-    private const val MIN_GAP_MS = 90_000L
-    private const val FIRST_AD_DELAY_MS = 60_000L
-    private const val TRANSITIONS_PER_AD = 3
+    // Sahip isteği (2026-09-30): daha sık. Bunun altı "aşırı geçiş reklamı" riski.
+    private const val MIN_GAP_MS = 60_000L
+    private const val FIRST_AD_DELAY_MS = 30_000L
+    private const val TRANSITIONS_PER_AD = 2
     private val processStart = android.os.SystemClock.elapsedRealtime()
     private var lastShownAt = 0L
     private var transitions = 0
