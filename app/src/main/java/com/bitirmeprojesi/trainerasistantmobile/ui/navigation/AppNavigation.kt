@@ -227,6 +227,15 @@ fun AppNavigation(
     // ve sohbet (yazma alanının dibinde yanlışlıkla tıklama). Klavye açıkken de
     // gizli: form alanına bitişik reklam AdMob'da "yanlışlıkla tıklama" ihlali.
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+
+    // Geçiş reklamı: bir ALT SAYFADAN ana kabuğa dönüş doğal bir mola (sıklık
+    // sınırı `Ads.onPageTransition`'da). Kamera/kurulum/giriş dönüşleri sayılmaz.
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    val previousRoute = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    LaunchedEffect(currentRoute) {
+        if (currentRoute == Routes.FEED && previousRoute.value in INTERSTITIAL_EXIT_ROUTES) Ads.onPageTransition(activity)
+        previousRoute.value = currentRoute
+    }
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val showBanner = currentRoute != null && currentRoute !in NO_BANNER_ROUTES && !imeVisible &&
         Ads.canRequestAds && !Ads.plusActive
@@ -682,6 +691,18 @@ fun AppNavigation(
     if (showBanner) BannerAd(Modifier.navigationBarsPadding())
     }
 }
+
+/** Buradan kabuğa dönüş geçiş reklamı fırsatı sayılır (içerik sayfaları). */
+private val INTERSTITIAL_EXIT_ROUTES = setOf(
+    Routes.THIRTY_DAY,
+    Routes.CHAT_LIST,
+    Routes.ERROR_DISTRIBUTION,
+    Routes.BADGES,
+    Routes.PROGRAM_TEMPLATES,
+    Routes.WORKOUT_HISTORY,
+    Routes.WORKOUT_DETAIL,
+    Routes.MEASUREMENTS,
+)
 
 /** Global banner'ın GÖSTERİLMEDİĞİ rotalar — gerekçe `AppNavigation`'daki not. */
 private val NO_BANNER_ROUTES = setOf(

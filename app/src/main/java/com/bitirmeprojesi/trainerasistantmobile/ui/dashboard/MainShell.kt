@@ -97,6 +97,15 @@ fun MainShell(
     // geri donuldugunde ilerlemenin guncellenmesi buna bagli.
     LaunchedEffect(tab) { viewModel.refresh() }
 
+    // Sekme geçişi = sayfa geçişi: geçiş reklamı fırsatı (sıklık sınırı Ads'te).
+    // İlk kompozisyon (kabuğa giriş) sayılmaz; yalnız kullanıcının sekme değiştirmesi.
+    val shellActivity = LocalContext.current as? android.app.Activity
+    var lastTab by rememberSaveable { mutableStateOf(tab) }
+    LaunchedEffect(tab) {
+        if (tab != lastTab) com.bitirmeprojesi.trainerasistantmobile.ads.Ads.onPageTransition(shellActivity)
+        lastTab = tab
+    }
+
     // Bildirime basılarak gelindiyse: sohbet doğrudan açılır, sosyal bildirimler
     // Sosyal sekmesinde (bölümü `SocialContent` seçip hedefi tüketir).
     val pushTarget = PushNavigation.pending

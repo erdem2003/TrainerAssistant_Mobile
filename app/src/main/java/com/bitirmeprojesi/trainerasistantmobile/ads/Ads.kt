@@ -42,8 +42,9 @@ import androidx.compose.runtime.getValue
  * `MainShell` (alt navigasyonun üstü), diğer tüm sayfalarda `AppNavigation`.
  * İstisnalar: kamera oturumu (design-system §1), sohbet ve klavye açıkken
  * (yazma alanına bitişik reklam yanlışlıkla tıklamaya yol açar). Akış/liste
- * içine serpiştirilmiyor. Geçiş reklamı antrenman özeti kapanırken, süreç
- * başına EN FAZLA bir kez.
+ * içine serpiştirilmiyor (akıştaki YEREL reklam hariç: "Reklam" etiketli kart,
+ * `NativeAdCard`). Geçiş reklamı: antrenman özeti kapanırken, alt sayfadan ana
+ * ekrana dönüşte ve sekme geçişlerinde — sıklık sınırıyla ([onPageTransition]).
  *
  * ONAY ÖNCE: AB/Birleşik Krallık kullanıcıları için UMP formu gösterilmeden
  * reklam isteği atılmaz (`canRequestAds`). Form gerekmiyorsa hemen geçer.
@@ -56,15 +57,15 @@ import androidx.compose.runtime.getValue
 object Ads {
     private const val TAG = "Ads"
     private val started = AtomicBoolean(false)
-    private val interstitialShown = AtomicBoolean(false)
     private var interstitial: InterstitialAd? = null
     private var rewarded: RewardedAd? = null
 
     /** Nabız+ açık mı — `RewardsRepository` günceller; Compose okuyabilsin diye state. */
     var plusActive by mutableStateOf(false)
 
-    @Volatile
-    var canRequestAds: Boolean = false
+    // Compose DURUMU (snapshot durumu thread-safe; @Volatile gerekmez): onay/SDK başlatma ekran çizildikten SONRA bitebiliyor; düz
+    // alan olsaydı erken çizilen banner "reklam yok" dalında kalıp hiç yüklenmezdi.
+    var canRequestAds: Boolean by mutableStateOf(false)
         private set
 
     /** `MainActivity.onCreate`'ten bir kez. */
@@ -147,23 +148,62 @@ object Ads {
     }
 
     private fun preloadInterstitial(context: Context) {
-        if (interstitialShown.get() || interstitial != null) return
+        if (interstitial != null || interstitialLoading) return
+        interstitialLoading = true
         InterstitialAd.load(
-            context, BuildConfig.ADMOB_INTERSTITIAL_ID, AdRequest.Builder().build(),
+            context.applicationContext, BuildConfig.ADMOB_INTERSTITIAL_ID, AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
-                override fun onAdLoaded(ad: InterstitialAd) { interstitial = ad; Log.i(TAG, "geçiş reklamı hazır") }
-                override fun onAdFailedToLoad(error: LoadAdError) { Log.i(TAG, "geçiş reklamı yok: ${error.message}") }
+                override fun onAdLoaded(ad: InterstitialAd) {
+                    interstitial = ad; interstitialLoading = false; Log.i(TAG, "geçiş reklamı hazır")
+                }
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    interstitialLoading = false; Log.i(TAG, "geçiş reklamı yok: ${error.message}")
+                }
             },
         )
     }
 
-    /** Antrenman özeti kapanırken. Hazır değilse ya da zaten gösterildiyse hiçbir şey yapmaz. */
+    // ★ SIKLIK SINIRI (sahip kararı 2026-09-29: geçiş reklamı sayısı artırıldı) ★
+    // AdMob "beklenmedik/sık geçiş reklamı"nı politika ihlali sayıyor; sınırsız
+    // gösterim hesabın kısıtlanmasına yol açar. Bu yüzden: iki reklam arası en az
+    // MIN_GAP_MS, açılıştan sonra ilk FIRST_AD_DELAY_MS reklam yok, sayfa
+    // geçişlerinde her TRANSITIONS_PER_AD geçişte bir. Kamera/kurulum ekranına
+    // girerken ASLA (kullanıcı antrenmana başlıyor) — çağıran taraf seçiyor.
+    private const val MIN_GAP_MS = 90_000L
+    private const val FIRST_AD_DELAY_MS = 60_000L
+    private const val TRANSITIONS_PER_AD = 3
+    private val processStart = android.os.SystemClock.elapsedRealtime()
+    private var lastShownAt = 0L
+    private var transitions = 0
+    private var interstitialLoading = false
+
+    private fun capAllows(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        return now - processStart >= FIRST_AD_DELAY_MS && (lastShownAt == 0L || now - lastShownAt >= MIN_GAP_MS)
+    }
+
+    /** Antrenman özeti kapanırken (doğal mola). Sıklık sınırına tabi. */
     fun maybeShowInterstitial(activity: Activity?) {
-        if (plusActive) return
-        val ad = interstitial ?: return
-        if (activity == null || !interstitialShown.compareAndSet(false, true)) return
+        if (plusActive || activity == null || !capAllows()) return
+        val ad = interstitial ?: run { preloadInterstitial(activity); return }
         interstitial = null
+        lastShownAt = android.os.SystemClock.elapsedRealtime()
+        transitions = 0
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() = preloadInterstitial(activity)
+            override fun onAdFailedToShowFullScreenContent(error: AdError) = preloadInterstitial(activity)
+        }
         ad.show(activity)
+    }
+
+    /**
+     * Sayfa geçişi (alt sayfadan dönüş, sekme değişimi). Her [TRANSITIONS_PER_AD]
+     * geçişte bir, sıklık sınırı izin veriyorsa geçiş reklamı.
+     */
+    fun onPageTransition(activity: Activity?) {
+        if (plusActive || activity == null) return
+        transitions++
+        if (transitions >= TRANSITIONS_PER_AD) maybeShowInterstitial(activity)
     }
 }
 
@@ -178,6 +218,17 @@ fun BannerAd(modifier: Modifier = Modifier) {
             AdView(context).apply {
                 setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp))
                 adUnitId = BuildConfig.ADMOB_BANNER_ID
+                // Yüklenemeyen banner sessizce boş kalıyordu; sebep (birim/hesap
+                // uyuşmazlığı, doluluk yok…) logda görünsün.
+                adListener = object : com.google.android.gms.ads.AdListener() {
+                    override fun onAdLoaded() {
+                        Log.i("Ads", "banner yüklendi")
+                    }
+
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        Log.w("Ads", "banner yüklenemedi: kod=${error.code} ${error.message}")
+                    }
+                }
                 loadAd(AdRequest.Builder().build())
             }
         },

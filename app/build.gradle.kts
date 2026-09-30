@@ -45,6 +45,8 @@ android {
         // Ödüllü video (Nabız+). Google'ın test birimi SSV'yi BİZİM sunucumuza göndermez;
         // uçtan uca ödül için AdMob'daki gerçek birim (SSV adresi tanımlı) gerekir.
         buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
+        // Yerel gelişmiş (native advanced) — Google test birimi.
+        buildConfigField("String", "ADMOB_NATIVE_ID", "\"ca-app-pub-3940256099942544/2247696110\"")
     }
 
     buildTypes {
@@ -53,6 +55,9 @@ android {
             manifestPlaceholders["admobAppId"] = "ca-app-pub-6853560682955077~6061941421"
             buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-6853560682955077/2370108424\"")
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-6853560682955077/4557288066\"")
+            // Yerel reklam: AdMob'da "Yerel gelişmiş" birim açılınca kimliği buraya.
+            // Boş kaldıkça release'de yerel reklam isteği ATILMAZ (NativeAdCard).
+            buildConfigField("String", "ADMOB_NATIVE_ID", "\"\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

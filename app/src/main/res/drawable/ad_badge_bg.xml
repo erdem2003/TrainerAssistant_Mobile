@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Reklam" etiketi (AdMob yerel reklam zorunlu işaret): mercan-subtle zemin. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFE3DB" />
+    <corners android:radius="6dp" />
+</shape>

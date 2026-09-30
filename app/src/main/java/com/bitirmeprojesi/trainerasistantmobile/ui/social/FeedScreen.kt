@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -104,7 +105,7 @@ internal fun FeedSection(
             verticalArrangement = Arrangement.spacedBy(HacimSpacing.md),
         ) {
             item { ComposeEntry(myName, onCompose) }
-            items(posts, key = { it.id }) { post ->
+            itemsIndexed(posts, key = { _, post -> post.id }) { index, post ->
                 PostCard(
                     post, loadingClip,
                     onLike = { onLike(post) }, onOpen = { onOpen(post) },
@@ -112,6 +113,10 @@ internal fun FeedSection(
                     photo = { photo(post) },
                     onDelete = if (post.authorUserId == myUserId) ({ onDelete(post) }) else null,
                 )
+                // Yerel reklam: 3. gönderiden sonra, sonra her 6 gönderide bir.
+                if (index == 2 || (index > 2 && (index - 2) % 6 == 0)) {
+                    com.bitirmeprojesi.trainerasistantmobile.ads.NativeAdCard(Modifier.padding(top = HacimSpacing.md))
+                }
             }
             if (hasMore) item {
                 HacimButton(if (loading) "Yükleniyor…" else "Daha fazla göster", onLoadMore, Modifier.fillMaxWidth(), style = HacimButtonStyle.Ghost, enabled = !loading)

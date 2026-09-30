@@ -544,4 +544,5 @@ Kamera sekmesinden bir set çek ve \"Antrenmanı bitir\"e bas.</string>
     <string name="widget_description">Günün hedefi, seri ve tek dokunuşla antrenman</string>
     <string name="widget_today">Bugün</string>
     <string name="widget_start">Antrenmana başla</string>
+    <string name="ad_label">Reklam</string>
 </resources>

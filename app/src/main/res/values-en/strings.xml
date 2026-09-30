@@ -468,4 +468,5 @@ Record a set from the Camera tab and tap \"Finish workout\".</string>
     <string name="widget_description">Daily goal, streak and one-tap workout</string>
     <string name="widget_today">Today</string>
     <string name="widget_start">Start workout</string>
+    <string name="ad_label">Ad</string>
 </resources>
